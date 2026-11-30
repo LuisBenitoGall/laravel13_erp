@@ -838,7 +838,7 @@
     "unidad_venta_resuelta_faltante": "No hi ha unitat de venda resolta (preferida ni Unit per defecte).",
     "unidades_maestro_uom": "Mestre UoM",
     "unidades_producto_actualizadas": "Unitats del producte actualitzades",
-    "unidades_producto_ayuda": "Defineix les unitats adoptades, la base de conversió, els coeficients i la preferida de venda.",
+    "unidades_producto_ayuda": "Tria les unitats del producte, la base de conversió i la preferida de venda. El coeficient indica quantes unitats base equivalen a 1 d’aquesta unitat (p. ex. 1 sac = 25 kg si la base és kg).",
     "unidades_sin_opciones": "No hi ha unitats actives al catàleg.",
     "usar_centros_existentes": "Usar centres ja creats",
     "usar_centros_existentes_ayuda": "Associa centres de l'empresa a aquesta delegació sense crear-ne un de nou.",

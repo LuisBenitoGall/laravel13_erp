@@ -838,7 +838,7 @@
     "unidad_venta_resuelta_faltante": "No hay unidad de venta resuelta (preferida ni Unit por defecto).",
     "unidades_maestro_uom": "Maestro UoM",
     "unidades_producto_actualizadas": "Unidades del producto actualizadas",
-    "unidades_producto_ayuda": "Define las unidades adoptadas, la base de conversión, los coeficientes y la preferida de venta.",
+    "unidades_producto_ayuda": "Elige las unidades del producto, la base de conversión y la preferida de venta. El coeficiente indica cuántas unidades base equivalen a 1 de esa unidad (p. ej. 1 saco = 25 kg si la base es kg).",
     "unidades_sin_opciones": "No hay unidades activas en el catálogo.",
     "usar_centros_existentes": "Usar centros ya creados",
     "usar_centros_existentes_ayuda": "Asocia centros de la empresa a esta delegación sin crear uno nuevo.",

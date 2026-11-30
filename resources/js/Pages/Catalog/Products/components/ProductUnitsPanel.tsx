@@ -290,7 +290,6 @@ export default function ProductUnitsPanel({
                             {canUpdate ? (
                                 <Button
                                     type="button"
-                                    variant="secondary"
                                     data-testid="product-units-manage-cta"
                                     onClick={openManage}
                                 >

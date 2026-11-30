@@ -838,7 +838,7 @@
     "unidad_venta_resuelta_faltante": "No resolved sale unit (preferred or default Unit).",
     "unidades_maestro_uom": "UoM master",
     "unidades_producto_actualizadas": "Product units updated",
-    "unidades_producto_ayuda": "Define adopted units, conversion base, coefficients and preferred sales unit.",
+    "unidades_producto_ayuda": "Choose the product’s units, conversion base and preferred sales unit. The coefficient is how many base units equal 1 of that unit (e.g. 1 sack = 25 kg if the base is kg).",
     "unidades_sin_opciones": "There are no active units in the catalogue.",
     "usar_centros_existentes": "Use existing workplaces",
     "usar_centros_existentes_ayuda": "Link company workplaces to this delegation without creating a new one.",
