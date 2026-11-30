@@ -22,11 +22,17 @@ class UnitFactory extends Factory
             'slug' => Str::slug($name),
             'symbol' => strtoupper(fake()->lexify('??')),
             'status' => UnitStatus::Active,
+            'is_default' => false,
         ];
     }
 
     public function inactive(): static
     {
         return $this->state(['status' => UnitStatus::Inactive]);
+    }
+
+    public function default(): static
+    {
+        return $this->state(['is_default' => true]);
     }
 }

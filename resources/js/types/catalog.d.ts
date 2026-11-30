@@ -8,6 +8,8 @@ export interface ProductRow {
     type: ProductType;
     status: ProductStatus;
     family_id?: number | null;
+    moq?: string;
+    sale_increment?: string;
     category_ids?: number[];
     tag_ids?: number[];
     created_at?: string | null;

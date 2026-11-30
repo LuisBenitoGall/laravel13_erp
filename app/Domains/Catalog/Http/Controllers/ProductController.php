@@ -174,10 +174,19 @@ class ProductController extends Controller
         /** @var list<int|string> $unitIds */
         $unitIds = $request->validated('unit_ids');
         $defaultId = $request->validated('default_unit_id');
+        $baseId = $request->validated('base_unit_id');
+        /** @var array<string|int, string|int|float> $factors */
+        $factors = $request->validated('factors') ?? [];
+        $moq = (string) $request->validated('moq');
+        $saleIncrement = (string) $request->validated('sale_increment');
         $action->handle(
             $product,
             $unitIds,
             $defaultId !== null ? (int) $defaultId : null,
+            $baseId !== null ? (int) $baseId : null,
+            $factors,
+            $moq,
+            $saleIncrement,
         );
 
         return back()->with('success', __('unidades_producto_actualizadas'));

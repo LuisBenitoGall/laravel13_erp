@@ -17,6 +17,7 @@ use Illuminate\Database\Eloquent\SoftDeletes;
  * @property string|null $slug
  * @property string|null $symbol
  * @property UnitStatus $status
+ * @property bool $is_default
  */
 class Unit extends Model
 {
@@ -28,12 +29,14 @@ class Unit extends Model
         'slug',
         'symbol',
         'status',
+        'is_default',
     ];
 
     protected function casts(): array
     {
         return [
             'status' => UnitStatus::class,
+            'is_default' => 'boolean',
         ];
     }
 

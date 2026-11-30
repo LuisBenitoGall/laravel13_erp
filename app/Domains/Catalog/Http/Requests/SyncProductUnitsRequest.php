@@ -25,6 +25,11 @@ class SyncProductUnitsRequest extends FormRequest
             'unit_ids' => ['present', 'array'],
             'unit_ids.*' => ['integer', 'distinct'],
             'default_unit_id' => ['nullable', 'integer'],
+            'base_unit_id' => ['nullable', 'integer'],
+            'factors' => ['nullable', 'array'],
+            'factors.*' => ['nullable', 'numeric'],
+            'moq' => ['required', 'numeric', 'gt:0', 'decimal:0,2'],
+            'sale_increment' => ['required', 'numeric', 'gt:0', 'decimal:0,2'],
         ];
     }
 
@@ -41,14 +46,17 @@ class SyncProductUnitsRequest extends FormRequest
             /** @var list<int|string>|null $rawIds */
             $rawIds = $this->input('unit_ids');
             $ids = array_values(array_unique(array_map('intval', $rawIds ?? [])));
-            $defaultRaw = $this->input('default_unit_id');
-            $defaultId = $defaultRaw === null || $defaultRaw === ''
-                ? null
-                : (int) $defaultRaw;
+            $defaultId = $this->nullableInt('default_unit_id');
+            $baseId = $this->nullableInt('base_unit_id');
+            /** @var array<string, mixed> $factors */
+            $factors = is_array($this->input('factors')) ? $this->input('factors') : [];
 
             if ($ids === []) {
                 if ($defaultId !== null) {
                     $v->errors()->add('default_unit_id', __('unidad_default_requiere_adoptadas'));
+                }
+                if ($baseId !== null) {
+                    $v->errors()->add('base_unit_id', __('unidad_base_requiere_adoptadas'));
                 }
 
                 return;
@@ -56,13 +64,38 @@ class SyncProductUnitsRequest extends FormRequest
 
             if ($defaultId === null) {
                 $v->errors()->add('default_unit_id', __('unidad_default_obligatoria'));
-
-                return;
+            } elseif (! in_array($defaultId, $ids, true)) {
+                $v->errors()->add('default_unit_id', __('unidad_default_debe_estar_en_adoptadas'));
             }
 
-            if (! in_array($defaultId, $ids, true)) {
-                $v->errors()->add('default_unit_id', __('unidad_default_debe_estar_en_adoptadas'));
+            if ($baseId === null) {
+                $v->errors()->add('base_unit_id', __('unidad_base_obligatoria'));
+            } elseif (! in_array($baseId, $ids, true)) {
+                $v->errors()->add('base_unit_id', __('unidad_base_debe_estar_en_adoptadas'));
+            }
 
+            foreach ($ids as $id) {
+                if ($baseId !== null && $id === $baseId) {
+                    continue;
+                }
+
+                $key = (string) $id;
+                $raw = array_key_exists($key, $factors) ? $factors[$key] : null;
+                if ($raw === null || $raw === '') {
+                    $v->errors()->add("factors.{$id}", __('unidad_coef_obligatorio'));
+
+                    continue;
+                }
+
+                $asString = is_string($raw) ? trim($raw) : (string) $raw;
+                $asString = str_replace(',', '.', $asString);
+
+                if (! is_numeric($asString) || bccomp($asString, '0', 6) <= 0) {
+                    $v->errors()->add("factors.{$id}", __('unidad_coef_debe_ser_positivo'));
+                }
+            }
+
+            if ($v->errors()->isNotEmpty()) {
                 return;
             }
 
@@ -93,5 +126,16 @@ class SyncProductUnitsRequest extends FormRequest
                 $v->errors()->add('unit_ids', __('unidad_nueva_debe_estar_activa'));
             }
         });
+    }
+
+    private function nullableInt(string $key): ?int
+    {
+        $raw = $this->input($key);
+
+        if ($raw === null || $raw === '') {
+            return null;
+        }
+
+        return (int) $raw;
     }
 }

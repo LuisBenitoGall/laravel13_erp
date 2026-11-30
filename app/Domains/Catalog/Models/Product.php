@@ -25,6 +25,8 @@ use Illuminate\Database\Eloquent\SoftDeletes;
  * @property ProductType $type
  * @property ProductStatus $status
  * @property int|null $family_id
+ * @property string $moq
+ * @property string $sale_increment
  */
 class Product extends Model
 {
@@ -36,6 +38,8 @@ class Product extends Model
         'type',
         'status',
         'family_id',
+        'moq',
+        'sale_increment',
     ];
 
     protected function casts(): array
@@ -44,6 +48,8 @@ class Product extends Model
             'type' => ProductType::class,
             'status' => ProductStatus::class,
             'family_id' => 'integer',
+            'moq' => 'decimal:2',
+            'sale_increment' => 'decimal:2',
         ];
     }
 
@@ -87,7 +93,7 @@ class Product extends Model
     public function units(): BelongsToMany
     {
         return $this->belongsToMany(Unit::class, 'product_unit')
-            ->withPivot('is_default')
+            ->withPivot(['is_default', 'is_base', 'factor_to_base'])
             ->withTimestamps();
     }
 
@@ -104,6 +110,22 @@ class Product extends Model
 
         return $this->units()
             ->wherePivot('is_default', true)
+            ->first();
+    }
+
+    public function baseUnit(): ?Unit
+    {
+        if ($this->relationLoaded('units')) {
+            /** @var Unit|null $unit */
+            $unit = $this->units->first(
+                fn (Unit $item): bool => (bool) data_get($item->getRelations(), 'pivot.is_base', false),
+            );
+
+            return $unit;
+        }
+
+        return $this->units()
+            ->wherePivot('is_base', true)
             ->first();
     }
 

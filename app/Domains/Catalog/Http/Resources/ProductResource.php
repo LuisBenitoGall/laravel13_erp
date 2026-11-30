@@ -18,6 +18,8 @@ class ProductResource extends JsonResource
             'type' => $this->type->value,
             'status' => $this->status->value,
             'family_id' => $this->family_id,
+            'moq' => (string) $this->moq,
+            'sale_increment' => (string) $this->sale_increment,
             'category_ids' => $this->whenLoaded(
                 'categories',
                 fn () => $this->categories->pluck('id')->map(fn ($id) => (int) $id)->values()->all(),

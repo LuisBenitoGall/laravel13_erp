@@ -2,7 +2,9 @@
 
 namespace Database\Seeders;
 
+use App\Domains\Admin\Actions\SetDefaultUnit;
 use App\Domains\Admin\Enums\UnitStatus;
+use App\Domains\Admin\Models\Unit;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\DB;
 
@@ -73,6 +75,11 @@ class UnitsSeeder extends Seeder
         }
 
         $this->resetAutoIncrement();
+
+        $unidad = Unit::query()->where('slug', 'unidad')->first();
+        if ($unidad !== null) {
+            app(SetDefaultUnit::class)->handle($unidad);
+        }
 
         $this->command?->info('UnitsSeeder: units → '.count($rows).' filas.');
     }

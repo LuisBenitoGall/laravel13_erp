@@ -75,10 +75,11 @@ it('login como manager entra al AppLayout con menú Basic usable', function () {
         ->assertSee('Mis opciones preferidas')
         ->assertSee('Dashboard')
         ->assertSee('Empresa Manager')
+        ->click('nav button:has-text("Partners Core")')
+        ->assertSee('Centros de trabajo')
+        ->assertDontSee('Módulos')
         ->assertSee('UM')
         ->click('UM')
         ->assertSee('Perfil')
-        ->assertSee('Salir')
-        ->assertSee('Centros de trabajo')
-        ->assertDontSee('Módulos');
+        ->assertSee('Salir');
 });

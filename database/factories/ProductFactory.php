@@ -21,6 +21,8 @@ class ProductFactory extends Factory
             'name' => fake()->unique()->words(3, true),
             'type' => ProductType::Physical,
             'status' => ProductStatus::Inactive,
+            'moq' => '1.00',
+            'sale_increment' => '1.00',
         ];
     }
 

@@ -16,7 +16,10 @@ import type {
 import ProductDocsPanel from './components/ProductDocsPanel';
 import ProductForm from './components/ProductForm';
 import ProductImagesPanel from './components/ProductImagesPanel';
-import ProductUnitsPanel, { type ProductUnitOption } from './components/ProductUnitsPanel';
+import ProductUnitsPanel, {
+    type ProductUnitOption,
+    type ResolvedSaleUnit,
+} from './components/ProductUnitsPanel';
 
 type Props = {
     product: ProductRow;
@@ -25,6 +28,10 @@ type Props = {
     units: ProductUnitOption[];
     unit_options: ProductUnitOption[];
     default_unit_id: number | null;
+    base_unit_id: number | null;
+    moq: string;
+    sale_increment: string;
+    resolved_sale_unit: ResolvedSaleUnit | null;
     family_options: ClassificationOption[];
     category_options: ClassificationOption[];
     tag_options: ClassificationOption[];
@@ -51,6 +58,10 @@ export default function Edit({
     units = [],
     unit_options = [],
     default_unit_id = null,
+    base_unit_id = null,
+    moq = '1.00',
+    sale_increment = '1.00',
+    resolved_sale_unit = null,
     family_options,
     category_options,
     tag_options,
@@ -143,6 +154,10 @@ export default function Edit({
                                 units={units}
                                 unitOptions={unit_options}
                                 defaultUnitId={default_unit_id}
+                                baseUnitId={base_unit_id}
+                                moq={moq}
+                                saleIncrement={sale_increment}
+                                resolvedSaleUnit={resolved_sale_unit}
                                 canUpdate={can.manage_units}
                             />
                         ),
