@@ -1,5 +1,6 @@
 <?php
 
+use App\Domains\Admin\Actions\SetDefaultUnit;
 use App\Domains\Admin\Enums\UnitStatus;
 use App\Domains\Admin\Models\Company;
 use App\Domains\Admin\Models\Unit;
@@ -204,6 +205,7 @@ it('Edit expone props UoM y panel dos columnas', function () {
             ->component('Catalog/Products/Edit')
             ->has('units', 1)
             ->has('unit_options')
+            ->has('global_default_unit')
             ->where('default_unit_id', $unit->id)
             ->where('base_unit_id', $unit->id)
             ->where('units.0.is_base', true)
@@ -217,7 +219,49 @@ it('Edit expone props UoM y panel dos columnas', function () {
         ->and($panel)->toContain('product-units-master')
         ->and($panel)->toContain('product-units-quantities')
         ->and($panel)->toContain('producto_moq')
-        ->and($panel)->not->toContain('product-units-quantities-placeholder');
+        ->and($panel)->toContain('product-units-manage-cta')
+        ->and($panel)->toContain('product-units-manage-dialog')
+        ->and($panel)->toContain('product-units-empty-state')
+        ->and($panel)->toContain('product-units-adopted-list')
+        ->and($panel)->toContain('globalDefaultUnit')
+        ->and($panel)->toContain('emptyFallbackUnit')
+        ->and($panel)->not->toContain('product-units-quantities-placeholder')
+        ->and($panel)->not->toContain('max-h-80');
+});
+
+it('Edit expone global_default_unit distinto de preferida cuando aplica', function () {
+    $company = Company::factory()->create();
+    actingCatalogueUser($company);
+
+    $global = Unit::factory()->create([
+        'name' => 'Unidad sistema',
+        'slug' => 'unidad-sistema-ux',
+        'symbol' => 'Uds',
+        'status' => UnitStatus::Active,
+    ]);
+    app(SetDefaultUnit::class)->handle($global);
+
+    $preferred = Unit::factory()->create([
+        'name' => 'Saco',
+        'slug' => 'saco-ux',
+        'symbol' => 'Sc',
+        'status' => UnitStatus::Active,
+    ]);
+
+    $product = Product::factory()->create(['company_id' => $company->id]);
+    $product->units()->attach($preferred->id, [
+        'is_default' => true,
+        'is_base' => true,
+        'factor_to_base' => 1,
+    ]);
+
+    $this->get(route('products.edit', $product))
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->component('Catalog/Products/Edit')
+            ->where('resolved_sale_unit.id', $preferred->id)
+            ->where('global_default_unit.id', $global->id)
+            ->where('global_default_unit.symbol', 'Uds'));
 });
 
 it('R-TEN-05 y 403 sin update en sync de unidades', function () {

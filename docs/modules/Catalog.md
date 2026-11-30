@@ -8,7 +8,8 @@
 > `c2026-11-27-catalogue-product-classification`,
 > `c2026-11-29-catalogue-product-units`,
 > `c2026-11-30-catalogue-product-units-uom`,
-> `c2026-11-30-catalogue-product-sale-quantities`.
+> `c2026-11-30-catalogue-product-sale-quantities`,
+> `c2026-11-30-catalogue-product-units-ux`.
 > Dominio PHP: `App\Domains\Catalog`. Module SaaS **`products`** (Optional).
 > Functionalities: **`catalogue`** (Artículos → `/products`), **`families`**
 > (Familias → `/products/families`), **`categories`** (Categorías →
@@ -26,10 +27,13 @@
 - **Unidades** (tab Edit, 2 columnas): pivote N:N `product_unit` ↔
   `Unit` Admin global; ≤1 preferida (`is_default`) + ≤1 base (`is_base`)
   + `factor_to_base` `decimal(20,6)` (1 alt = N base); sync `PUT …/units`
-  con `catalogue.update` (sin exigir `units.*`); opciones Active + ya
-  vinculadas. Columna cantidades: `moq` + `sale_increment`
-  `decimal(20,2)` default 1.00 en `products` (no en pivote); UoM de
-  venta = preferida → `Unit.is_default` (`ProductSaleUnit::resolve`).
+  con `catalogue.update` (sin exigir `units.*`). Maestro: CTA «Gestionar
+  unidades» abre modal (búsqueda + checkboxes Active/vinculadas) que
+  actualiza solo el draft del form; panel lista solo adoptadas (chips +
+  coef); empty state (0 adoptadas) deshabilita base/preferida y muestra
+  fallback a `Unit.is_default` vía `resolved_sale_unit`. Columna
+  cantidades: `moq` + `sale_increment` `decimal(20,2)` default 1.00;
+  UoM de venta = preferida → `Unit.is_default` (`ProductSaleUnit::resolve`).
 - **Clasificación** en Edit → General: Family 0..1 (`family_id`),
   Categories 0..N (`category_product`), Tags 0..N (`product_tag`);
   pickers Active (+ ya vinculados); alta in situ de Tag Active si

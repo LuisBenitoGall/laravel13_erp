@@ -20,7 +20,8 @@ final class ProductUnitInertiaData
      *     base_unit_id: int|null,
      *     moq: string,
      *     sale_increment: string,
-     *     resolved_sale_unit: array{id: int, name: string, symbol: string|null}|null
+     *     resolved_sale_unit: array{id: int, name: string, symbol: string|null}|null,
+     *     global_default_unit: array{id: int, name: string, symbol: string|null}|null
      * }
      */
     public static function for(Product $product): array
@@ -35,6 +36,7 @@ final class ProductUnitInertiaData
             'moq' => (string) $product->moq,
             'sale_increment' => (string) $product->sale_increment,
             'resolved_sale_unit' => self::resolvedSaleUnit($product),
+            'global_default_unit' => self::globalDefaultUnit(),
         ];
     }
 
@@ -87,6 +89,26 @@ final class ProductUnitInertiaData
             return null;
         }
 
+        return self::unitPayload($unit);
+    }
+
+    /**
+     * Unit global `is_default` (fallback empty state; no preferida del producto).
+     *
+     * @return array{id: int, name: string, symbol: string|null}|null
+     */
+    private static function globalDefaultUnit(): ?array
+    {
+        $unit = Unit::query()->where('is_default', true)->first();
+
+        return $unit !== null ? self::unitPayload($unit) : null;
+    }
+
+    /**
+     * @return array{id: int, name: string, symbol: string|null}
+     */
+    private static function unitPayload(Unit $unit): array
+    {
         return [
             'id' => $unit->id,
             'name' => $unit->name,

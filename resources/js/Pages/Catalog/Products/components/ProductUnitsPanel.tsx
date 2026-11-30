@@ -1,10 +1,17 @@
 import { useForm } from '@inertiajs/react';
 import type { FormEvent } from 'react';
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { Checkbox, Field, FormActions, FormHelpScope, Input, Select } from '@/Components/Form';
 import { Button } from '@/Components/ui/button';
+import {
+    Dialog,
+    DialogContent,
+    DialogFooter,
+    DialogHeader,
+    DialogTitle,
+} from '@/Components/ui/dialog';
 import { capitalizeLabel } from '@/lib/capitalizeLabel';
 
 export type ProductUnitOption = {
@@ -32,6 +39,7 @@ type Props = {
     moq: string;
     saleIncrement: string;
     resolvedSaleUnit: ResolvedSaleUnit | null;
+    globalDefaultUnit: ResolvedSaleUnit | null;
     canUpdate?: boolean;
 };
 
@@ -55,6 +63,14 @@ function initialFactors(units: ProductUnitOption[]): Record<string, string> {
     return factors;
 }
 
+function pickOrEmpty(current: string, next: number[]): string {
+    if (current && next.includes(Number(current))) {
+        return current;
+    }
+
+    return next.length === 1 ? String(next[0]) : '';
+}
+
 export default function ProductUnitsPanel({
     submitUrl,
     units,
@@ -64,9 +80,13 @@ export default function ProductUnitsPanel({
     moq,
     saleIncrement,
     resolvedSaleUnit,
+    globalDefaultUnit,
     canUpdate = true,
 }: Props) {
     const { t } = useTranslation();
+    const [manageOpen, setManageOpen] = useState(false);
+    const [draftIds, setDraftIds] = useState<number[]>([]);
+    const [draftQuery, setDraftQuery] = useState('');
 
     const form = useForm<{
         unit_ids: number[];
@@ -122,46 +142,84 @@ export default function ProductUnitsPanel({
         [form.data.unit_ids, selectable],
     );
 
-    function toggle(id: number, checked: boolean) {
+    const filteredSelectable = useMemo(() => {
+        const q = draftQuery.trim().toLocaleLowerCase();
+        if (!q) {
+            return selectable;
+        }
+
+        return selectable.filter((unit) => {
+            const haystack = `${unit.name} ${unit.symbol ?? ''}`.toLocaleLowerCase();
+
+            return haystack.includes(q);
+        });
+    }, [draftQuery, selectable]);
+
+    const hasAdopted = form.data.unit_ids.length > 0;
+    /** Empty draft: Unit global default (no preferida stale del servidor). */
+    const emptyFallbackUnit = globalDefaultUnit;
+    /** Hint cantidades: con draft vacío alinear al fallback global. */
+    const quantitiesHintUnit = hasAdopted ? resolvedSaleUnit : globalDefaultUnit;
+
+    function openManage() {
         if (!canUpdate) {
             return;
         }
+        setDraftIds([...form.data.unit_ids]);
+        setDraftQuery('');
+        setManageOpen(true);
+    }
 
-        const next = checked
-            ? [...new Set([...form.data.unit_ids, id])]
-            : form.data.unit_ids.filter((value) => value !== id);
+    function toggleDraft(id: number, checked: boolean) {
+        setDraftIds((prev) =>
+            checked ? [...new Set([...prev, id])] : prev.filter((value) => value !== id),
+        );
+    }
+
+    function applyDraft() {
+        const next = [...new Set(draftIds)];
+        const wasEmpty = form.data.unit_ids.length === 0;
 
         form.setData((data) => {
-            const factors = { ...data.factors };
-            if (checked) {
-                if (!factors[String(id)] && String(id) !== data.base_unit_id) {
-                    factors[String(id)] = '';
-                }
-            } else {
-                delete factors[String(id)];
+            const factors: Record<string, string> = {};
+
+            if (next.length === 0) {
+                return {
+                    ...data,
+                    unit_ids: [],
+                    default_unit_id: '',
+                    base_unit_id: '',
+                    factors: {},
+                };
             }
 
-            const pickOrEmpty = (current: string): string => {
-                if (current && next.includes(Number(current))) {
-                    return current;
+            let nextBase = pickOrEmpty(data.base_unit_id, next);
+            let nextDefault = pickOrEmpty(data.default_unit_id, next);
+
+            if (wasEmpty) {
+                const first = String(next[0]);
+                nextBase = first;
+                nextDefault = first;
+            }
+
+            for (const id of next) {
+                const key = String(id);
+                if (key === nextBase) {
+                    continue;
                 }
-
-                return next.length === 1 ? String(next[0]) : '';
-            };
-
-            const nextBase = pickOrEmpty(data.base_unit_id);
-            if (nextBase) {
-                delete factors[nextBase];
+                factors[key] = data.factors[key] ?? '';
             }
 
             return {
                 ...data,
                 unit_ids: next,
-                default_unit_id: pickOrEmpty(data.default_unit_id),
+                default_unit_id: nextDefault,
                 base_unit_id: nextBase,
                 factors,
             };
         });
+
+        setManageOpen(false);
     }
 
     function setBase(value: string) {
@@ -225,22 +283,61 @@ export default function ProductUnitsPanel({
 
                 <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
                     <section className="space-y-4" data-testid="product-units-master">
-                        <h3 className="text-sm font-medium text-slate-800">
-                            {t('unidades_maestro_uom')}
-                        </h3>
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                            <h3 className="text-sm font-medium text-slate-800">
+                                {t('unidades_maestro_uom')}
+                            </h3>
+                            {canUpdate ? (
+                                <Button
+                                    type="button"
+                                    variant="secondary"
+                                    data-testid="product-units-manage-cta"
+                                    onClick={openManage}
+                                >
+                                    {t('gestionar_unidades_producto')}
+                                </Button>
+                            ) : null}
+                        </div>
+
+                        {hasAdopted ? (
+                            <ul
+                                className="flex flex-wrap gap-2"
+                                data-testid="product-units-adopted-chips"
+                            >
+                                {adoptedUnits.map((unit) => (
+                                    <li
+                                        key={unit.id}
+                                        className="rounded-md bg-slate-100 px-2 py-1 text-xs text-slate-700"
+                                    >
+                                        {labelFor(unit)}
+                                    </li>
+                                ))}
+                            </ul>
+                        ) : (
+                            <div
+                                className="rounded-lg border border-dashed border-amber-200 bg-amber-50 p-3 text-sm text-amber-900"
+                                data-testid="product-units-empty-state"
+                            >
+                                {emptyFallbackUnit
+                                    ? t('unidades_producto_empty_fallback', {
+                                          unit: labelFor(emptyFallbackUnit),
+                                      })
+                                    : t('unidades_producto_empty_sin_default')}
+                            </div>
+                        )}
 
                         <Field
                             label={t('unidad_base')}
                             htmlFor="product-base-unit"
                             fieldKey="base_unit_id"
                             error={form.errors.base_unit_id}
-                            required={form.data.unit_ids.length > 0}
+                            required={hasAdopted}
                         >
                             <Select
                                 id="product-base-unit"
                                 options={adoptedOptions}
                                 value={form.data.base_unit_id || null}
-                                disabled={!canUpdate || form.data.unit_ids.length === 0}
+                                disabled={!canUpdate || !hasAdopted}
                                 placeholder={t('elegir')}
                                 onChange={setBase}
                             />
@@ -251,31 +348,28 @@ export default function ProductUnitsPanel({
                             htmlFor="product-default-unit"
                             fieldKey="default_unit_id"
                             error={form.errors.default_unit_id}
-                            required={form.data.unit_ids.length > 0}
+                            required={hasAdopted}
                         >
                             <Select
                                 id="product-default-unit"
                                 options={adoptedOptions}
                                 value={form.data.default_unit_id || null}
-                                disabled={!canUpdate || form.data.unit_ids.length === 0}
+                                disabled={!canUpdate || !hasAdopted}
                                 placeholder={t('elegir')}
                                 onChange={(value) => form.setData('default_unit_id', value)}
                             />
                         </Field>
 
-                        <Field
-                            label={t('unidades_adoptadas')}
-                            error={form.errors.unit_ids}
-                            fieldKey="unit_ids"
-                        >
-                            {selectable.length === 0 ? (
-                                <p className="text-sm text-slate-500">{t('unidades_sin_opciones')}</p>
-                            ) : (
-                                <ul className="grid max-h-80 gap-3 overflow-y-auto">
-                                    {selectable.map((option) => {
-                                        const checked = form.data.unit_ids.includes(option.id);
+                        {hasAdopted ? (
+                            <Field
+                                label={t('unidades_adoptadas')}
+                                error={form.errors.unit_ids}
+                                fieldKey="unit_ids"
+                            >
+                                <ul className="grid gap-3" data-testid="product-units-adopted-list">
+                                    {adoptedUnits.map((option) => {
                                         const isBase =
-                                            checked && String(option.id) === form.data.base_unit_id;
+                                            String(option.id) === form.data.base_unit_id;
                                         const factorError =
                                             form.errors[`factors.${option.id}`] ??
                                             form.errors[`factors.${String(option.id)}`];
@@ -285,20 +379,12 @@ export default function ProductUnitsPanel({
                                                 key={option.id}
                                                 className="space-y-2 rounded-lg border border-slate-100 p-3"
                                             >
-                                                <Checkbox
-                                                    id={`product-unit-${option.id}`}
-                                                    label={
-                                                        option.status === 'active'
-                                                            ? labelFor(option)
-                                                            : `${labelFor(option)} (${t('inactivo')})`
-                                                    }
-                                                    checked={checked}
-                                                    disabled={!canUpdate}
-                                                    onCheckedChange={(value) =>
-                                                        toggle(option.id, value)
-                                                    }
-                                                />
-                                                {checked && !isBase ? (
+                                                <p className="text-sm font-medium text-slate-800">
+                                                    {option.status === 'active'
+                                                        ? labelFor(option)
+                                                        : `${labelFor(option)} (${t('inactivo')})`}
+                                                </p>
+                                                {!isBase ? (
                                                     <Field
                                                         label={t('unidad_coef_a_base')}
                                                         htmlFor={`product-unit-factor-${option.id}`}
@@ -330,20 +416,21 @@ export default function ProductUnitsPanel({
                                                             }
                                                         />
                                                     </Field>
-                                                ) : null}
-                                                {isBase ? (
+                                                ) : (
                                                     <p className="text-xs text-slate-500">
                                                         {t('unidad_base_factor_uno')}
                                                     </p>
-                                                ) : null}
+                                                )}
                                             </li>
                                         );
                                     })}
                                 </ul>
-                            )}
-                        </Field>
+                            </Field>
+                        ) : form.errors.unit_ids ? (
+                            <p className="text-sm text-red-600">{form.errors.unit_ids}</p>
+                        ) : null}
 
-                        {adoptedUnits.length > 0 && form.data.base_unit_id ? (
+                        {hasAdopted && form.data.base_unit_id ? (
                             <p className="text-xs text-slate-500">{t('unidad_base_cambio_aviso')}</p>
                         ) : null}
 
@@ -352,18 +439,15 @@ export default function ProductUnitsPanel({
                         ) : null}
                     </section>
 
-                    <section
-                        className="space-y-4"
-                        data-testid="product-units-quantities"
-                    >
+                    <section className="space-y-4" data-testid="product-units-quantities">
                         <h3 className="text-sm font-medium text-slate-800">
                             {t('unidades_cantidades')}
                         </h3>
 
-                        {resolvedSaleUnit ? (
+                        {quantitiesHintUnit ? (
                             <p className="text-sm text-slate-600">
                                 {t('unidad_venta_resuelta_hint', {
-                                    unit: labelFor(resolvedSaleUnit),
+                                    unit: labelFor(quantitiesHintUnit),
                                 })}
                             </p>
                         ) : (
@@ -424,6 +508,85 @@ export default function ProductUnitsPanel({
                     </FormActions>
                 ) : null}
             </form>
+
+            <Dialog open={manageOpen} onOpenChange={setManageOpen}>
+                <DialogContent
+                    className="max-w-lg"
+                    data-testid="product-units-manage-dialog"
+                >
+                    <DialogHeader>
+                        <DialogTitle>{t('unidades_producto_modal_titulo')}</DialogTitle>
+                    </DialogHeader>
+
+                    <div className="space-y-3">
+                        <p className="text-sm text-slate-600">
+                            {t('unidades_producto_modal_ayuda')}
+                        </p>
+                        <Field
+                            label={t('buscar')}
+                            htmlFor="product-units-manage-search"
+                            fieldKey="unit_search"
+                        >
+                            <Input
+                                id="product-units-manage-search"
+                                type="search"
+                                value={draftQuery}
+                                placeholder={t('buscar')}
+                                onChange={(e) => setDraftQuery(e.target.value)}
+                                autoFocus
+                            />
+                        </Field>
+
+                        {selectable.length === 0 ? (
+                            <p className="text-sm text-slate-500">{t('unidades_sin_opciones')}</p>
+                        ) : filteredSelectable.length === 0 ? (
+                            <p className="text-sm text-slate-500">
+                                {t('unidades_producto_modal_sin_resultados')}
+                            </p>
+                        ) : (
+                            <ul className="grid max-h-96 gap-2 overflow-y-auto rounded-md border border-slate-200 p-3">
+                                {filteredSelectable.map((option) => {
+                                    const checked = draftIds.includes(option.id);
+
+                                    return (
+                                        <li key={option.id}>
+                                            <Checkbox
+                                                id={`product-unit-draft-${option.id}`}
+                                                label={
+                                                    option.status === 'active'
+                                                        ? labelFor(option)
+                                                        : `${labelFor(option)} (${t('inactivo')})`
+                                                }
+                                                checked={checked}
+                                                onCheckedChange={(value) =>
+                                                    toggleDraft(option.id, value)
+                                                }
+                                            />
+                                        </li>
+                                    );
+                                })}
+                            </ul>
+                        )}
+                    </div>
+
+                    <DialogFooter className="gap-2 sm:justify-end">
+                        <Button
+                            type="button"
+                            variant="secondary"
+                            onClick={() => setManageOpen(false)}
+                        >
+                            {t('cancelar')}
+                        </Button>
+                        <Button
+                            type="button"
+                            data-testid="product-units-manage-apply"
+                            onClick={applyDraft}
+                        >
+                            {t('aplicar')}
+                        </Button>
+                    </DialogFooter>
+                </DialogContent>
+            </Dialog>
         </FormHelpScope>
     );
 }

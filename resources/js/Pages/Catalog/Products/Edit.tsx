@@ -32,6 +32,7 @@ type Props = {
     moq: string;
     sale_increment: string;
     resolved_sale_unit: ResolvedSaleUnit | null;
+    global_default_unit: ResolvedSaleUnit | null;
     family_options: ClassificationOption[];
     category_options: ClassificationOption[];
     tag_options: ClassificationOption[];
@@ -62,6 +63,7 @@ export default function Edit({
     moq = '1.00',
     sale_increment = '1.00',
     resolved_sale_unit = null,
+    global_default_unit = null,
     family_options,
     category_options,
     tag_options,
@@ -158,6 +160,7 @@ export default function Edit({
                                 moq={moq}
                                 saleIncrement={sale_increment}
                                 resolvedSaleUnit={resolved_sale_unit}
+                                globalDefaultUnit={global_default_unit}
                                 canUpdate={can.manage_units}
                             />
                         ),

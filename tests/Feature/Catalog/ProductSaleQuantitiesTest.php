@@ -97,15 +97,20 @@ it('Edit expone moq, sale_increment y resolved_sale_unit', function () {
             ->where('moq', '3.00')
             ->where('sale_increment', '1.50')
             ->where('resolved_sale_unit.id', $global->id)
-            ->where('resolved_sale_unit.symbol', 'Cj'));
+            ->where('resolved_sale_unit.symbol', 'Cj')
+            ->where('global_default_unit.id', $global->id));
 
     $panel = (string) file_get_contents(resource_path('js/Pages/Catalog/Products/components/ProductUnitsPanel.tsx'));
 
     expect($panel)->toContain('product-units-quantities')
         ->and($panel)->toContain('producto_moq')
         ->and($panel)->toContain('producto_sale_increment')
+        ->and($panel)->toContain('gestionar_unidades_producto')
+        ->and($panel)->toContain('product-units-manage-apply')
+        ->and($panel)->toContain('globalDefaultUnit')
         ->and($panel)->not->toContain('product-units-quantities-placeholder')
-        ->and($panel)->not->toContain('unidades_cantidades_proximamente');
+        ->and($panel)->not->toContain('unidades_cantidades_proximamente')
+        ->and($panel)->not->toContain('max-h-80');
 });
 
 it('factory Product defaults moq y sale_increment a 1.00', function () {
