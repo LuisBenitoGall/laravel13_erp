@@ -5,7 +5,8 @@
 > `c2026-11-27-catalogue-product-families`,
 > `c2026-11-27-catalogue-product-categories`,
 > `c2026-11-27-catalogue-product-tags`,
-> `c2026-11-27-catalogue-product-classification`.
+> `c2026-11-27-catalogue-product-classification`,
+> `c2026-11-29-catalogue-product-units`.
 > Dominio PHP: `App\Domains\Catalog`. Module SaaS **`products`** (Optional).
 > Functionalities: **`catalogue`** (Artículos → `/products`), **`families`**
 > (Familias → `/products/families`), **`categories`** (Categorías →
@@ -18,8 +19,12 @@
 
 - Entidad **Product** (`products`): CRUD por Company; nombre llano; tipo
   físico/servicio inmutable; status Inactive al crear; soft delete;
-  Edit con `RecordEditLayout` + tabs General / Imágenes / Documentos;
-  listado `/products`.
+  Edit con `RecordEditLayout` + tabs General / Imágenes / Documentos /
+  Unidades; listado `/products`.
+- **Unidades** (tab Edit): pivote N:N `product_unit` ↔ `Unit` Admin
+  global; ≤1 preferida (`is_default`); sync `PUT …/units` con
+  `catalogue.update` (sin exigir `units.*`); opciones Active + ya
+  vinculadas.
 - **Clasificación** en Edit → General: Family 0..1 (`family_id`),
   Categories 0..N (`category_product`), Tags 0..N (`product_tag`);
   pickers Active (+ ya vinculados); alta in situ de Tag Active si
@@ -38,7 +43,8 @@
 
 **No entra:**
 
-- Traducciones del nombre; SKU/código; unidades; IVA; cuentas.
+- Traducciones del nombre; SKU/código; IVA; cuentas.
+- Coeficientes / roles stock-venta-compra de unidad; CRUD Unit (Admin).
 - Tab Clasificación; Family↔Category N:N (**abandonado** — no pendiente).
 - Precios versionados, tarifas A/B/C, catálogo proveedor.
 - Thumbs en Index; MediaPicker/Galería; OCR/preview/versionado docs.
@@ -54,16 +60,18 @@ categoría/etiqueta.
 
 | Entidad | Tabla | Dominio | Notas |
 |---|---|---|---|
-| `Product` | `products` | Catalog | `BelongsToCompany`; soft delete; `name`, `type`, `status`, `family_id` nullable |
+| `Product` | `products` | Catalog | `BelongsToCompany`; soft delete; `name`, `type`, `status`, `family_id` nullable; `units()` N:N |
 | `ProductImage` | `product_images` | Catalog | path disco `local`; featured ≤1; public |
 | `ProductDoc` | `product_docs` | Catalog | path disco `local`; sin featured; public |
+| _(pivote)_ | `product_unit` | Catalog | `product_id`, `unit_id`, `is_default`; lee `Unit` Admin |
 | `Family` | `families` | Catalog | `BelongsToCompany`; `name`, `slug`, `status`; Auditable; Product 0..1 |
 | `Category` | `categories` | Catalog | `parent_id` árbol N; Auditable; pivote `category_product` |
 | `Tag` | `tags` | Catalog | `BelongsToCompany`; `name`, `slug`, `status`; Auditable; pivote `product_tag` |
 
 ## Dependencias
 
-- **Admin** (Catalog → Admin = D): Company de sesión (`CurrentCompany`).
+- **Admin** (Catalog → Admin = D): Company de sesión (`CurrentCompany`);
+  lectura de `Unit` global para adopción en producto.
 - Sin dependencia de dominio nueva.
 
 ## Librerías
@@ -79,11 +87,13 @@ Ninguna fuera del canon (`docs/standards/libraries.md`).
 | `categories` | `categories.{view,viewAny,create,update,delete}` + `products.access` | manager: CRUD; guest: view |
 | `tags` | `tags.{view,viewAny,create,update,delete}` + `products.access` | manager: CRUD; guest: view |
 
-Imágenes, documentos y clasificación en ficha: mutaciones vía
+Imágenes, documentos, clasificación y unidades en ficha: mutaciones vía
 `ProductPolicy::update` (`catalogue.update`). Quick-create tag: `tags.create`.
+Sync unidades: `PUT /products/{product}/units` (sin exigir `units.*`).
 
 Module level: **Optional** (`products`). Rutas: `/products`, `/products/families`,
-`/products/categories`, `/products/tags`, `/products/tags/quick`.
+`/products/categories`, `/products/tags`, `/products/tags/quick`,
+`/products/{product}/units`.
 
 ## Referencia v1
 

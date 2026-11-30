@@ -17,6 +17,8 @@ export interface ProductRow {
 export interface ClassificationOption {
     value: string;
     label: string;
+    /** Profundidad en árbol (p. ej. categorías); 0 = raíz. */
+    depth?: number;
 }
 
 export interface FamilyRow {

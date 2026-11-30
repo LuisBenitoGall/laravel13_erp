@@ -281,7 +281,9 @@ function EditFields({
                             placeholder={t('elegir')}
                         />
                     </Field>
+                </div>
 
+                <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
                     <Field
                         label={t('familia')}
                         htmlFor="product-family"
@@ -296,24 +298,24 @@ function EditFields({
                             placeholder={t('elegir')}
                         />
                     </Field>
-                </div>
 
-                <Field
-                    label={t('categorias')}
-                    htmlFor="product-categories"
-                    fieldKey="category_ids"
-                    error={form.errors.category_ids}
-                >
-                    <MultiSelect
-                        id="product-categories"
-                        options={categoryOptions}
-                        value={form.data.category_ids}
-                        onChange={(ids) => form.setData('category_ids', ids)}
-                        placeholder={t('elegir')}
-                        searchPlaceholder={t('buscar')}
-                        emptyLabel={t('sin_datos')}
-                    />
-                </Field>
+                    <Field
+                        label={t('categorias')}
+                        htmlFor="product-categories"
+                        fieldKey="category_ids"
+                        error={form.errors.category_ids}
+                    >
+                        <MultiSelect
+                            id="product-categories"
+                            options={categoryOptions}
+                            value={form.data.category_ids}
+                            onChange={(ids) => form.setData('category_ids', ids)}
+                            placeholder={t('elegir')}
+                            searchPlaceholder={t('buscar')}
+                            emptyLabel={t('sin_datos')}
+                        />
+                    </Field>
+                </div>
 
                 <Field
                     label={t('etiquetas')}

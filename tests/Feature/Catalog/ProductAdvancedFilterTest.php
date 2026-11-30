@@ -90,3 +90,77 @@ it('table filtra por family_id, category_id y tag_id', function () {
         ->assertJsonPath('data.0.id', $match->id)
         ->assertJsonPath('data.0.name', 'Match Tax');
 });
+
+it('table interpreta listas in como OR dentro de family/category/tag', function () {
+    $company = Company::factory()->create();
+    actingCatalogueUser($company);
+
+    $familyA = Family::factory()->create([
+        'company_id' => $company->id,
+        'status' => FamilyStatus::Active,
+        'name' => 'Fam A',
+    ]);
+    $familyB = Family::factory()->create([
+        'company_id' => $company->id,
+        'status' => FamilyStatus::Active,
+        'name' => 'Fam B',
+    ]);
+    $catA = Category::factory()->create([
+        'company_id' => $company->id,
+        'status' => CategoryStatus::Active,
+        'name' => 'Cat A',
+    ]);
+    $catB = Category::factory()->create([
+        'company_id' => $company->id,
+        'status' => CategoryStatus::Active,
+        'name' => 'Cat B',
+    ]);
+    $tagA = Tag::factory()->create([
+        'company_id' => $company->id,
+        'status' => TagStatus::Active,
+        'name' => 'Tag A',
+    ]);
+    $tagB = Tag::factory()->create([
+        'company_id' => $company->id,
+        'status' => TagStatus::Active,
+        'name' => 'Tag B',
+    ]);
+
+    $prodA = Product::factory()->create([
+        'company_id' => $company->id,
+        'name' => 'Prod A',
+        'family_id' => $familyA->id,
+        'status' => ProductStatus::Active,
+    ]);
+    $prodA->categories()->sync([$catA->id]);
+    $prodA->tags()->sync([$tagA->id]);
+
+    $prodB = Product::factory()->create([
+        'company_id' => $company->id,
+        'name' => 'Prod B',
+        'family_id' => $familyB->id,
+        'status' => ProductStatus::Active,
+    ]);
+    $prodB->categories()->sync([$catB->id]);
+    $prodB->tags()->sync([$tagB->id]);
+
+    Product::factory()->create([
+        'company_id' => $company->id,
+        'name' => 'Prod Other',
+        'status' => ProductStatus::Active,
+    ]);
+
+    $filter = json_encode([
+        ['field' => 'family_id', 'type' => 'in', 'value' => [(string) $familyA->id, (string) $familyB->id]],
+        ['field' => 'category_id', 'type' => 'in', 'value' => [(string) $catA->id, (string) $catB->id]],
+        ['field' => 'tag_id', 'type' => 'in', 'value' => [(string) $tagA->id, (string) $tagB->id]],
+    ], JSON_THROW_ON_ERROR);
+
+    $response = $this->get(route('products.table', ['filter' => $filter]))
+        ->assertOk()
+        ->assertJsonPath('total', 2);
+
+    $ids = collect($response->json('data'))->pluck('id')->sort()->values()->all();
+
+    expect($ids)->toBe(collect([$prodA->id, $prodB->id])->sort()->values()->all());
+});

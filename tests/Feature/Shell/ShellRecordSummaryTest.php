@@ -11,8 +11,35 @@ it('RecordSummary expone título, badge e identifier y tone status', function ()
         ->and($source)->toContain("status: 'font-medium text-amber-700'")
         ->and($source)->toContain('data-testid="record-summary"')
         ->and($source)->toContain('data-testid="record-summary-identifier"')
+        ->and($source)->toContain('Trans')
+        ->and($source)->toContain('underline underline-offset-2')
+        ->and($source)->toContain('highlightName')
+        ->and($source)->toContain("replace(/<\\/?name>/gi, '')")
+        ->and($source)->not->toContain(') : ('.PHP_EOL.'                        t(titleKey, titleParams)')
         ->and($source)->not->toContain('totales')
         ->and($source)->not->toContain('Pencil');
+});
+
+it('títulos Edit i18n marcan <name> y Roles montan RecordSummary', function () {
+    foreach (['es', 'en', 'ca'] as $locale) {
+        $json = json_decode((string) file_get_contents(lang_path("{$locale}.json")), true);
+
+        expect($json['edicion_producto'])->toContain('<name>{{name}}</name>')
+            ->and($json['empresa_editar'])->toContain('<name>{{name}}</name>')
+            ->and($json['delegacion_editar'])->toContain('<name>{{name}}</name>')
+            ->and($json['edicion_rol'])->toContain('<name>{{name}}</name>')
+            ->and($json['edicion_rol_empresa'])->toContain('<name>{{name}}</name>');
+    }
+
+    $roleForm = (string) file_get_contents(resource_path('js/Pages/Admin/Roles/components/RoleForm.tsx'));
+    $companyRoleForm = (string) file_get_contents(
+        resource_path('js/Pages/Admin/CompanyRoles/components/CompanyRoleForm.tsx'),
+    );
+
+    expect($roleForm)->toContain('RecordSummary')
+        ->and($roleForm)->toContain('edicion_rol')
+        ->and($companyRoleForm)->toContain('RecordSummary')
+        ->and($companyRoleForm)->toContain('edicion_rol_empresa');
 });
 
 it('auditRecordSummaryFields cubre created/updated at/by con labelKeys i18n', function () {

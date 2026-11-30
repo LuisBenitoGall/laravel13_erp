@@ -52,7 +52,9 @@ información genérica donde se editan al menos nombre, status
 `catalogue-product-classification`). SHALL existir el tab Imágenes
 operable según la capability `catalogue-product-images`. SHALL existir el
 tab Documentos operable según la capability `catalogue-product-docs`, tras
-Imágenes. SHALL NOT añadir un tab Clasificación dedicado.
+Imágenes. SHALL existir el tab Unidades operable según
+`catalogue-product-units`, tras Documentos. SHALL NOT añadir un tab
+Clasificación dedicado.
 
 #### Scenario: Activar desde Edit
 - **WHEN** un actor autorizado pone status Active en el tab General y guarda
@@ -66,6 +68,10 @@ Imágenes. SHALL NOT añadir un tab Clasificación dedicado.
 - **WHEN** se abre la edición de un producto
 - **THEN** existe el tab Documentos operable tras Imágenes
 
+#### Scenario: Tab Unidades presente
+- **WHEN** se abre la edición de un producto
+- **THEN** existe el tab Unidades operable tras Documentos
+
 #### Scenario: Guardar clasificación en General
 - **WHEN** un actor actualiza familia/categorías/tags en General y guarda
 - **THEN** los vínculos quedan persistidos sin cambiar el tipo del
@@ -73,13 +79,21 @@ Imágenes. SHALL NOT añadir un tab Clasificación dedicado.
 
 ### Requirement: Listado y rutas /products
 El listado SHALL estar en `GET /products` y el resto del recurso CRUD bajo
-ese prefijo (create/edit/update/destroy y endpoint de tabla). Las rutas
-SHALL exigir Module `products` activo y permisos `catalogue.*` (+ comodín
-`products.access` según kernel).
+ese prefijo (create/edit/update/destroy, endpoint de tabla, status de fila,
+bulk-status, bulk-delete y quick). Las rutas SHALL exigir Module
+`products` activo y permisos `catalogue.*` (+ comodín `products.access`
+según kernel). El Index SHALL montar mass actions, toggle status y delete
+de fila, y vista rápida, sin romper filtros avanzados / ServerTable ya
+cableados.
 
 #### Scenario: Acceso al Index
 - **WHEN** un actor autorizado navega a `/products`
 - **THEN** obtiene el listado ServerTable de productos de su company
+
+#### Scenario: Index con masivas y quick view
+- **WHEN** un actor autorizado abre `/products`
+- **THEN** dispone de checkbox/acciones masivas, control de status y
+  delete en fila, y disparador de vista rápida además de Editar
 
 ### Requirement: Soft delete de Product
 El sistema SHALL permitir eliminar un producto con soft delete cuando el
@@ -91,22 +105,95 @@ company.
 - **THEN** el registro queda soft-deleted y deja de aparecer en el Index
   por defecto
 
+### Requirement: Acciones masivas en Index Products
+El Index de productos SHALL declarar en ServerTable acciones masivas sobre
+la página actual: Eliminar (soft delete + confirm), Activar y Desactivar
+status. Cada bulk SHALL ir por Action + Policy equivalente a la fila
+(`catalogue.update` / `catalogue.delete`) y perímetro de company.
+
+#### Scenario: Bulk activar
+- **WHEN** un actor autorizado selecciona productos inactive y elige
+  Activar
+- **THEN** esos productos quedan Active dentro de la company de sesión
+
+#### Scenario: Bulk desactivar
+- **WHEN** un actor autorizado selecciona productos active y elige
+  Desactivar
+- **THEN** esos productos quedan Inactive
+
+#### Scenario: Bulk eliminar
+- **WHEN** un actor autorizado confirma Eliminar sobre la selección
+- **THEN** esos productos quedan soft-deleted y dejan de listarse
+
+#### Scenario: Bulk fuera de perímetro
+- **WHEN** un actor intenta bulk sobre productos de otra company o sin
+  permiso
+- **THEN** la operación se rechaza y no muta fuera de perímetro
+
+### Requirement: Status y delete en fila Products
+El Index SHALL permitir conmutar el status Active/Inactive de un producto
+desde la fila (toggle o acción equivalente al de Usuarios empresa) y
+eliminarlo de forma individual con confirmación, además de Editar.
+
+#### Scenario: Toggle status en fila
+- **WHEN** un actor autorizado cambia el estado de un producto en la fila
+- **THEN** el status queda Active o Inactive según la acción y la tabla
+  refleja el cambio
+
+#### Scenario: Eliminar en fila
+- **WHEN** un actor autorizado confirma eliminar un producto desde
+  Acciones
+- **THEN** el producto se soft-borra y desaparece del listado
+
+### Requirement: Vista rápida de producto
+El Index SHALL exponer en la columna nombre un control que abre la vista
+rápida (panel lateral, patrón Usuarios). El panel SHALL mostrar al menos
+nombre, imagen featured o placeholder, familia, categorías y tags, y CTA
+Editar si el actor tiene `catalogue.update`. SHALL NOT exigir galería
+completa ni documentos en este change.
+
+#### Scenario: Abrir vista rápida
+- **WHEN** el actor abre la vista rápida de un producto de su company
+- **THEN** ve nombre, featured o placeholder, familia, categorías y tags
+
+#### Scenario: Sin featured
+- **WHEN** el producto no tiene imagen destacada
+- **THEN** el panel muestra un placeholder en lugar de la imagen
+
+#### Scenario: Editar desde panel
+- **WHEN** el actor tiene permiso de update y pulsa Editar en el panel
+- **THEN** navega a la ficha de edición del producto
+
+#### Scenario: Icono en nombre
+- **WHEN** el actor abre el Index de productos
+- **THEN** cada fila muestra el control de ver detalle a la izquierda del
+  nombre
+
 ### Requirement: Index con filtros avanzados y presets
 El Index de productos SHALL montar el kit de filtros avanzados
-(toolbar + modal + presets) con campos al menos para nombre, tipo,
-estado, familia, categoría y etiqueta, usando el canal `filter` en modo
-`merge`. El endpoint table SHALL aceptar esos campos en la whitelist
-filterable. Un actor autorizado SHALL poder limpiar, aplicar y
+(toolbar + modal + presets + franja chips/badge del kit) con campos al
+menos para nombre, tipo, estado, familia, categoría y etiqueta, usando
+el canal `filter` en modo `merge`. Tipo, estado, familia, categorías y
+etiquetas SHALL admitir selección múltiple en el modal y enviarse con
+tipo de filtro `in` (array). El endpoint table SHALL aceptar esos
+campos en la whitelist filterable e interpretar listas como unión (OR)
+dentro de cada campo. Un actor autorizado SHALL poder limpiar, aplicar y
 guardar/cargar presets según `table-filter-presets`.
 
 #### Scenario: Products abre filtros
 - **WHEN** un actor autorizado abre el Index de productos y el modal de
   filtros avanzados
-- **THEN** ve los campos declarados y puede limpiar, aplicar y gestionar
-  presets
+- **THEN** ve los campos declarados (dropdowns multi-select donde
+  aplique) y puede limpiar, aplicar y gestionar presets
 
 #### Scenario: Filtro por taxonomía en table
 - **WHEN** el actor aplica filtros avanzados de familia, categoría o
   etiqueta
 - **THEN** el listado remoto solo incluye productos que cumplan esos
   filtros dentro de la company de sesión
+
+#### Scenario: Varios valores en un campo
+- **WHEN** el actor elige varios valores en un dropdown del modal
+  (p. ej. dos categorías) y aplica
+- **THEN** el listado incluye productos que coinciden con cualquiera de
+  esos valores para ese campo

@@ -3,6 +3,7 @@
 namespace App\Domains\Catalog\Models;
 
 use App\Domains\Admin\Models\Company;
+use App\Domains\Admin\Models\Unit;
 use App\Domains\Catalog\Enums\ProductStatus;
 use App\Domains\Catalog\Enums\ProductType;
 use App\Support\Models\Concerns\Auditable;
@@ -80,6 +81,30 @@ class Product extends Model
     public function docs(): HasMany
     {
         return $this->hasMany(ProductDoc::class);
+    }
+
+    /** @return BelongsToMany<Unit, $this> */
+    public function units(): BelongsToMany
+    {
+        return $this->belongsToMany(Unit::class, 'product_unit')
+            ->withPivot('is_default')
+            ->withTimestamps();
+    }
+
+    public function preferredUnit(): ?Unit
+    {
+        if ($this->relationLoaded('units')) {
+            /** @var Unit|null $unit */
+            $unit = $this->units->first(
+                fn (Unit $item): bool => (bool) data_get($item->getRelations(), 'pivot.is_default', false),
+            );
+
+            return $unit;
+        }
+
+        return $this->units()
+            ->wherePivot('is_default', true)
+            ->first();
     }
 
     protected static function newFactory(): ProductFactory

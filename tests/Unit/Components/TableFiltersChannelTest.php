@@ -113,6 +113,15 @@ it('no manda un filtro del modal con valor vacío', function () {
     ]);
 });
 
+it('trata arrays vacíos del modal como filtro inactivo', function () {
+    $urls = tableFilterChannelUrls();
+
+    expect(tableFilterPayload($urls['droppedEmptyArray']))->toBe([
+        ['field' => 'status', 'type' => '=', 'value' => 'active'],
+        ['field' => 'name', 'type' => 'like', 'value' => 'viejo'],
+    ]);
+});
+
 it('ServerTable y el modal usan el canal filter del modal', function () {
     $table = (string) file_get_contents(resource_path('js/Components/Table/ServerTable.tsx'));
     $modal = (string) file_get_contents(resource_path('js/Components/Table/AdvancedSearchModal.tsx'));
@@ -121,9 +130,16 @@ it('ServerTable y el modal usan el canal filter del modal', function () {
         ->and($table)->toContain('buildTableEndpointUrl')
         ->and($table)->toContain('advancedFilterMode')
         ->and($table)->toContain('exportFormat: format')
+        ->and($table)->toContain('advancedFilterChips')
+        ->and($table)->toContain('onAdvancedFiltersChange')
+        ->and($modal)->toContain('max-w-none')
+        ->and($modal)->toContain('modal-lg')
         ->and($modal)->toContain('useState<TableFilter[]>([])')
         ->and($modal)->toContain('onApply(draft)')
         ->and($modal)->not->toContain('onApply(current)');
+
+    $appCss = (string) file_get_contents(resource_path('css/app.css'));
+    expect($appCss)->toContain('@utility modal-lg');
 
     // Seleccionar preset: rellena draft; no aplica a la tabla en ese handler.
     expect($modal)->toContain('setDraft(')

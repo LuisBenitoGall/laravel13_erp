@@ -15,6 +15,7 @@ import {
 } from '@/Components/ui/dialog';
 import { Field, FormActions, Input, Textarea } from '@/Components/Form';
 import ScrollToTop from '@/Components/Navigation/ScrollToTop';
+import RecordSummary from '@/Components/Records/RecordSummary';
 import AppLayout from '@/Layouts/AppLayout';
 import { patchJson } from '@/lib/http';
 
@@ -272,6 +273,18 @@ export default function RoleForm({
             backHref="/settings/roles"
         >
             <div className="space-y-6">
+                <RecordSummary
+                    titleKey="edicion_rol"
+                    titleParams={{ name: role.name }}
+                    fields={[
+                        {
+                            labelKey: 'rol_universal',
+                            value: role.universal ? t('si') : t('no'),
+                            tone: 'muted',
+                        },
+                    ]}
+                />
+
                 <form
                     onSubmit={submitDescription}
                     className="space-y-4 rounded-xl border border-slate-200 bg-white p-6"

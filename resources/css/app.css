@@ -17,6 +17,15 @@
     --color-brand-secondary-hover: #4e2f43;
 }
 
+/*
+ * Ancho canónico de modales de filtros avanzados (ServerTable).
+ * No es utilitaria Tailwind stock (Bootstrap tenía modal-lg); aquí es del kit.
+ * Usar junto a `max-w-none` en DialogContent para anular el `max-w-lg` por defecto.
+ */
+@utility modal-lg {
+    max-width: min(92vw, 72rem);
+}
+
 /* Dashboard post-its — look v1 (ul.notes): rotate por nth-child */
 .dashboard-notes {
     display: flex;

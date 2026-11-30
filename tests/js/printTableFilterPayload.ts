@@ -43,5 +43,13 @@ console.log(
             tableFiltersForRequest(header, [{ field: 'color', type: 'like', value: '' }], 'merge'),
             page,
         ),
+        droppedEmptyArray: url(
+            tableFiltersForRequest(
+                header,
+                [{ field: 'category_id', type: 'in', value: [] }],
+                'merge',
+            ),
+            page,
+        ),
     }),
 );

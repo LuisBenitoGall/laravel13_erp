@@ -3,11 +3,14 @@ import { ChevronsUpDown, X } from 'lucide-react';
 
 import { Input } from '@/Components/ui/input';
 import { Popover, PopoverContent, PopoverTrigger } from '@/Components/ui/popover';
+import { capitalizeLabel } from '@/lib/capitalizeLabel';
 import { cn } from '@/lib/utils';
 
 export type MultiSelectOption = {
     value: string;
     label: string;
+    /** Sangría visual en lista (árbol); chips usan `label` sin prefijo. */
+    depth?: number;
 };
 
 export type MultiSelectProps = {
@@ -109,12 +112,12 @@ export function MultiSelect({
                             key={option.value}
                             className="inline-flex max-w-full items-center gap-1 rounded-md border border-slate-200 bg-slate-50 px-2 py-0.5 text-sm text-slate-800"
                         >
-                            <span className="truncate">{option.label}</span>
+                            <span className="truncate">{capitalizeLabel(option.label)}</span>
                             {!disabled && (
                                 <button
                                     type="button"
                                     className="shrink-0 rounded p-0.5 text-slate-500 hover:bg-slate-200 hover:text-slate-800"
-                                    aria-label={`× ${option.label}`}
+                                    aria-label={`× ${capitalizeLabel(option.label)}`}
                                     onClick={() => remove(option.value)}
                                 >
                                     <X className="h-3.5 w-3.5" />
@@ -162,6 +165,7 @@ export function MultiSelect({
                         ) : (
                             filtered.map((option) => {
                                 const isSelected = value.includes(option.value);
+                                const depth = Math.max(0, option.depth ?? 0);
 
                                 return (
                                     <li key={option.value}>
@@ -170,12 +174,13 @@ export function MultiSelect({
                                             role="option"
                                             aria-selected={isSelected}
                                             className={cn(
-                                                'flex w-full rounded px-2 py-1.5 text-left text-sm hover:bg-slate-100',
+                                                'flex w-full rounded py-1.5 pr-2 text-left text-sm hover:bg-slate-100',
                                                 isSelected && 'bg-brand-muted text-brand-ink',
                                             )}
+                                            style={{ paddingLeft: `${0.5 + depth * 0.85}rem` }}
                                             onClick={() => toggle(option.value)}
                                         >
-                                            {option.label}
+                                            {capitalizeLabel(option.label)}
                                         </button>
                                     </li>
                                 );

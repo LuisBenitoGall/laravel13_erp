@@ -43,8 +43,13 @@ Route::middleware(['auth', 'company', 'module:products'])
         Route::get('/', [ProductController::class, 'index'])->name('index');
         Route::get('create', [ProductController::class, 'create'])->name('create');
         Route::post('/', [ProductController::class, 'store'])->name('store');
+        Route::post('bulk-status', [ProductController::class, 'bulkStatus'])->name('bulk-status');
+        Route::post('bulk-delete', [ProductController::class, 'bulkDelete'])->name('bulk-delete');
+        Route::get('{product}/quick', [ProductController::class, 'quick'])->name('quick');
+        Route::patch('{product}/status', [ProductController::class, 'updateStatus'])->name('status');
         Route::get('{product}/edit', [ProductController::class, 'edit'])->name('edit');
         Route::put('{product}', [ProductController::class, 'update'])->name('update');
+        Route::put('{product}/units', [ProductController::class, 'syncUnits'])->name('units.sync');
         Route::delete('{product}', [ProductController::class, 'destroy'])->name('destroy');
 
         Route::post('{product}/images', [ProductImageController::class, 'store'])->name('images.store');

@@ -8,6 +8,7 @@ import { Button } from '@/Components/ui/button';
 import { Checkbox } from '@/Components/ui/checkbox';
 import { Field, FormActions, Input, Textarea } from '@/Components/Form';
 import ScrollToTop from '@/Components/Navigation/ScrollToTop';
+import RecordSummary from '@/Components/Records/RecordSummary';
 import AppLayout from '@/Layouts/AppLayout';
 import { patchJson } from '@/lib/http';
 
@@ -223,6 +224,12 @@ export default function CompanyRoleForm({ role, matrix }: Props) {
             backHref="/users/company-roles"
         >
             <div className="space-y-6">
+                <RecordSummary
+                    titleKey="edicion_rol_empresa"
+                    titleParams={{ name: role.name }}
+                    fields={[]}
+                />
+
                 <form
                     onSubmit={submitDescription}
                     className="space-y-4 rounded-xl border border-slate-200 bg-white p-6"

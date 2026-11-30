@@ -16,17 +16,22 @@ import type {
 import ProductDocsPanel from './components/ProductDocsPanel';
 import ProductForm from './components/ProductForm';
 import ProductImagesPanel from './components/ProductImagesPanel';
+import ProductUnitsPanel, { type ProductUnitOption } from './components/ProductUnitsPanel';
 
 type Props = {
     product: ProductRow;
     images: ProductImageItem[];
     docs: ProductDocItem[];
+    units: ProductUnitOption[];
+    unit_options: ProductUnitOption[];
+    default_unit_id: number | null;
     family_options: ClassificationOption[];
     category_options: ClassificationOption[];
     tag_options: ClassificationOption[];
     can: {
         manage_images: boolean;
         manage_docs: boolean;
+        manage_units: boolean;
         create_tags: boolean;
     };
     image_limits: {
@@ -43,6 +48,9 @@ export default function Edit({
     product,
     images,
     docs,
+    units = [],
+    unit_options = [],
+    default_unit_id = null,
     family_options,
     category_options,
     tag_options,
@@ -123,6 +131,19 @@ export default function Edit({
                                 canManage={can.manage_docs}
                                 maxFiles={doc_limits.max_files}
                                 maxSizeBytes={doc_limits.max_kilobytes * 1024}
+                            />
+                        ),
+                    },
+                    {
+                        id: 'unidades',
+                        labelKey: 'unidades',
+                        panel: (
+                            <ProductUnitsPanel
+                                submitUrl={`/products/${product.id}/units`}
+                                units={units}
+                                unitOptions={unit_options}
+                                defaultUnitId={default_unit_id}
+                                canUpdate={can.manage_units}
                             />
                         ),
                     },

@@ -15,7 +15,17 @@ export type TableQuery = {
 };
 
 export function isActiveTableFilter(filter: TableFilter): boolean {
-    return filter.value !== '' && filter.value !== null && filter.value !== undefined;
+    const value = filter.value;
+
+    if (value === '' || value === null || value === undefined) {
+        return false;
+    }
+
+    if (Array.isArray(value) && value.length === 0) {
+        return false;
+    }
+
+    return true;
 }
 
 /**

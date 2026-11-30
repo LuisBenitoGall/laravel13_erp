@@ -1,5 +1,5 @@
 import { usePage } from '@inertiajs/react';
-import type { LucideIcon } from 'lucide-react';
+import { X, type LucideIcon } from 'lucide-react';
 import {
     createElement,
     useCallback,
@@ -24,6 +24,7 @@ import {
 } from '@/Components/Table/dateRangeHeaderFilter';
 import {
     buildTableEndpointUrl,
+    isActiveTableFilter,
     tableFiltersForRequest,
     type AdvancedFilterMode,
     type TableFilter,
@@ -241,6 +242,18 @@ type ServerTableProps<T extends object> = {
      * Sin prop = sin botón (p. ej. Modules Index).
      */
     onOpenAdvancedSearch?: () => void;
+    /**
+     * Meta de chips «Filtrado por:» (solo avanzados). Sin prop o sin activos = sin franja/badge.
+     */
+    advancedFilterChips?: Record<
+        string,
+        {
+            label: string;
+            formatValue?: (value: unknown) => string;
+        }
+    >;
+    /** Callback al dismiss de un chip (lista sin ese field, o undefined si queda vacía). */
+    onAdvancedFiltersChange?: (filters: TableFilter[] | undefined) => void;
 } & (
     | {
           advancedFilters?: undefined;
@@ -269,6 +282,8 @@ export default function ServerTable<T extends object = Record<string, unknown>>(
     className,
     toolbarExtra,
     onOpenAdvancedSearch,
+    advancedFilterChips,
+    onAdvancedFiltersChange,
     advancedFilters,
     advancedFilterMode,
 }: ServerTableProps<T>) {
@@ -868,6 +883,39 @@ export default function ServerTable<T extends object = Record<string, unknown>>(
         ];
     }, [massActions, massActionsEnabled]);
 
+    const activeAdvancedFilters = useMemo(
+        () => (advancedFilters ?? []).filter(isActiveTableFilter),
+        [advancedFilters],
+    );
+
+    const showAdvancedChips =
+        Boolean(advancedFilterChips) &&
+        Boolean(onAdvancedFiltersChange) &&
+        activeAdvancedFilters.length > 0;
+
+    const dismissAdvancedField = (field: string) => {
+        if (!onAdvancedFiltersChange || !advancedFilters) {
+            return;
+        }
+
+        const next = advancedFilters.filter((filter) => filter.field !== field);
+        const active = next.filter(isActiveTableFilter);
+        onAdvancedFiltersChange(active.length === 0 ? undefined : next);
+    };
+
+    const formatChipValue = (filter: TableFilter): string => {
+        const meta = advancedFilterChips?.[filter.field];
+        if (meta?.formatValue) {
+            return meta.formatValue(filter.value);
+        }
+
+        if (Array.isArray(filter.value)) {
+            return filter.value.map(String).join(', ');
+        }
+
+        return String(filter.value ?? '');
+    };
+
     return (
         <div className={cn('space-y-3', className)}>
             <div className="flex flex-wrap items-center gap-2">
@@ -924,7 +972,14 @@ export default function ServerTable<T extends object = Record<string, unknown>>(
                             onOpenAdvancedSearch();
                         }}
                     >
-                        {t('filtros_avanzados')}
+                        <span className="inline-flex items-center gap-1.5">
+                            {t('filtros_avanzados')}
+                            {showAdvancedChips ? (
+                                <span className="inline-flex min-w-5 items-center justify-center rounded-md border border-slate-200 bg-slate-50 px-1.5 py-0.5 text-xs font-medium text-slate-700">
+                                    {activeAdvancedFilters.length}
+                                </span>
+                            ) : null}
+                        </span>
                     </Button>
                 ) : null}
 
@@ -1004,6 +1059,38 @@ export default function ServerTable<T extends object = Record<string, unknown>>(
 
                 {toolbarExtra}
             </div>
+
+            {showAdvancedChips ? (
+                <div
+                    className="flex flex-wrap items-center gap-2 text-sm text-slate-600"
+                    aria-label={t('filtrado_por')}
+                >
+                    <span className="font-medium text-slate-700">{t('filtrado_por')}</span>
+                    {activeAdvancedFilters.map((filter) => {
+                        const label =
+                            advancedFilterChips?.[filter.field]?.label ?? filter.field;
+
+                        return (
+                            <span
+                                key={filter.field}
+                                className="inline-flex max-w-full items-center gap-1 rounded-md border border-slate-200 bg-slate-50 px-2 py-0.5 text-slate-800"
+                            >
+                                <span className="truncate">
+                                    {label}: {formatChipValue(filter)}
+                                </span>
+                                <button
+                                    type="button"
+                                    className="shrink-0 rounded p-0.5 text-slate-500 hover:bg-slate-200 hover:text-slate-800"
+                                    aria-label={`${t('limpiar')} ${label}`}
+                                    onClick={() => dismissAdvancedField(filter.field)}
+                                >
+                                    <X className="h-3.5 w-3.5" />
+                                </button>
+                            </span>
+                        );
+                    })}
+                </div>
+            ) : null}
 
             <div ref={ref} className="tabulator-erp" />
 

@@ -1,5 +1,6 @@
 import { RadioGroup as UiRadioGroup, RadioGroupItem } from '@/Components/ui/radio-group';
 import { Label } from '@/Components/ui/label';
+import { capitalizeLabel } from '@/lib/capitalizeLabel';
 import { cn } from '@/lib/utils';
 
 export type RadioGroupOption = {
@@ -49,7 +50,7 @@ export function RadioGroup({
                     <div key={option.value} className="flex items-center gap-2">
                         <RadioGroupItem value={option.value} id={optionId} disabled={disabled} />
                         <Label htmlFor={optionId} className="cursor-pointer font-normal text-slate-700">
-                            {option.label}
+                            {capitalizeLabel(option.label)}
                         </Label>
                     </div>
                 );

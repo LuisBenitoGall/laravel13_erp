@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { useTranslation } from 'react-i18next';
+import { Trans, useTranslation } from 'react-i18next';
 
 import { cn } from '@/lib/utils';
 
@@ -29,11 +29,26 @@ const valueToneClass: Record<RecordSummaryFieldTone, string> = {
 
 export default function RecordSummary({ titleKey, titleParams, identifier, fields }: RecordSummaryProps) {
     const { t } = useTranslation();
+    const name = titleParams?.name;
+    const highlightName = typeof name === 'string' && name.length > 0;
+    const plainTitle = t(titleKey, titleParams).replace(/<\/?name>/gi, '');
 
     return (
         <section className="mb-4" data-testid="record-summary">
             <div className="mb-1 flex flex-wrap items-center gap-2">
-                <h2 className="text-base font-semibold text-slate-900">{t(titleKey, titleParams)}</h2>
+                <h2 className="text-base font-semibold text-slate-900">
+                    {highlightName ? (
+                        <Trans
+                            i18nKey={titleKey}
+                            values={titleParams}
+                            components={{
+                                name: <span className="underline underline-offset-2" />,
+                            }}
+                        />
+                    ) : (
+                        plainTitle
+                    )}
+                </h2>
                 {identifier ? (
                     <span
                         className="inline-flex items-center rounded-md bg-amber-100 px-2 py-0.5 text-xs font-semibold text-amber-800"

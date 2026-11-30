@@ -3,6 +3,7 @@ import { ChevronsUpDown } from 'lucide-react';
 
 import { Input } from '@/Components/ui/input';
 import { Popover, PopoverContent, PopoverTrigger } from '@/Components/ui/popover';
+import { capitalizeLabel } from '@/lib/capitalizeLabel';
 import { cn } from '@/lib/utils';
 
 export type SelectOption = {
@@ -66,7 +67,7 @@ export function Select({
                     aria-expanded={open}
                 >
                     <span className={cn(!selected && 'text-slate-400')}>
-                        {selected?.label ?? placeholder}
+                        {selected ? capitalizeLabel(selected.label) : placeholder}
                     </span>
                     <ChevronsUpDown className="h-4 w-4 shrink-0 opacity-50" />
                 </button>
@@ -106,7 +107,7 @@ export function Select({
                                         setQuery('');
                                     }}
                                 >
-                                    {option.label}
+                                    {capitalizeLabel(option.label)}
                                 </button>
                             </li>
                         ))

@@ -1,4 +1,4 @@
-## Purpose
+﻿## Purpose
 
 CRUD Super Admin de roles Spatie con `company_id` NULL (universales vs genéricos de
 plataforma): Create solo metadatos + Edit con toggles async (canónicos y custom),
@@ -139,6 +139,15 @@ permisos equivalente a v1 (anclas/bloques Module y tarjetas Functionality).
 - **THEN** la vista sigue el layout v1 a ancho completo (no el contenedor
   estrecho actual)
 
+### Requirement: Título Edit rol con nombre subrayado
+El Edit de roles de plataforma SHALL mostrar un título de ficha de
+edición (patrón RecordSummary o equivalente canónico) donde el nombre
+del rol sea la parte variable subrayada.
+
+#### Scenario: Edit rol
+- **WHEN** Super Admin abre la edición de un rol de plataforma
+  gestionable
+- **THEN** ve un título de edición con el nombre del rol subrayado
 ### Requirement: Persistencia de permisos por checkbox sin recarga
 El sistema SHALL persistir al cambiar un checkbox de permiso individual o el
 control global de una Functionality, sin recargar. Un permiso SHALL NOT
@@ -319,3 +328,4 @@ explícito).
 - **THEN** esas companies existentes no reciben el rol local hasta un
   backfill explícito; las companies creadas después sí lo materializan al
   nacer
+

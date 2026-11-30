@@ -159,7 +159,8 @@ export default function AdvancedSearchModal({
 
     return (
         <Dialog open={open} onOpenChange={onOpenChange}>
-            <DialogContent className="max-w-lg">
+            {/* max-w-none anula el max-w-lg del Dialog; modal-lg = kit filtros (app.css). */}
+            <DialogContent className="max-w-none modal-lg">
                 <DialogHeader>
                     <DialogTitle>{t(titleKey)}</DialogTitle>
                 </DialogHeader>

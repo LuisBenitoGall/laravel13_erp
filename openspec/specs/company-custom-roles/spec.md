@@ -1,4 +1,4 @@
-## Purpose
+﻿## Purpose
 
 CRUD tenant de roles Spatie locales (`company_id` = CurrentCompany): Create por
 metadatos (sin matriz/universal); Edit async estilo plataforma (toggles,
@@ -87,6 +87,16 @@ authz `company-roles.update` + perímetro. SHALL gestionar `{module}.access`
 - **WHEN** un cliente intenta conmutar permisos del rol local `manager`
 - **THEN** la operación se rechaza y los permisos no cambian
 
+### Requirement: Título Edit rol empresa con nombre subrayado
+El Edit de roles de empresa (locales no universales editables) SHALL
+mostrar un título de ficha de edición (patrón RecordSummary o
+ equivalente canónico) donde el nombre del rol sea la parte variable
+subrayada.
+
+#### Scenario: Edit rol de empresa
+- **WHEN** un actor autorizado abre la edición de un rol de empresa
+  editable
+- **THEN** ve un título de edición con el nombre del rol subrayado
 ### Requirement: Universales no editables por el tenant
 El sistema SHALL NOT ofrecer control Editar (Index u otra UI tenant) sobre
 un rol universal. Policy y rutas de Edit/update/toggles SHALL rechazar el
@@ -178,3 +188,4 @@ persistir permisos fuera de ese conjunto aunque el cliente los envíe.
 - **WHEN** el cliente envía un permission name que no está en el catálogo
   filtrado de la company
 - **THEN** ese permiso no se asigna al rol (rechazo o filtrado estricto)
+

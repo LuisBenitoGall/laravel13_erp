@@ -2,28 +2,40 @@
 
 namespace App\Domains\Catalog\Http\Controllers;
 
+use App\Domains\Catalog\Actions\BulkDeleteProducts;
+use App\Domains\Catalog\Actions\BulkUpdateProductStatus;
 use App\Domains\Catalog\Actions\CreateProduct;
 use App\Domains\Catalog\Actions\DeleteProduct;
+use App\Domains\Catalog\Actions\SyncProductUnits;
 use App\Domains\Catalog\Actions\UpdateProduct;
+use App\Domains\Catalog\Actions\UpdateProductStatus;
 use App\Domains\Catalog\Enums\CategoryStatus;
 use App\Domains\Catalog\Enums\FamilyStatus;
 use App\Domains\Catalog\Enums\ProductStatus;
 use App\Domains\Catalog\Enums\TagStatus;
+use App\Domains\Catalog\Http\Requests\BulkDeleteProductsRequest;
+use App\Domains\Catalog\Http\Requests\BulkUpdateProductStatusRequest;
 use App\Domains\Catalog\Http\Requests\ProductTableRequest;
 use App\Domains\Catalog\Http\Requests\StoreProductRequest;
+use App\Domains\Catalog\Http\Requests\SyncProductUnitsRequest;
 use App\Domains\Catalog\Http\Requests\UpdateProductRequest;
+use App\Domains\Catalog\Http\Requests\UpdateProductStatusRequest;
 use App\Domains\Catalog\Http\Resources\ProductResource;
 use App\Domains\Catalog\Models\Category;
 use App\Domains\Catalog\Models\Family;
 use App\Domains\Catalog\Models\Product;
 use App\Domains\Catalog\Models\Tag;
+use App\Domains\Catalog\Support\ProductQuickViewData;
+use App\Domains\Catalog\Support\ProductUnitInertiaData;
 use App\Http\Controllers\Controller;
+use App\Models\User;
 use App\Support\Table\ActiveFirstOrder;
 use App\Support\Table\TableBuilder;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Gate;
 use Inertia\Inertia;
 use Inertia\Response as InertiaResponse;
 
@@ -53,23 +65,25 @@ class ProductController extends Controller
         return $table->for($query)
             ->searchable(['name'])
             ->filterUsing('category_id', function (Builder $builder, string $type, mixed $value): void {
-                if ($value === null || $value === '') {
+                $ids = self::filterIdList($value);
+                if ($ids === []) {
                     return;
                 }
 
                 $builder->whereHas(
                     'categories',
-                    fn (Builder $q) => $q->where('categories.id', (int) $value),
+                    fn (Builder $q) => $q->whereIn('categories.id', $ids),
                 );
             })
             ->filterUsing('tag_id', function (Builder $builder, string $type, mixed $value): void {
-                if ($value === null || $value === '') {
+                $ids = self::filterIdList($value);
+                if ($ids === []) {
                     return;
                 }
 
                 $builder->whereHas(
                     'tags',
-                    fn (Builder $q) => $q->where('tags.id', (int) $value),
+                    fn (Builder $q) => $q->whereIn('tags.id', $ids),
                 );
             })
             ->request($request)
@@ -96,7 +110,7 @@ class ProductController extends Controller
     {
         $this->authorize('update', $product);
 
-        $product->load(['categories:id', 'tags:id']);
+        $product->load(['categories:id', 'tags:id', 'units']);
 
         $images = $product->images()
             ->orderByDesc('featured')
@@ -134,9 +148,11 @@ class ProductController extends Controller
             'family_options' => $this->familyOptions($product),
             'category_options' => $this->categoryOptions($product),
             'tag_options' => $this->tagOptions($product),
+            ...ProductUnitInertiaData::for($product),
             'can' => [
                 'manage_images' => $canManage,
                 'manage_docs' => $canManage,
+                'manage_units' => $canManage,
                 'create_tags' => $user?->can('create', Tag::class) ?? false,
             ],
             'image_limits' => [
@@ -148,6 +164,23 @@ class ProductController extends Controller
                 'max_kilobytes' => (int) config('product_docs.max_kilobytes', 20480),
             ],
         ]);
+    }
+
+    public function syncUnits(
+        SyncProductUnitsRequest $request,
+        Product $product,
+        SyncProductUnits $action,
+    ): RedirectResponse {
+        /** @var list<int|string> $unitIds */
+        $unitIds = $request->validated('unit_ids');
+        $defaultId = $request->validated('default_unit_id');
+        $action->handle(
+            $product,
+            $unitIds,
+            $defaultId !== null ? (int) $defaultId : null,
+        );
+
+        return back()->with('success', __('unidades_producto_actualizadas'));
     }
 
     public function update(
@@ -167,6 +200,70 @@ class ProductController extends Controller
 
         return to_route('products.index')
             ->with('success', __('producto_eliminado'));
+    }
+
+    public function updateStatus(
+        UpdateProductStatusRequest $request,
+        Product $product,
+        UpdateProductStatus $action,
+    ): JsonResponse {
+        $this->authorize('update', $product);
+
+        $status = ProductStatus::from($request->validated('status'));
+        $updated = $action->handle($product, $status);
+
+        return response()->json([
+            'status' => $updated->status->value,
+        ]);
+    }
+
+    public function bulkStatus(
+        BulkUpdateProductStatusRequest $request,
+        BulkUpdateProductStatus $action,
+    ): RedirectResponse {
+        /** @var list<int> $ids */
+        $ids = array_map('intval', $request->validated('ids'));
+        $status = ProductStatus::from($request->validated('status'));
+
+        foreach ($ids as $id) {
+            $product = Product::query()->findOrFail($id);
+            $this->authorize('update', $product);
+        }
+
+        $action->handle($ids, $status);
+
+        return back()->with(
+            'success',
+            __($status === ProductStatus::Active ? 'productos_activados' : 'productos_desactivados'),
+        );
+    }
+
+    public function bulkDelete(
+        BulkDeleteProductsRequest $request,
+        BulkDeleteProducts $action,
+    ): RedirectResponse {
+        /** @var list<int> $ids */
+        $ids = array_map('intval', $request->validated('ids'));
+
+        foreach ($ids as $id) {
+            $product = Product::query()->findOrFail($id);
+            $this->authorize('delete', $product);
+        }
+
+        $action->handle($ids);
+
+        return back()->with('success', __('productos_eliminados'));
+    }
+
+    public function quick(Product $product, ProductQuickViewData $quickView): JsonResponse
+    {
+        $this->authorize('view', $product);
+
+        /** @var User $actor */
+        $actor = request()->user();
+        $canEdit = Gate::forUser($actor)->allows('update', $product);
+
+        return response()->json($quickView->build($product, $canEdit));
     }
 
     /**
@@ -194,7 +291,7 @@ class ProductController extends Controller
     }
 
     /**
-     * @return list<array{value: string, label: string}>
+     * @return list<array{value: string, label: string, depth: int}>
      */
     private function categoryOptions(Product $product): array
     {
@@ -209,9 +306,16 @@ class ProductController extends Controller
                 || $linkedIds->contains($row->id))
             ->map(fn (Category $row): array => [
                 'value' => (string) $row->id,
-                'label' => $this->categoryPathLabel($row, $byId),
+                'label' => $row->name,
+                'depth' => $this->categoryDepth($row, $byId),
+                'sort_key' => $this->categoryPathLabel($row, $byId),
             ])
-            ->sortBy('label', SORT_NATURAL | SORT_FLAG_CASE)
+            ->sortBy('sort_key', SORT_NATURAL | SORT_FLAG_CASE)
+            ->map(fn (array $row): array => [
+                'value' => $row['value'],
+                'label' => $row['label'],
+                'depth' => $row['depth'],
+            ])
             ->values()
             ->all();
     }
@@ -260,6 +364,24 @@ class ProductController extends Controller
     }
 
     /**
+     * @param  Collection<int, Category>  $byId
+     */
+    private function categoryDepth(Category $category, Collection $byId): int
+    {
+        $depth = 0;
+        $parentId = $category->parent_id;
+
+        while ($parentId !== null && $byId->has($parentId)) {
+            $depth++;
+            /** @var Category $parent */
+            $parent = $byId->get($parentId);
+            $parentId = $parent->parent_id;
+        }
+
+        return $depth;
+    }
+
+    /**
      * @return list<array{value: string, label: string}>
      */
     private function activeFamilyOptions(): array
@@ -277,7 +399,7 @@ class ProductController extends Controller
     }
 
     /**
-     * @return list<array{value: string, label: string}>
+     * @return list<array{value: string, label: string, depth: int}>
      */
     private function activeCategoryOptions(): array
     {
@@ -289,9 +411,16 @@ class ProductController extends Controller
         return $all
             ->map(fn (Category $row): array => [
                 'value' => (string) $row->id,
-                'label' => $this->categoryPathLabel($row, $byId),
+                'label' => $row->name,
+                'depth' => $this->categoryDepth($row, $byId),
+                'sort_key' => $this->categoryPathLabel($row, $byId),
             ])
-            ->sortBy('label', SORT_NATURAL | SORT_FLAG_CASE)
+            ->sortBy('sort_key', SORT_NATURAL | SORT_FLAG_CASE)
+            ->map(fn (array $row): array => [
+                'value' => $row['value'],
+                'label' => $row['label'],
+                'depth' => $row['depth'],
+            ])
             ->values()
             ->all();
     }
@@ -309,6 +438,23 @@ class ProductController extends Controller
                 'value' => (string) $row->id,
                 'label' => $row->name,
             ])
+            ->values()
+            ->all();
+    }
+
+    /**
+     * Normaliza value escalar o lista del canal filter a ids enteros (OR).
+     *
+     * @return list<int>
+     */
+    private static function filterIdList(mixed $value): array
+    {
+        $raw = is_array($value) ? $value : [$value];
+
+        return collect($raw)
+            ->filter(fn (mixed $item): bool => $item !== null && $item !== '')
+            ->map(fn (mixed $item): int => (int) $item)
+            ->unique()
             ->values()
             ->all();
     }
