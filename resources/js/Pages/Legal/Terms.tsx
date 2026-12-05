@@ -1,21 +1,21 @@
-import { Link } from '@inertiajs/react';
+import { Head, Link } from '@inertiajs/react';
 import { useTranslation } from 'react-i18next';
 
-import LanguageSwitcher from '@/Components/LanguageSwitcher';
+import PublicLayout from '@/Layouts/PublicLayout';
 
 export default function Terms() {
     const { t } = useTranslation();
 
     return (
-        <div className="relative mx-auto max-w-2xl px-4 py-12">
-            <div className="absolute right-4 top-4">
-                <LanguageSwitcher />
+        <PublicLayout>
+            <Head title={t('terminos_y_condiciones')} />
+            <div className="mx-auto max-w-3xl px-5 py-14 sm:px-8 lg:py-20">
+                <h1 className="text-4xl font-bold tracking-tight">{t('terminos_y_condiciones')}</h1>
+                <p className="mt-5 text-lg text-slate-600">{t('terminos_cuerpo')}</p>
+                <Link href="/register" className="mt-8 inline-block font-medium text-brand-ink underline">
+                    {t('volver_al_registro')}
+                </Link>
             </div>
-            <h1 className="text-2xl font-semibold text-slate-900">{t('terminos_y_condiciones')}</h1>
-            <p className="mt-4 text-sm text-slate-600">{t('terminos_cuerpo')}</p>
-            <Link href="/register" className="mt-6 inline-block text-sm text-brand underline">
-                {t('volver_al_registro')}
-            </Link>
-        </div>
+        </PublicLayout>
     );
 }

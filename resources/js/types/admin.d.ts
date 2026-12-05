@@ -59,6 +59,7 @@ export interface UnitRow {
     slug: string | null;
     symbol: string | null;
     status: string;
+    is_default: boolean;
 }
 
 export interface AccountRow {

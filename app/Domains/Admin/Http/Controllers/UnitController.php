@@ -4,9 +4,11 @@ namespace App\Domains\Admin\Http\Controllers;
 
 use App\Domains\Admin\Actions\CreateUnit;
 use App\Domains\Admin\Actions\DeleteUnit;
+use App\Domains\Admin\Actions\SetDefaultUnit;
 use App\Domains\Admin\Actions\ToggleUnitStatus;
 use App\Domains\Admin\Actions\UpdateUnit;
 use App\Domains\Admin\Enums\UnitStatus;
+use App\Domains\Admin\Http\Requests\SetDefaultUnitRequest;
 use App\Domains\Admin\Http\Requests\StoreUnitRequest;
 use App\Domains\Admin\Http\Requests\ToggleUnitStatusRequest;
 use App\Domains\Admin\Http\Requests\UnitTableRequest;
@@ -27,7 +29,27 @@ class UnitController extends Controller
     {
         $this->authorize('viewAny', Unit::class);
 
-        return Inertia::render('Admin/Units/Index');
+        $default = Unit::query()->where('is_default', true)->first();
+
+        $activeOptions = Unit::query()
+            ->where('status', UnitStatus::Active)
+            ->orderBy('name')
+            ->get(['id', 'name', 'symbol'])
+            ->map(fn (Unit $unit): array => [
+                'id' => $unit->id,
+                'name' => $unit->name,
+                'symbol' => $unit->symbol,
+            ])
+            ->values()
+            ->all();
+
+        return Inertia::render('Admin/Units/Index', [
+            'default_unit_id' => $default?->id,
+            'active_unit_options' => $activeOptions,
+            'can' => [
+                'set_default' => request()->user()?->can('units.update') ?? false,
+            ],
+        ]);
     }
 
     public function table(UnitTableRequest $request, TableBuilder $table): JsonResponse
@@ -59,6 +81,17 @@ class UnitController extends Controller
         $action->handle($unit, $request->validated());
 
         return back()->with('success', __('unidad_actualizada'));
+    }
+
+    public function setDefault(
+        SetDefaultUnitRequest $request,
+        SetDefaultUnit $action,
+    ): RedirectResponse {
+        /** @var Unit $unit */
+        $unit = Unit::query()->findOrFail((int) $request->validated('unit_id'));
+        $action->handle($unit);
+
+        return back()->with('success', __('unidad_por_defecto_actualizada'));
     }
 
     public function updateStatus(

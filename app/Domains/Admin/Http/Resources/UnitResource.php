@@ -18,6 +18,7 @@ class UnitResource extends JsonResource
             'slug' => $this->slug,
             'symbol' => $this->symbol,
             'status' => $this->status->value,
+            'is_default' => (bool) $this->is_default,
             'created_at' => $this->created_at?->toIso8601String(),
             'updated_at' => $this->updated_at?->toIso8601String(),
         ];

@@ -54,7 +54,7 @@
 
 - Traducciones del nombre; SKU/código; IVA; cuentas.
 - Máximo de pedido; overrides canal; roles stock-venta-compra legacy;
-  CRUD Unit Admin (flag `is_default` en modelo; UI Admin pendiente).
+  CRUD Unit Admin de ficha (flag `is_default` editable en Configuración → Unidades).
 - Tab Clasificación; Family↔Category N:N (**abandonado** — no pendiente).
 - Precios versionados, tarifas A/B/C, catálogo proveedor.
 - Thumbs en Index; MediaPicker/Galería; OCR/preview/versionado docs.

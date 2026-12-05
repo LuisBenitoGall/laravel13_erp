@@ -1,5 +1,6 @@
 <?php
 
+use App\Domains\Admin\Actions\SetDefaultUnit;
 use App\Domains\Admin\Enums\UnitStatus;
 use App\Domains\Admin\Models\Company;
 use App\Domains\Admin\Models\Role;
@@ -21,7 +22,7 @@ beforeEach(function () {
     $this->seed(AdminCatalogSeeder::class);
 
     $this->company = Company::factory()->create();
-    enableModuleForCompany($this->company, 'configuracion');
+    enableModuleForCompany($this->company, 'settings');
 
     $this->user = User::factory()->create();
     Role::findOrCreate('Super Admin');
@@ -30,30 +31,46 @@ beforeEach(function () {
 });
 
 it('Super Admin abre Index de unidades', function () {
+    $active = Unit::factory()->create(['status' => UnitStatus::Active, 'name' => 'Caja Index Default']);
+    app(SetDefaultUnit::class)->handle($active);
+    Unit::factory()->inactive()->create(['name' => 'Inactiva Index']);
+
     $this->get(route('admin.units.index'))
         ->assertOk()
-        ->assertInertia(fn ($page) => $page->component('Admin/Units/Index'));
+        ->assertInertia(fn ($page) => $page
+            ->component('Admin/Units/Index')
+            ->where('default_unit_id', $active->id)
+            ->has('active_unit_options')
+            ->where('can.set_default', true)
+            ->where('active_unit_options', fn ($options) => collect($options)->contains('id', $active->id)
+                && collect($options)->every(fn ($option) => Unit::query()->find($option['id'])?->status === UnitStatus::Active)));
 });
 
-it('Index unidades sin columna Estado y con Acciones toggle, Edit y Delete', function () {
+it('Index unidades sin columna Estado y con Acciones toggle, Edit, Delete, CTA default y Star', function () {
     $source = (string) file_get_contents(resource_path('js/Pages/Admin/Units/Index.tsx'));
 
     expect($source)->not->toContain("field: 'status'")
         ->and($source)->toContain("kind: 'toggle'")
         ->and($source)->toContain('icon: Pencil')
-        ->and($source)->toContain('persistKey="admin.units"');
+        ->and($source)->toContain('persistKey="admin.units"')
+        ->and($source)->toContain('unidad_por_defecto')
+        ->and($source)->toContain('units-default-dialog')
+        ->and($source)->toContain("field: 'is_default'")
+        ->and($source)->toContain('defaultStarCell')
+        ->and($source)->toContain('icon: Star');
 });
 
 it('Index GET no crea filas (sin import lateral)', function () {
-    expect(Unit::withTrashed()->count())->toBe(0);
+    $before = Unit::withTrashed()->count();
 
     $this->get(route('admin.units.index'))->assertOk();
     $this->getJson(route('admin.units.table'))->assertOk();
 
-    expect(Unit::withTrashed()->count())->toBe(0);
+    expect(Unit::withTrashed()->count())->toBe($before);
 });
 
 it('sin units.* las rutas de unidades responden 403', function () {
+    $before = Unit::query()->count();
     $unit = Unit::factory()->create();
 
     actingWithCompany(User::factory()->create(), $this->company);
@@ -62,20 +79,68 @@ it('sin units.* las rutas de unidades responden 403', function () {
     $this->getJson(route('admin.units.table'))->assertForbidden();
     $this->post(route('admin.units.store'), ['name' => 'Nueva'])->assertForbidden();
     $this->put(route('admin.units.update', $unit), ['name' => 'X'])->assertForbidden();
+    $this->put(route('admin.units.default'), ['unit_id' => $unit->id])->assertForbidden();
     $this->patch(route('admin.units.status', $unit))->assertForbidden();
     $this->delete(route('admin.units.destroy', $unit))->assertForbidden();
 
-    expect(Unit::query()->count())->toBe(1);
+    expect(Unit::query()->count())->toBe($before + 1);
 });
 
-it('usuario con units.view abre el Index', function () {
+it('set-default marca única Active y rechaza Inactive/vacío/sin update', function () {
+    $first = Unit::factory()->create(['status' => UnitStatus::Active]);
+    $second = Unit::factory()->create(['status' => UnitStatus::Active]);
+    $inactive = Unit::factory()->inactive()->create();
+    app(SetDefaultUnit::class)->handle($first);
+
+    $this->put(route('admin.units.default'), ['unit_id' => $second->id])
+        ->assertRedirect();
+
+    expect($first->fresh()->is_default)->toBeFalse()
+        ->and($second->fresh()->is_default)->toBeTrue()
+        ->and(Unit::query()->where('is_default', true)->count())->toBe(1);
+
+    $this->from(route('admin.units.index'))
+        ->put(route('admin.units.default'), ['unit_id' => $inactive->id])
+        ->assertRedirect()
+        ->assertSessionHasErrors('unit_id');
+
+    $this->from(route('admin.units.index'))
+        ->put(route('admin.units.default'), [])
+        ->assertRedirect()
+        ->assertSessionHasErrors('unit_id');
+
     $user = User::factory()->create();
     setPermissionsTeamId($this->company->id);
     Permission::findOrCreate('settings.access');
+    Permission::findOrCreate('units.view');
     $user->givePermissionTo(['settings.access', 'units.view']);
     actingWithCompany($user, $this->company);
 
-    $this->get(route('admin.units.index'))->assertOk();
+    $this->put(route('admin.units.default'), ['unit_id' => $first->id])
+        ->assertForbidden();
+
+    expect($second->fresh()->is_default)->toBeTrue();
+});
+
+it('table de units incluye is_default', function () {
+    $unit = Unit::factory()->create(['is_default' => true, 'name' => 'Default Table Unit']);
+
+    $row = collect($this->getJson(route('admin.units.table'))->assertOk()->json('data'))
+        ->firstWhere('id', $unit->id);
+
+    expect($row)->not->toBeNull()
+        ->and($row['is_default'])->toBeTrue();
+});
+
+it('usuario no SA con units.view no entra a settings AdminOnly', function () {
+    $user = User::factory()->create();
+    setPermissionsTeamId($this->company->id);
+    Permission::findOrCreate('settings.access');
+    Permission::findOrCreate('units.view');
+    $user->givePermissionTo(['settings.access', 'units.view']);
+    actingWithCompany($user, $this->company);
+
+    $this->get(route('admin.units.index'))->assertForbidden();
 });
 
 it('seeder deja la Functionality units con permisos units.*', function () {
@@ -153,8 +218,19 @@ it('toggle status alterna Active/Inactive', function () {
     expect($unit->refresh()->status)->toBe(UnitStatus::Active);
 });
 
-it('borra unidad con soft delete', function () {
-    $unit = Unit::factory()->create();
+it('no permite borrar la unidad default', function () {
+    $unit = Unit::factory()->create(['status' => UnitStatus::Active]);
+    app(SetDefaultUnit::class)->handle($unit);
+
+    $this->delete(route('admin.units.destroy', $unit))
+        ->assertSessionHasErrors('unit');
+
+    expect(Unit::query()->whereKey($unit->id)->exists())->toBeTrue()
+        ->and($unit->fresh()->is_default)->toBeTrue();
+});
+
+it('borra unidad no-default con soft delete', function () {
+    $unit = Unit::factory()->create(['is_default' => false]);
 
     $this->delete(route('admin.units.destroy', $unit))
         ->assertRedirect(route('admin.units.index'));
@@ -201,7 +277,7 @@ it('unidades es catálogo global sin company_id y visible desde dos companies', 
 
     $unit = Unit::factory()->create(['name' => 'Atlantis Unit']);
     $otherCompany = Company::factory()->create();
-    enableModuleForCompany($otherCompany, 'configuracion');
+    enableModuleForCompany($otherCompany, 'settings');
 
     $names = fn () => collect($this->getJson(route('admin.units.table'))->assertOk()->json('data'))->pluck('name');
 

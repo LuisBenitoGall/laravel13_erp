@@ -159,6 +159,7 @@ Route::middleware(['auth', 'company', 'module:settings'])->prefix('settings')->n
 
     // Unidades globales (catálogo plano); permisos `units.*`.
     Route::get('units/table', [UnitController::class, 'table'])->name('units.table');
+    Route::put('units/default', [UnitController::class, 'setDefault'])->name('units.default');
     Route::patch('units/{unit}/status', [UnitController::class, 'updateStatus'])->name('units.status');
     Route::resource('units', UnitController::class)->only(['index', 'store', 'update', 'destroy']);
 

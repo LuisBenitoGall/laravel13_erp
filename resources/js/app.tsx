@@ -5,11 +5,18 @@ import { createRoot } from 'react-dom/client';
 import { I18nextProvider } from 'react-i18next';
 
 import I18nSync from './Components/I18nSync';
+import Welcome from './Pages/Welcome';
 import i18n, { bootstrapI18n } from './i18n';
 
 createInertiaApp({
     resolve: (name) => {
-        const pages = import.meta.glob<ResolvedComponent>('./Pages/**/*.tsx', { eager: true });
+        if (name === 'Welcome') {
+            return Welcome;
+        }
+
+        const pages = import.meta.glob<ResolvedComponent>(['./Pages/**/*.tsx', '!./Pages/Welcome.tsx'], {
+            eager: true,
+        });
         const path = `./Pages/${name}.tsx`;
         const page = pages[path];
 
