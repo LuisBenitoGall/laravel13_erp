@@ -15,6 +15,7 @@ use App\Domains\Admin\Http\Controllers\CompanyUserController;
 use App\Domains\Admin\Http\Controllers\ContentController;
 use App\Domains\Admin\Http\Controllers\CountryController;
 use App\Domains\Admin\Http\Controllers\CurrencyController;
+use App\Domains\Admin\Http\Controllers\CustomerProviderController;
 use App\Domains\Admin\Http\Controllers\DelegationController;
 use App\Domains\Admin\Http\Controllers\ExchangeRateController;
 use App\Domains\Admin\Http\Controllers\FunctionalityController;
@@ -236,6 +237,11 @@ Route::middleware(['auth', 'company', 'module:companies'])->prefix('companies')-
         ->name('company-settings.currencies.sync');
     Route::post('company-settings/dismiss-modal', [CompanySettingsController::class, 'dismissModal'])
         ->name('company-settings.dismiss-modal');
+
+    Route::get('customers/table', [CustomerProviderController::class, 'table'])->name('customers.table');
+    Route::resource('customers', CustomerProviderController::class)
+        ->parameters(['customers' => 'customerProvider'])
+        ->except(['show', 'destroy']);
 
     Route::get('workplaces/table', [WorkplaceController::class, 'table'])->name('workplaces.table');
     Route::get('workplaces/geo/countries', [WorkplaceController::class, 'countryOptions'])

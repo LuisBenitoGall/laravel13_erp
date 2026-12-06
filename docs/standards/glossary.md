@@ -54,7 +54,7 @@
 | Descripción (empresa) | `description` | — | HTML rico multi-idioma (JSON Spatie + Wysiwyg); ≤20000/locale; Edit Info |
 | Directorio | `company-directory` | Directorio | Descubrimiento de companies Active+NIF+≥1 sector (Module `empresas`); ≠ Mis empresas |
 | Cliente / Proveedor | `Customer` / `Provider` | customer/provider | Roles de la relación `CustomerProvider` |
-| Relación cliente-proveedor | `CustomerProvider` | CustomerProviders | Singular en v2 |
+| Relación cliente-proveedor | `CustomerProvider` | CustomerProviders | Singular en v2; FKs `provider_id` (vendedor / ancla BelongsToCompany) + `customer_id` (comprador); ≠ `company_id` genérico |
 | Favorito (vista) | `Preference` | Favorito | Acceso rápido a un path del ERP (name+url); scope user+company de sesión; tope 20; CTA dashboard con color Module; ≠ favoritos de producto |
 | Nota interna | `Note` | Note | Post-it personal del user (`title`+`note`); **sin** `company_id`; tope 50/user; modal topbar + dashboard; ≠ Albarán (`DeliveryNote`) |
 | Contenido | `Content` | Content | Pieza CMS ligera Admin; kinds Help (UI «Información») y Article (UI «Contenido»); ancla `code`; `company_id` nullable (alta = null); ≠ `Note` ni WordPress |

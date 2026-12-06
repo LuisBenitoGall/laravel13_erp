@@ -22,7 +22,7 @@ const NumberInput = React.forwardRef<HTMLInputElement, NumberInputProps>(
                 ref={ref}
                 type="text"
                 inputMode={inputMode}
-                className={cn('font-mono', className)}
+                className={cn('font-mono text-right', className)}
                 data-decimals={decimals}
                 {...props}
                 value={display}

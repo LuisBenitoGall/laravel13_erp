@@ -19,5 +19,8 @@ Al crear, editar o revisar **cualquier** vista/componente de formulario Inertia
 2. Decidir **full-width vs 2/3 columnas** con su heurística (móvil 1 col;
    `md:`+ compacta campos cortos; email/dirección/textos largos a línea completa).
 3. Cablear `FormHelpScope` + `fieldKey` + `tipAlign` según la checklist de la skill.
-4. No dar por cerrado el form si hay desalineación tip/control o un grid que
+4. Importes / `NumberInput`: texto **alineado a la derecha**; si hay moneda u
+   otra unidad, input group compacto con addon a la derecha (no estirar a
+   media página).
+5. No dar por cerrado el form si hay desalineación tip/control o un grid que
    aplasta campos largos o rompe móvil.

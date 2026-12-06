@@ -83,7 +83,9 @@ empresa preferente.
   `users`↔`companies` vía `user_companies`): eso es una forma relacional distinta, no una
   ausencia de tenancy.
 - **R-TEN-02** Todo modelo de negocio usa el trait `BelongsToCompany`, que aplica un global
-  scope por la empresa activa y rellena `company_id` en `creating`.
+  scope por la empresa activa y rellena la columna de ancla en `creating`. Por defecto la
+  columna es `company_id`; excepción documentada: `CustomerProvider` ancla en
+  `provider_id` vía `companyIdColumn()` (bilateral provider↔customer; ver glosario).
 - **R-TEN-03** La empresa activa se resuelve UNA vez por request en el middleware
   `SetCurrentCompany` y se accede vía el servicio inyectable `CurrentCompany`.
   **Prohibido** `session('currentCompany')` en queries, modelos o vistas (error capital de v1).

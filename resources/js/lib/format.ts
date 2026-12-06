@@ -37,11 +37,59 @@ export function formatDate(
     return pattern.replace('dd', dd).replace('mm', mm).replace('yyyy', yyyy);
 }
 
+/** Fecha + hora local `HH:ii:ss` según el patrón de fecha del locale (R-FE-04). */
+export function formatDateTime(
+    value: string | Date | null | undefined,
+    locale: string | undefined | null = 'es',
+): string {
+    const datePart = formatDate(value, locale);
+
+    if (datePart === '') {
+        return '';
+    }
+
+    const date = value instanceof Date ? value : new Date(String(value));
+
+    if (Number.isNaN(date.getTime())) {
+        return datePart;
+    }
+
+    const hh = String(date.getHours()).padStart(2, '0');
+    const ii = String(date.getMinutes()).padStart(2, '0');
+    const ss = String(date.getSeconds()).padStart(2, '0');
+
+    return `${datePart} ${hh}:${ii}:${ss}`;
+}
+
 /**
- * Máscara visual de teléfono: dígitos en bloques de 3 desde la derecha.
- * Conserva el `+` internacional si venía en el valor. No altera el valor persistido.
- * Ej.: `600578603` → `600 578 603`; `+34600578603` → `+34 600 578 603`.
+ * Formatea un importe/decimal según locale (R-FE-04).
+ * `decimals` fija fracción mínima y máxima (venta 3 / coste 4 / contable 2).
  */
+export function formatDecimal(
+    value: string | number | null | undefined,
+    decimals: number,
+    locale: string | undefined | null = 'es',
+): string {
+    if (value === null || value === undefined || value === '') {
+        return '';
+    }
+
+    const asString = String(value).trim().replace(',', '.');
+    const numeric = Number(asString);
+
+    if (Number.isNaN(numeric)) {
+        return String(value);
+    }
+
+    const lang = (locale ?? 'es').split('-')[0]?.toLowerCase() ?? 'es';
+    const intlLocale = lang === 'en' ? 'en-GB' : lang === 'ca' ? 'ca-ES' : 'es-ES';
+
+    return new Intl.NumberFormat(intlLocale, {
+        minimumFractionDigits: decimals,
+        maximumFractionDigits: decimals,
+    }).format(numeric);
+}
+
 export function formatPhoneDisplay(value: string | null | undefined): string {
     if (value === null || value === undefined || value === '') {
         return '';

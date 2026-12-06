@@ -6,6 +6,7 @@ use App\Domains\Catalog\Actions\BulkDeleteProducts;
 use App\Domains\Catalog\Actions\BulkUpdateProductStatus;
 use App\Domains\Catalog\Actions\CreateProduct;
 use App\Domains\Catalog\Actions\DeleteProduct;
+use App\Domains\Catalog\Actions\RecordProductPrice;
 use App\Domains\Catalog\Actions\SyncProductUnits;
 use App\Domains\Catalog\Actions\UpdateProduct;
 use App\Domains\Catalog\Actions\UpdateProductStatus;
@@ -16,6 +17,7 @@ use App\Domains\Catalog\Enums\TagStatus;
 use App\Domains\Catalog\Http\Requests\BulkDeleteProductsRequest;
 use App\Domains\Catalog\Http\Requests\BulkUpdateProductStatusRequest;
 use App\Domains\Catalog\Http\Requests\ProductTableRequest;
+use App\Domains\Catalog\Http\Requests\RecordProductPriceRequest;
 use App\Domains\Catalog\Http\Requests\StoreProductRequest;
 use App\Domains\Catalog\Http\Requests\SyncProductUnitsRequest;
 use App\Domains\Catalog\Http\Requests\UpdateProductRequest;
@@ -25,6 +27,7 @@ use App\Domains\Catalog\Models\Category;
 use App\Domains\Catalog\Models\Family;
 use App\Domains\Catalog\Models\Product;
 use App\Domains\Catalog\Models\Tag;
+use App\Domains\Catalog\Support\ProductPriceInertiaData;
 use App\Domains\Catalog\Support\ProductQuickViewData;
 use App\Domains\Catalog\Support\ProductUnitInertiaData;
 use App\Http\Controllers\Controller;
@@ -149,10 +152,12 @@ class ProductController extends Controller
             'category_options' => $this->categoryOptions($product),
             'tag_options' => $this->tagOptions($product),
             ...ProductUnitInertiaData::for($product),
+            ...ProductPriceInertiaData::for($product),
             'can' => [
                 'manage_images' => $canManage,
                 'manage_docs' => $canManage,
                 'manage_units' => $canManage,
+                'manage_prices' => $canManage,
                 'create_tags' => $user?->can('create', Tag::class) ?? false,
             ],
             'image_limits' => [
@@ -190,6 +195,20 @@ class ProductController extends Controller
         );
 
         return back()->with('success', __('unidades_producto_actualizadas'));
+    }
+
+    public function recordPrice(
+        RecordProductPriceRequest $request,
+        Product $product,
+        RecordProductPrice $action,
+    ): RedirectResponse {
+        $action->handle(
+            $product,
+            (string) $request->validated('reference_cost'),
+            (string) $request->validated('base_sale_price'),
+        );
+
+        return back()->with('success', __('precios_producto_actualizados'));
     }
 
     public function update(

@@ -4,6 +4,7 @@ namespace App\Domains\Catalog\Models;
 
 use App\Domains\Admin\Models\Company;
 use App\Domains\Admin\Models\Unit;
+use App\Domains\Catalog\Enums\ProductPriceStatus;
 use App\Domains\Catalog\Enums\ProductStatus;
 use App\Domains\Catalog\Enums\ProductType;
 use App\Support\Models\Concerns\Auditable;
@@ -14,6 +15,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
 /**
@@ -87,6 +89,19 @@ class Product extends Model
     public function docs(): HasMany
     {
         return $this->hasMany(ProductDoc::class);
+    }
+
+    /** @return HasMany<ProductPrice, $this> */
+    public function prices(): HasMany
+    {
+        return $this->hasMany(ProductPrice::class);
+    }
+
+    /** @return HasOne<ProductPrice, $this> */
+    public function currentPrice(): HasOne
+    {
+        return $this->hasOne(ProductPrice::class)
+            ->where('status', ProductPriceStatus::Current);
     }
 
     /** @return BelongsToMany<Unit, $this> */

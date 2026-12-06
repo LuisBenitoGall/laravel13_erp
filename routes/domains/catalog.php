@@ -50,6 +50,7 @@ Route::middleware(['auth', 'company', 'module:products'])
         Route::get('{product}/edit', [ProductController::class, 'edit'])->name('edit');
         Route::put('{product}', [ProductController::class, 'update'])->name('update');
         Route::put('{product}/units', [ProductController::class, 'syncUnits'])->name('units.sync');
+        Route::put('{product}/prices', [ProductController::class, 'recordPrice'])->name('prices.sync');
         Route::delete('{product}', [ProductController::class, 'destroy'])->name('destroy');
 
         Route::post('{product}/images', [ProductImageController::class, 'store'])->name('images.store');

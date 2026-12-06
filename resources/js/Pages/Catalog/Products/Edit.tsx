@@ -10,12 +10,15 @@ import type {
     ClassificationOption,
     ProductDocItem,
     ProductImageItem,
+    ProductPriceCurrency,
+    ProductPriceItem,
     ProductRow,
 } from '@/types/catalog';
 
 import ProductDocsPanel from './components/ProductDocsPanel';
 import ProductForm from './components/ProductForm';
 import ProductImagesPanel from './components/ProductImagesPanel';
+import ProductPricesPanel from './components/ProductPricesPanel';
 import ProductUnitsPanel, {
     type ProductUnitOption,
     type ResolvedSaleUnit,
@@ -33,6 +36,9 @@ type Props = {
     sale_increment: string;
     resolved_sale_unit: ResolvedSaleUnit | null;
     global_default_unit: ResolvedSaleUnit | null;
+    current_price: ProductPriceItem | null;
+    price_history: ProductPriceItem[];
+    default_currency: ProductPriceCurrency | null;
     family_options: ClassificationOption[];
     category_options: ClassificationOption[];
     tag_options: ClassificationOption[];
@@ -40,6 +46,7 @@ type Props = {
         manage_images: boolean;
         manage_docs: boolean;
         manage_units: boolean;
+        manage_prices: boolean;
         create_tags: boolean;
     };
     image_limits: {
@@ -64,6 +71,9 @@ export default function Edit({
     sale_increment = '1.00',
     resolved_sale_unit = null,
     global_default_unit = null,
+    current_price = null,
+    price_history = [],
+    default_currency = null,
     family_options,
     category_options,
     tag_options,
@@ -162,6 +172,19 @@ export default function Edit({
                                 resolvedSaleUnit={resolved_sale_unit}
                                 globalDefaultUnit={global_default_unit}
                                 canUpdate={can.manage_units}
+                            />
+                        ),
+                    },
+                    {
+                        id: 'precios',
+                        labelKey: 'precios',
+                        panel: (
+                            <ProductPricesPanel
+                                submitUrl={`/products/${product.id}/prices`}
+                                currentPrice={current_price}
+                                priceHistory={price_history}
+                                defaultCurrency={default_currency}
+                                canUpdate={can.manage_prices}
                             />
                         ),
                     },

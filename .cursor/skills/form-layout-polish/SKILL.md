@@ -5,8 +5,9 @@ description: >-
   form UI in this ERP: Pages Create/Edit, *Form*.tsx, Field/FormHelpScope/HelpTip,
   Switch/Checkbox rows, RecordEditLayout forms, or any layout of labels/inputs.
   Covers responsive column vs full-width field placement, HelpTip alignment
-  (tipAlign), fieldKey derive, and visual polish. Also when the user mentions
-  maquetación, alineación, columnas, grid, descuadre, or “se ve mal” in a form.
+  (tipAlign), fieldKey derive, numeric text-align end, and visual polish. Also when
+  the user mentions maquetación, alineación, columnas, grid, descuadre, or “se ve mal”
+  in a form.
 ---
 
 # Form layout polish (ERP v2)
@@ -71,6 +72,20 @@ Campos cortos que caben juntos. Usar `grid` responsive:
 
 **No** poner en la misma fila un campo full-width con uno corto “para rellenar hueco”: o todos los de la fila son compactos, o el largo va solo.
 
+### Importes y valores numéricos
+
+- Campos de **importe / cantidad / coeficiente / número de negocio**
+  (`NumberInput` u `Input` `inputMode="decimal"|"numeric"`): el texto del
+  valor SHALL alinearse a la **derecha** (`text-right` / `text-end`), como
+  en listados contables y en el patrón v1 de precios (cifra junto al addon
+  de moneda).
+- Si hay **input group** con símbolo de moneda (u otra unidad) a la
+  derecha, el input sigue `text-right` y el addon no se estira: el grupo
+  ocupa un ancho compacto (`max-w-xs` / `max-w-sm` salvo diseño explícito
+  más ancho), no media página.
+- No aplicar `text-right` a teléfonos, códigos postales, NIFs u otros
+  “números” que se leen como identificadores de izquierda a derecha.
+
 ### Mobile
 
 - Base del grid: `grid-cols-1` (cada Field apilado).
@@ -88,7 +103,8 @@ Campos cortos que caben juntos. Usar `grid` responsive:
 5. HelpTip visible solo si el Content Help Active tiene título, extracto o cuerpo.
 6. Booleanos: fila `flex flex-wrap items-start gap-x-8 gap-y-3`; cada uno
    `Field` + `tipAlign="center"` + `className="w-auto"`.
-7. Revisar alineación visual label / control / tip antes de cerrar.
+7. Importes/`NumberInput`: `text-right` (+ addon moneda compacto si aplica).
+8. Revisar alineación visual label / control / tip antes de cerrar.
 
 ## 3. Antipatrones
 
@@ -99,10 +115,12 @@ Campos cortos que caben juntos. Usar `grid` responsive:
 | Tres campos largos en `md:grid-cols-3` | Uno por línea o rediseñar |
 | Checkbox suelto + HelpTip a mano | `Field` + `fieldKey` + `tipAlign="center"` |
 | Derive desde `user-is-public` → `users.public` | `fieldKey="is_public"` |
+| Importe a ancho de página, texto a la izquierda | Grupo compacto + `text-right` (+ símbolo) |
 
 ## 4. Referencias
 
 - `Components/Form/Field.tsx` — `tipAlign`, derive HelpTip
 - `Components/Form/FormHelpScope.tsx` / `HelpTip.tsx`
+- `Components/Form/NumberInput.tsx` — importes; aplicar `text-right`
 - Compactos 2 cols: `Pages/Users/Edit.tsx`, `Pages/Admin/CompanyUsers/Create.tsx`
 - Full-width + tips: `Pages/Admin/Companies/components/CompanyForm.tsx`

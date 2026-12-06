@@ -56,7 +56,7 @@ class RealignMenuCatalog
             'accounting-account-types',
             'company-module-authorizations',
         ],
-        'companies' => ['companies', 'delegations', 'company-directory', 'workplaces', 'company-settings', 'company-sectors'],
+        'companies' => ['companies', 'delegations', 'company-directory', 'workplaces', 'customers', 'company-settings', 'company-sectors'],
         'users' => ['company-users', 'all-users', 'company-roles'],
         'account' => ['company-modules', 'profile'],
         'rrhh' => ['contract-types', 'employees', 'calendars', 'day-types'],
@@ -79,6 +79,7 @@ class RealignMenuCatalog
             $this->ensureAllUsers($modules['users']);
             $this->ensureWorkplaces($modules['companies']);
             $this->ensureDelegations($modules['companies']);
+            $this->ensureCustomers($modules['companies']);
             $this->ensureCompanySettings($modules['companies']);
             $this->ensureExchangeRates($modules['settings']);
             $this->ensurePaymentMethods($modules['settings']);
@@ -409,6 +410,41 @@ class RealignMenuCatalog
                 'es' => 'Delegaciones',
                 'en' => 'Delegations',
                 'ca' => 'Delegacions',
+            ],
+            'status' => FunctionalityStatus::Active->value,
+        ]);
+    }
+
+    private function ensureCustomers(Module $empresas): void
+    {
+        $existing = Functionality::withTrashed()->where('slug', 'customers')->first();
+
+        if ($existing !== null) {
+            if ($existing->trashed()) {
+                $existing->restore();
+            }
+
+            $existing->forceFill([
+                'module_id' => $empresas->id,
+                'label' => [
+                    'es' => 'Clientes',
+                    'en' => 'Customers',
+                    'ca' => 'Clients',
+                ],
+                'status' => FunctionalityStatus::Active,
+            ])->save();
+
+            return;
+        }
+
+        $this->createFunctionality->handle([
+            'module_id' => $empresas->id,
+            'name' => 'Customers',
+            'slug' => 'customers',
+            'label' => [
+                'es' => 'Clientes',
+                'en' => 'Customers',
+                'ca' => 'Clients',
             ],
             'status' => FunctionalityStatus::Active->value,
         ]);

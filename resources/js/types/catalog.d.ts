@@ -77,3 +77,21 @@ export interface ProductDocItem {
     download_url: string;
     created_at: string | null;
 }
+
+export type ProductPriceStatus = 'current' | 'superseded';
+
+export interface ProductPriceCurrency {
+    id: number;
+    code: string | null;
+    symbol: string | null;
+}
+
+export interface ProductPriceItem {
+    id: number;
+    reference_cost: string;
+    base_sale_price: string;
+    status: ProductPriceStatus;
+    currency: ProductPriceCurrency | null;
+    created_at: string | null;
+    updated_at: string | null;
+}
