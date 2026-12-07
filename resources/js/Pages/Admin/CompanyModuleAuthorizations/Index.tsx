@@ -32,7 +32,7 @@ export default function Index({
             breadcrumb={{
                 optionKey: 'autorizacion_de_modulos',
                 suboptionKey: 'dashboard',
-                optionHref: '/settings/company-module-authorizations',
+                optionHref: '/admin/settings/company-module-authorizations',
             }}
             showBack={false}
             actions={[]}
@@ -47,7 +47,7 @@ export default function Index({
                         className="rounded-md border border-slate-300 px-3 py-2 text-sm"
                         value={selected_company_id ?? ''}
                         onChange={(e) =>
-                            router.get('/settings/company-module-authorizations', {
+                            router.get('/admin/settings/company-module-authorizations', {
                                 company_id: e.target.value,
                             })
                         }
@@ -86,8 +86,8 @@ export default function Index({
                                 }
                                 router.post(
                                     module.authorized
-                                        ? `/settings/company-module-authorizations/${selected_company_id}/${module.id}/revoke`
-                                        : `/settings/company-module-authorizations/${selected_company_id}/${module.id}/authorize`,
+                                        ? `/admin/settings/company-module-authorizations/${selected_company_id}/${module.id}/revoke`
+                                        : `/admin/settings/company-module-authorizations/${selected_company_id}/${module.id}/authorize`,
                                 );
                             }}
                         >

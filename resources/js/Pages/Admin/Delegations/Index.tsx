@@ -60,7 +60,7 @@ export default function Index() {
             checked: row.status === 'active',
             onToggle: async (_current, checked) => {
                 const status = checked ? 'active' : 'closed';
-                await patchJson<{ status: string }>(`/companies/delegations/${row.id}/status`, {
+                await patchJson<{ status: string }>(`/admin/companies/delegations/${row.id}/status`, {
                     status,
                 });
 
@@ -71,7 +71,7 @@ export default function Index() {
             id: 'edit',
             icon: Pencil,
             labelKey: 'editar',
-            onClick: (current) => router.visit(`/companies/delegations/${current.id}/edit`),
+            onClick: (current) => router.visit(`/admin/companies/delegations/${current.id}/edit`),
         },
         {
             id: 'delete',
@@ -79,7 +79,7 @@ export default function Index() {
             variant: 'danger',
             confirm: true,
             onClick: (current) => {
-                router.delete(`/companies/delegations/${current.id}`, { preserveScroll: true });
+                router.delete(`/admin/companies/delegations/${current.id}`, { preserveScroll: true });
             },
         },
     ];
@@ -89,20 +89,20 @@ export default function Index() {
             breadcrumb={{
                 optionKey: 'delegaciones',
                 suboptionKey: 'dashboard',
-                optionHref: '/companies/delegations',
+                optionHref: '/admin/companies/delegations',
             }}
             showBack={false}
             actions={[
                 {
                     type: 'link',
                     labelKey: 'crear',
-                    href: '/companies/delegations/create',
+                    href: '/admin/companies/delegations/create',
                     icon: Plus,
                 },
             ]}
         >
             <ServerTable<DelegationRow>
-                endpoint="/companies/delegations/table"
+                endpoint="/admin/companies/delegations/table"
                 columns={columns}
                 persistKey="admin.delegations"
                 exportable

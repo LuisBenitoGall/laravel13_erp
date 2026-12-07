@@ -8,9 +8,12 @@ Kernel transversal de tenancy y soporte: `BelongsToCompany`, `Auditable`, `Curre
 El sistema SHALL proporcionar los mecanismos base de tenancy y auditoría
 (`BelongsToCompany`, `Auditable`, `CurrentCompany`, `NumberingService`,
 `TableRequest`/`TableBuilder`) como piezas reutilizables según
-`templates-backend.md` §12, verificadas con modelos/tablas de prueba, sin depender de
-ninguna entidad de negocio real. Además SHALL registrar el middleware
-`EnsureModuleIsActive` (alias de ruta `module:`) listo para el change de Admin.
+`templates-backend.md` §12. `NumberingService` SHALL emitir el siguiente
+número con bloqueo `FOR UPDATE` y, cuando exista un `NumberingPattern`
+aplicable, SHALL formatear según sus segmentos JSON (R-BD-05); SHALL NOT
+quedarse en el placeholder `DOC-{n}` para emisiones con patrón. Además
+SHALL registrar el middleware `EnsureModuleIsActive` (alias de ruta
+`module:`) listo para el change de Admin.
 
 #### Scenario: Aislamiento de tenant verificado con fixture
 - **WHEN** un test crea dos registros de un modelo de prueba con `BelongsToCompany`, cada
@@ -28,3 +31,9 @@ ninguna entidad de negocio real. Además SHALL registrar el middleware
 - **WHEN** un test Pest usa `withCurrentCompany($company)`
 - **THEN** `CurrentCompany` resuelve ese tenant durante el test y el global scope de
   `BelongsToCompany` filtra en consecuencia
+
+#### Scenario: Emisión con patrón JSON
+- **WHEN** se solicita el siguiente número para un `NumberingPattern` con
+  segmentos definidos
+- **THEN** el valor formateado respeta esos segmentos y no usa el stub
+  `DOC-{n}`

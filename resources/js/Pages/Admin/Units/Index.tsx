@@ -171,7 +171,7 @@ export default function Index({
 
     function submitCreate(event: FormEvent) {
         event.preventDefault();
-        createForm.post('/settings/units', {
+        createForm.post('/admin/settings/units', {
             preserveScroll: true,
             onSuccess: () => {
                 setCreateOpen(false);
@@ -182,7 +182,7 @@ export default function Index({
 
     function submitDefault(event: FormEvent) {
         event.preventDefault();
-        defaultForm.put('/settings/units/default', {
+        defaultForm.put('/admin/settings/units/default', {
             preserveScroll: true,
             onSuccess: () => {
                 setDefaultOpen(false);
@@ -197,7 +197,7 @@ export default function Index({
             return;
         }
 
-        editForm.put(`/settings/units/${editing.id}`, {
+        editForm.put(`/admin/settings/units/${editing.id}`, {
             preserveScroll: true,
             onSuccess: () => {
                 setEditing(null);
@@ -217,7 +217,7 @@ export default function Index({
                 checked: row.status === 'active',
                 onToggle: async (_row, checked) => {
                     const status = checked ? 'active' : 'inactive';
-                    await patchJson<{ status: string }>(`/settings/units/${row.id}/status`, {
+                    await patchJson<{ status: string }>(`/admin/settings/units/${row.id}/status`, {
                         status,
                     });
 
@@ -236,7 +236,7 @@ export default function Index({
                 variant: 'danger',
                 confirm: true,
                 onClick: (current) => {
-                    router.delete(`/settings/units/${current.id}`, {
+                    router.delete(`/admin/settings/units/${current.id}`, {
                         preserveScroll: true,
                         onSuccess: refreshTable,
                         onError: toastFirstError,
@@ -274,14 +274,14 @@ export default function Index({
             breadcrumb={{
                 optionKey: 'unidades',
                 suboptionKey: 'dashboard',
-                optionHref: '/settings/units',
+                optionHref: '/admin/settings/units',
             }}
             showBack={false}
             actions={actions}
         >
             <ServerTable<UnitRow>
                 key={tableKey}
-                endpoint="/settings/units/table"
+                endpoint="/admin/settings/units/table"
                 columns={columns}
                 persistKey="admin.units"
                 exportable={false}

@@ -25,8 +25,8 @@ beforeEach(function () {
 
     $this->company = Company::factory()->create();
     $this->otherCompany = Company::factory()->create();
-    enableModuleForCompany($this->company, 'configuracion');
-    enableModuleForCompany($this->otherCompany, 'configuracion');
+    enableModuleForCompany($this->company, 'settings');
+    enableModuleForCompany($this->otherCompany, 'settings');
 
     $this->user = User::factory()->create();
     Role::findOrCreate('Super Admin');
@@ -181,7 +181,7 @@ it('seeder y menú Galería tras Contenidos', function () {
         ->and($galleryIdx)->toBe($contentsIdx + 1);
 
     $item = collect($config['functionalities'] ?? [])->firstWhere('slug', 'gallery');
-    expect($item['href'])->toBe('/settings/gallery');
+    expect($item['href'])->toBe('/admin/settings/gallery');
 });
 
 it('Index no usa ServerTable y no muestra Volver', function () {
@@ -317,7 +317,7 @@ it('picker JSON lista activos paginados con meta', function () {
         ]);
 
     expect($response->json('assets.0.url'))->not->toContain('/storage/')
-        ->and($response->json('assets.0.url'))->toContain('/settings/gallery/');
+        ->and($response->json('assets.0.url'))->toContain('/admin/settings/gallery/');
 });
 
 it('entrega autenticada gallery file: guest denegado; autorizado 200; fuera de perímetro 403', function () {

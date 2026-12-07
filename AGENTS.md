@@ -37,6 +37,15 @@ Explore no implementa ni ejecuta OpenSpec. Flujo: debate → brief
   (Tabulator). No sustituye el design system ni se eleva a `docs/standards/`.
 - Consumo típico: 20-implementation (UI); a veces 40-e2e. No backend/tenancy/OpenSpec.
 
+## BD local — reset prohibido
+
+**PROHIBIDO** sin autorización expresa de Luis en el mensaje actual:
+`migrate:fresh` / `migrate:refresh` / `migrate:reset` / `db:wipe` / `TRUNCATE` o
+`DROP` masivo sobre la BD de desarrollo. Los tests aíslan con `RefreshDatabase`
+en su conexión de test; nunca vaciar `laravel13_erp` “para comprobar algo”.
+Ante duda: preguntar. Seeders idempotentes (`db:seed --class=…`) sí están
+permitidos.
+
 ## Anti-patrones de contexto (coste)
 
 - No pegar ni “leer todas” las specs / standards en un hilo.

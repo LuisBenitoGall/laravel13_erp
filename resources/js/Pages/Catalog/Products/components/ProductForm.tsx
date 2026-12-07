@@ -29,6 +29,7 @@ type Props = {
     familyOptions?: ClassificationOption[];
     categoryOptions?: ClassificationOption[];
     tagOptions?: ClassificationOption[];
+    patternOptions?: ClassificationOption[];
     canCreateTags?: boolean;
 };
 
@@ -40,6 +41,7 @@ export default function ProductForm({
     familyOptions = [],
     categoryOptions = [],
     tagOptions = [],
+    patternOptions = [],
     canCreateTags = false,
 }: Props) {
     const { t } = useTranslation();
@@ -64,6 +66,7 @@ export default function ProductForm({
             familyOptions={familyOptions}
             categoryOptions={categoryOptions}
             tagOptions={tagOptions}
+            patternOptions={patternOptions}
             canCreateTags={canCreateTags}
             t={t}
         />
@@ -146,7 +149,7 @@ function CreateFields({
                     <Button
                         type="button"
                         variant="secondary"
-                        onClick={() => router.visit('/products')}
+                        onClick={() => router.visit('/admin/products')}
                     >
                         {t('cancelar')}
                     </Button>
@@ -166,6 +169,7 @@ function EditFields({
     familyOptions,
     categoryOptions,
     tagOptions: initialTagOptions,
+    patternOptions,
     canCreateTags,
     t,
 }: {
@@ -175,14 +179,18 @@ function EditFields({
     familyOptions: ClassificationOption[];
     categoryOptions: ClassificationOption[];
     tagOptions: ClassificationOption[];
+    patternOptions: ClassificationOption[];
     canCreateTags: boolean;
     t: TFunction;
 }) {
     const [tagOptions, setTagOptions] = useState<MultiSelectOption[]>(initialTagOptions);
     const [creatingTag, setCreatingTag] = useState(false);
+    const assignedRef = initial?.ref ?? null;
 
     const form = useForm({
         name: initial?.name ?? '',
+        manual_ref: initial?.manual_ref ?? '',
+        numbering_pattern_id: '',
         status: (initial?.status ?? 'inactive') as ProductStatus,
         family_id: initial?.family_id != null ? String(initial.family_id) : '',
         category_ids: (initial?.category_ids ?? []).map(String),
@@ -202,6 +210,11 @@ function EditFields({
         [familyOptions, t],
     );
 
+    const patternSelectOptions = useMemo<SelectOption[]>(
+        () => [{ value: '', label: t('sin_patron') }, ...patternOptions],
+        [patternOptions, t],
+    );
+
     const onSubmit = (event: FormEvent) => {
         event.preventDefault();
         if (method !== 'put') {
@@ -210,8 +223,11 @@ function EditFields({
 
         // transform no encadena: no retorna el form (Inertia useForm).
         // Arrays vacíos se omiten en FormData → enviar '' para clear explícito.
-        form.transform((data) => ({
+        form.transform(({ numbering_pattern_id, ...data }) => ({
             ...data,
+            ...(assignedRef === null && numbering_pattern_id !== ''
+                ? { numbering_pattern_id: Number(numbering_pattern_id) }
+                : {}),
             family_id: data.family_id === '' ? null : Number(data.family_id),
             category_ids:
                 data.category_ids.length > 0 ? data.category_ids.map(Number) : '',
@@ -228,7 +244,7 @@ function EditFields({
                 name: string;
                 slug: string;
                 status: string;
-            }>('/products/tags/quick', { name });
+            }>('/admin/products/tags/quick', { name });
 
             const option = { value: String(created.id), label: created.name };
             setTagOptions((prev) =>
@@ -264,6 +280,48 @@ function EditFields({
                         onChange={(e) => form.setData('name', e.target.value)}
                     />
                 </Field>
+
+                <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+                    {assignedRef !== null ? (
+                        <Field label={t('referencia')} htmlFor="product-ref" fieldKey="ref">
+                            <Input
+                                id="product-ref"
+                                value={assignedRef}
+                                readOnly
+                                tabIndex={-1}
+                                className="cursor-default border-slate-200 bg-slate-50 font-mono text-slate-700 shadow-none focus-visible:border-slate-300 focus-visible:ring-0"
+                            />
+                        </Field>
+                    ) : (
+                        <Field
+                            label={t('patron_referencia')}
+                            htmlFor="product-numbering-pattern"
+                            fieldKey="numbering_pattern_id"
+                            error={form.errors.numbering_pattern_id}
+                            help={t('patron_referencia_ayuda')}
+                        >
+                            <Select
+                                id="product-numbering-pattern"
+                                options={patternSelectOptions}
+                                value={form.data.numbering_pattern_id}
+                                onChange={(value) => form.setData('numbering_pattern_id', value)}
+                            />
+                        </Field>
+                    )}
+                    <Field
+                        label={t('referencia_manual')}
+                        htmlFor="product-manual-ref"
+                        fieldKey="manual_ref"
+                        error={form.errors.manual_ref}
+                    >
+                        <Input
+                            id="product-manual-ref"
+                            value={form.data.manual_ref}
+                            maxLength={255}
+                            onChange={(e) => form.setData('manual_ref', e.target.value)}
+                        />
+                    </Field>
+                </div>
 
                 <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
                     <Field
@@ -342,7 +400,7 @@ function EditFields({
                     <Button
                         type="button"
                         variant="secondary"
-                        onClick={() => router.visit('/products')}
+                        onClick={() => router.visit('/admin/products')}
                     >
                         {t('cancelar')}
                     </Button>

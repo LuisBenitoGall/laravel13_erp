@@ -27,7 +27,7 @@ beforeEach(function () {
         'level' => ModuleLevel::Basic,
         'status' => ModuleStatus::Active,
     ]);
-    enableModuleForCompany($this->company, 'configuracion');
+    enableModuleForCompany($this->company, 'settings');
 
     $this->user = User::factory()->create();
     Role::findOrCreate('Super Admin');

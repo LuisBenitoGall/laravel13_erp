@@ -31,7 +31,7 @@ export default function DelegationLinkedWorkplacesTable({
     const { t, i18n } = useTranslation();
     const [tableKey, setTableKey] = useState(0);
 
-    const returnTo = `/companies/delegations/${delegationId}/edit?tab=workplaces`;
+    const returnTo = `/admin/companies/delegations/${delegationId}/edit?tab=workplaces`;
 
     const columns = useMemo<ColumnDef[]>(
         () => [
@@ -99,7 +99,7 @@ export default function DelegationLinkedWorkplacesTable({
                       onToggle: async (_current, checked) => {
                           try {
                               await putJson(
-                                  `/companies/delegations/${delegationId}/preferred-workplace`,
+                                  `/admin/companies/delegations/${delegationId}/preferred-workplace`,
                                   {
                                       workplace_id: checked ? row.id : null,
                                   },
@@ -123,7 +123,7 @@ export default function DelegationLinkedWorkplacesTable({
             labelKey: 'editar',
             onClick: (current) =>
                 router.visit(
-                    `/companies/workplaces/${current.id}/edit?return_to=${encodeURIComponent(returnTo)}`,
+                    `/admin/companies/workplaces/${current.id}/edit?return_to=${encodeURIComponent(returnTo)}`,
                 ),
         },
     ];
@@ -141,7 +141,7 @@ export default function DelegationLinkedWorkplacesTable({
 
             <ServerTable<LinkedWorkplaceRow>
                 key={tableKey}
-                endpoint={`/companies/delegations/${delegationId}/workplaces/table`}
+                endpoint={`/admin/companies/delegations/${delegationId}/workplaces/table`}
                 columns={columns}
                 persistKey={`admin.delegations.${delegationId}.workplaces`}
                 exportable={false}

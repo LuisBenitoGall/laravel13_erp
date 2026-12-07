@@ -8,12 +8,12 @@ export default function Create() {
             breadcrumb={{
                 optionKey: 'tipos_de_contrato',
                 suboptionKey: 'tipo_contrato_nuevo',
-                optionHref: '/rrhh/contract-types',
+                optionHref: '/admin/rrhh/contract-types',
             }}
-            backHref="/rrhh/contract-types"
+            backHref="/admin/rrhh/contract-types"
             actions={[]}
         >
-            <ContractTypeForm mode="create" method="post" submitUrl="/rrhh/contract-types" />
+            <ContractTypeForm mode="create" method="post" submitUrl="/admin/rrhh/contract-types" />
         </AppLayout>
     );
 }

@@ -79,7 +79,7 @@ export default function AdvancedSearchModal({
 
         try {
             const payload = await getJson<{ data: PresetRow[] }>(
-                `/account/table-filter-presets?table_key=${encodeURIComponent(tableKey)}`,
+                `/admin/account/table-filter-presets?table_key=${encodeURIComponent(tableKey)}`,
             );
             setPresets(payload.data ?? []);
         } catch {
@@ -108,7 +108,7 @@ export default function AdvancedSearchModal({
 
         setBusy(true);
         try {
-            await postJson<{ data: PresetRow }>('/account/table-filter-presets', {
+            await postJson<{ data: PresetRow }>('/admin/account/table-filter-presets', {
                 table_key: tableKey,
                 name: presetName.trim(),
                 filters: draft,
@@ -132,7 +132,7 @@ export default function AdvancedSearchModal({
         setBusy(true);
         try {
             await patchJson<{ data: PresetRow }>(
-                `/account/table-filter-presets/${preset.id}`,
+                `/admin/account/table-filter-presets/${preset.id}`,
                 { name: next },
             );
             setRenamingId(null);
@@ -148,7 +148,7 @@ export default function AdvancedSearchModal({
     const handleDelete = async (preset: PresetRow) => {
         setBusy(true);
         try {
-            await deleteJson(`/account/table-filter-presets/${preset.id}`);
+            await deleteJson(`/admin/account/table-filter-presets/${preset.id}`);
             await loadPresets();
         } catch (error) {
             toast.error(error instanceof Error ? error.message : t('error'));

@@ -20,6 +20,7 @@ está mal: corregirlo primero.
 ## Mínimos (detalle en kernel / architecture)
 
 - Tenant = Company; `BelongsToCompany` en negocio; jamás `session('currentCompany')`; R-TEN-05. Solo matriz (`parent_id` null) es sesión/switcher; Delegación no (R-TEN-11). Lecturas RO multi-company ancladas a User solo con R-TEN-10 + spec.
+- **R-URL-01:** toda Functionality autenticada bajo `/admin/*` (prefix en `bootstrap/app.php`; gate `AdminUriPrefixTest`). Sin excepciones de comodidad.
 - Module ≠ Functionality; tres capas; permisos `<functionality>.<acción>`; SA no bypasea perímetro.
 - Actions transaccionales; listados `<ServerTable>`; UI i18n; **no Livewire**.
 - No inventar requisitos fuera de spec/design/vision.
@@ -33,6 +34,8 @@ Artefactos OpenSpec mandan sobre la conversación.
 ## Comandos
 
 - `composer dev` · `composer test` · `vendor/bin/pint` · `vendor/bin/phpstan analyse`
+- **Prohibido** sin OK explícito de Luis: `migrate:fresh` / `db:wipe` / reset de la
+  BD local (`laravel13_erp`). Detalle: `AGENTS.md` § BD local.
 
 ## Estado
 

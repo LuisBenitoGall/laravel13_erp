@@ -119,7 +119,7 @@ export default function CompanyRoleForm({ role, matrix }: Props) {
 
         try {
             const result = await patchJson<ToggleResponse>(
-                `/users/company-roles/${role.id}/permissions`,
+                `/admin/users/company-roles/${role.id}/permissions`,
                 {
                     permission: name,
                     enabled,
@@ -160,7 +160,7 @@ export default function CompanyRoleForm({ role, matrix }: Props) {
 
         try {
             const result = await patchJson<ToggleResponse>(
-                `/users/company-roles/${role.id}/functionalities`,
+                `/admin/users/company-roles/${role.id}/functionalities`,
                 {
                     functionality: fn.slug,
                     enabled,
@@ -190,7 +190,7 @@ export default function CompanyRoleForm({ role, matrix }: Props) {
     function submitDescription(e: FormEvent) {
         e.preventDefault();
         router.put(
-            `/users/company-roles/${role.id}`,
+            `/admin/users/company-roles/${role.id}`,
             { description: data.description },
             { preserveScroll: true },
         );
@@ -200,7 +200,7 @@ export default function CompanyRoleForm({ role, matrix }: Props) {
         if (role.protected_local) {
             return;
         }
-        destroy(`/users/company-roles/${role.id}`);
+        destroy(`/admin/users/company-roles/${role.id}`);
     }
 
     const viewActions = !role.protected_local
@@ -218,10 +218,10 @@ export default function CompanyRoleForm({ role, matrix }: Props) {
             breadcrumb={{
                 optionKey: 'roles_de_empresa',
                 suboptionKey: 'rol_empresa_editar',
-                optionHref: '/users/company-roles',
+                optionHref: '/admin/users/company-roles',
             }}
             actions={viewActions}
-            backHref="/users/company-roles"
+            backHref="/admin/users/company-roles"
         >
             <div className="space-y-6">
                 <RecordSummary
@@ -254,7 +254,7 @@ export default function CompanyRoleForm({ role, matrix }: Props) {
                     </Field>
 
                     <FormActions>
-                        <Button type="button" variant="secondary" onClick={() => router.visit('/users/company-roles')}>
+                        <Button type="button" variant="secondary" onClick={() => router.visit('/admin/users/company-roles')}>
                             {t('cancelar')}
                         </Button>
                         <Button type="submit" disabled={processing}>

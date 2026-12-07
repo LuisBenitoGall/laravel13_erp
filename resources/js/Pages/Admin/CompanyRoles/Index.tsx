@@ -45,7 +45,7 @@ export default function Index() {
                 id: 'edit',
                 icon: Pencil,
                 labelKey: 'editar',
-                onClick: () => router.visit(`/users/company-roles/${row.id}/edit`),
+                onClick: () => router.visit(`/admin/users/company-roles/${row.id}/edit`),
             });
         }
 
@@ -56,7 +56,7 @@ export default function Index() {
                 variant: 'danger',
                 confirm: true,
                 onClick: (current) => {
-                    router.delete(`/users/company-roles/${current.id}`, {
+                    router.delete(`/admin/users/company-roles/${current.id}`, {
                         preserveScroll: true,
                         onError: (errors) => {
                             const message = Object.values(errors)[0];
@@ -77,20 +77,20 @@ export default function Index() {
             breadcrumb={{
                 optionKey: 'roles_de_empresa',
                 suboptionKey: 'dashboard',
-                optionHref: '/users/company-roles',
+                optionHref: '/admin/users/company-roles',
             }}
             showBack={false}
             actions={[
                 {
                     type: 'link',
                     labelKey: 'crear',
-                    href: '/users/company-roles/create',
+                    href: '/admin/users/company-roles/create',
                     icon: Plus,
                 },
             ]}
         >
             <ServerTable<CompanyRoleRow>
-                endpoint="/users/company-roles/table"
+                endpoint="/admin/users/company-roles/table"
                 columns={columns}
                 persistKey="admin.company-roles"
                 exportable={false}

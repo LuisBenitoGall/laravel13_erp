@@ -28,8 +28,9 @@ beforeEach(function () {
 
     $this->company = Company::factory()->create(['status' => CompanyStatus::Active]);
 
+    // slug canónico = `account` (CreateModule slugifica `name`; R-URL-01 + module:account).
     $this->cuenta = app(CreateModule::class)->handle([
-        'name' => 'Cuenta',
+        'name' => 'Account',
         'label' => ['es' => 'Cuenta'],
         'color' => '#7c3aed',
         'icon' => 'user',
@@ -53,7 +54,7 @@ beforeEach(function () {
         'status' => FunctionalityStatus::Active->value,
     ]);
 
-    enableModuleForCompany($this->company, 'cuenta');
+    enableModuleForCompany($this->company, 'account');
     MenuCatalogCache::forget();
 });
 
@@ -73,7 +74,7 @@ it('expone admin.account.show y MenuBuilder profile no apunta a /account/profile
     withCurrentCompany($this->company);
 
     $menu = app(MenuBuilder::class)->forUser($user);
-    $cuenta = collect($menu)->firstWhere('slug', 'cuenta');
+    $cuenta = collect($menu)->firstWhere('slug', 'account');
     $profileItem = collect($cuenta['functionalities'] ?? [])->firstWhere('slug', 'profile');
     $modulesItem = collect($cuenta['functionalities'] ?? [])->firstWhere('slug', 'company-modules');
 
@@ -84,7 +85,7 @@ it('expone admin.account.show y MenuBuilder profile no apunta a /account/profile
         ->and($profileItem['href'])->toBe(route('admin.account.show', absolute: false))
         ->and($profileItem['href'])->not->toBe(route('admin.profile.show', absolute: false))
         ->and($modulesItem['href'])->toBe(route('admin.company-modules.index', absolute: false))
-        ->and($hrefs)->not->toContain('/account/profile')
+        ->and($hrefs)->not->toContain('/admin/account/profile')
         ->and($hrefs)->not->toContain(route('admin.profile.show', absolute: false));
 });
 
@@ -111,8 +112,8 @@ it('AsideNav fuerza sin activo en /account/profile y avatar sigue a /account/pro
     $edit = file_get_contents(resource_path('js/Pages/Users/Edit.tsx'));
 
     expect($aside)->toContain('isUserProfilePath')
-        ->and($aside)->toContain('/account/profile/')
-        ->and($menu)->toContain('href="/account/profile"')
+        ->and($aside)->toContain('/admin/account/profile/')
+        ->and($menu)->toContain('href="/admin/account/profile"')
         ->and($menu)->toContain("t('perfil')")
         ->and($edit)->toContain("optionKey: 'perfil'")
         ->and($edit)->not->toMatch("/context === 'profile'\\s*\\?[\\s\\S]*optionKey: 'mi_cuenta'/");

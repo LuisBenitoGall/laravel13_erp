@@ -30,9 +30,9 @@ export default function Edit({ day_type }: Props) {
             breadcrumb={{
                 optionKey: 'tipos_de_jornada',
                 suboptionKey: 'editar',
-                optionHref: '/rrhh/day-types',
+                optionHref: '/admin/rrhh/day-types',
             }}
-            backHref="/rrhh/day-types"
+            backHref="/admin/rrhh/day-types"
             actions={[]}
         >
             <div className="w-full space-y-4">
@@ -44,7 +44,7 @@ export default function Edit({ day_type }: Props) {
                 <DayTypeForm
                     mode="edit"
                     method="put"
-                    submitUrl={`/rrhh/day-types/${day_type.id}`}
+                    submitUrl={`/admin/rrhh/day-types/${day_type.id}`}
                     initial={day_type}
                 />
             </div>

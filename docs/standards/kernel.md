@@ -156,7 +156,25 @@ company de sesión vinculada (no selector de empresas ajenas).
 Encender/apagar Optional **no** altera los permisos del rol; autorizar/desautorizar
 sí es el momento de sincronizar derecho a activar/usar.
 
-## 6. Referencia v1
+## 6. URI administrativa — R-URL-01 (inflexible)
+
+**Toda Functionality del ERP autenticado vive bajo el segmento `/admin`.**
+Sin excepciones de “comodidad”, “ruta corta” ni “módulo leaf”.
+
+- `bootstrap/app.php` carga `routes/domains/{admin,catalog,hr}.php` **siempre**
+  con `->prefix('admin')`. Prohibido registrar esos ficheros sin el prefijo.
+- Hrefs hardcodeados, endpoints `<ServerTable>`, favoritos
+  (`PreferenceUrlNormalizer`), redirects y tests de Feature/Browser usan
+  `/admin/...`. Preferir `route('…')` / `route('…', absolute: false)`.
+- **Fuera de `/admin` (y solo eso):** auth guest, legal, locale, logout,
+  onboarding, `companies/select|switch`, health `/up`.
+  Shell dashboard = `/admin/dashboard`. Bookmarks legacy `/dashboard` y
+  `/account` → redirect a `/admin/dashboard` y `/admin/account`.
+- Gate de regresión: `tests/Architecture/AdminUriPrefixTest.php`. Fallo = bloqueo.
+- Change/OpenSpec/templates/skills que propongan URI sin `/admin` para
+  Functionalities = **rechazo**, no “arreglar después”.
+
+## 7. Referencia v1
 
 Ruta: `C:\laragon\www\laravel8_erp_viudavila`. **Solo lectura funcional**
 (reglas de negocio, modelos, flujos). **Prohibido** clonar su stack (Livewire,
@@ -164,7 +182,7 @@ Blade, yajra, middleware `*Get/*Post`, `session('currentCompany')`, menús
 duplicados, `serialize()`, MySQL sin strict). Portar una regla de v1 exige
 dejarla en spec/design; si no está escrita, no se “recuerda” del código viejo.
 
-## 7. MCP y toolchain de agentes
+## 8. MCP y toolchain de agentes
 
 Jerarquía de contexto: este kernel + `R-*` > artefactos OpenSpec > Boost
 (guidelines/skills/MCP) > skills genéricos. Boost **no** decide tenancy,
@@ -184,7 +202,7 @@ Harness versionado en git: `.cursor/rules`, `skills`, `agents`, `commands` y
 `.vscode/extensions.json` + `settings.json`. El resto de `.cursor/` / `.vscode/`
 sigue ignorado (caché local).
 
-## 8. Qué no decidir aquí
+## 9. Qué no decidir aquí
 
 Cualquier semántica de negocio ausente de este documento, de `architecture.md` o
 del change OpenSpec activo → opciones A/B y 10-architecture (o Luis). En

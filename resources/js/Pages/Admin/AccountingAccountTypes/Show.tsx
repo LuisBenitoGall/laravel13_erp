@@ -37,9 +37,9 @@ export default function Show() {
             breadcrumb={{
                 optionKey: 'grupos_contables',
                 suboptionKey: 'ver_plan_pgc',
-                optionHref: '/settings/accounting-account-types',
+                optionHref: '/admin/settings/accounting-account-types',
             }}
-            backHref="/settings/accounting-account-types"
+            backHref="/admin/settings/accounting-account-types"
             showBack
         >
             <div className="space-y-4">

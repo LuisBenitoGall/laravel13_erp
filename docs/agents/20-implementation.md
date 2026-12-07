@@ -35,6 +35,10 @@ ambigüedad más abajo.
   - R-BD-05: numeración solo vía `NumberingService`.
   - R-TRV-05 / R-FE-05: cero literales de UI sin i18n.
   - Front Inertia+React: **prohibido Livewire**. Skill `tenancy-rbac`.
+  - **R-URL-01:** Functionalities **siempre** bajo `/admin/*` (prefix en
+    `bootstrap/app.php`; **no** `->prefix('admin')` dentro de `domains/*.php`).
+    Hrefs, ServerTable, redirects y tests con `/admin/...`. Gate
+    `AdminUriPrefixTest`. Sin `/admin` = task rechazada.
   - UI cliente (TSX/CSS/forms/modales/a11y/CWV): skill `modern-web-guidance` (Baseline
     Widely available); **subordinada** a `frontend.md` / shadcn / `<ServerTable>` —
     no sustituye el design system. Detalle: `AGENTS.md` § Modern Web Guidance.
@@ -60,6 +64,8 @@ ambigüedad más abajo.
 - No marca casillas de tareas a medias ni tests en rojo.
 - No escribe tests en `tests/Browser/` (eso es el rol 40).
 - No usa Boost `Record Rule` para invariantes de negocio (kernel / OpenSpec).
+- **No** ejecuta `migrate:fresh` / `db:wipe` / reset de la BD de desarrollo sin
+  autorización expresa de Luis en ese mensaje (`AGENTS.md` § BD local).
   `Database Query` solo contra BD local de dev/test.
 
 ## Protocolo de ambigüedad

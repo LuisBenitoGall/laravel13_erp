@@ -108,7 +108,7 @@ export default function Index() {
 
     function submitCreate(event: FormEvent) {
         event.preventDefault();
-        createForm.post('/settings/currencies', {
+        createForm.post('/admin/settings/currencies', {
             preserveScroll: true,
             onSuccess: () => {
                 setCreateOpen(false);
@@ -123,7 +123,7 @@ export default function Index() {
             return;
         }
 
-        editForm.put(`/settings/currencies/${editing.id}`, {
+        editForm.put(`/admin/settings/currencies/${editing.id}`, {
             preserveScroll: true,
             onSuccess: () => {
                 setEditing(null);
@@ -140,7 +140,7 @@ export default function Index() {
             checked: row.status === 'active',
             onToggle: async (_row, checked) => {
                 const status = checked ? 'active' : 'inactive';
-                await patchJson<{ status: string }>(`/settings/currencies/${row.id}/status`, {
+                await patchJson<{ status: string }>(`/admin/settings/currencies/${row.id}/status`, {
                     status,
                 });
 
@@ -159,7 +159,7 @@ export default function Index() {
             variant: 'danger',
             confirm: true,
             onClick: (current) => {
-                router.delete(`/settings/currencies/${current.id}`, {
+                router.delete(`/admin/settings/currencies/${current.id}`, {
                     preserveScroll: true,
                     onSuccess: () => setTableKey((key) => key + 1),
                     onError: (errors) => {
@@ -178,7 +178,7 @@ export default function Index() {
             breadcrumb={{
                 optionKey: 'monedas',
                 suboptionKey: 'dashboard',
-                optionHref: '/settings/currencies',
+                optionHref: '/admin/settings/currencies',
             }}
             showBack={false}
             actions={[
@@ -192,7 +192,7 @@ export default function Index() {
         >
             <ServerTable<CurrencyRow>
                 key={tableKey}
-                endpoint="/settings/currencies/table"
+                endpoint="/admin/settings/currencies/table"
                 columns={columns}
                 persistKey="admin.currencies"
                 exportable={false}

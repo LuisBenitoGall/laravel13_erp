@@ -8,12 +8,12 @@ export default function Create() {
             breadcrumb={{
                 optionKey: 'familias',
                 suboptionKey: 'familia_nueva',
-                optionHref: '/products/families',
+                optionHref: '/admin/products/families',
             }}
-            backHref="/products/families"
+            backHref="/admin/products/families"
             actions={[]}
         >
-            <FamilyForm mode="create" method="post" submitUrl="/products/families" />
+            <FamilyForm mode="create" method="post" submitUrl="/admin/products/families" />
         </AppLayout>
     );
 }

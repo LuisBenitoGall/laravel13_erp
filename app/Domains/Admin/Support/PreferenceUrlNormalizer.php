@@ -64,24 +64,8 @@ final class PreferenceUrlNormalizer
             return false;
         }
 
-        $allowedRoots = [
-            'dashboard',
-            'account',
-            'users',
-            'companies',
-            'settings',
-            'products',
-            'rrhh',
-            'deliveries',
-        ];
-
-        foreach ($allowedRoots as $root) {
-            if ($pathOnly === '/'.$root || str_starts_with($pathOnly, '/'.$root.'/')) {
-                return true;
-            }
-        }
-
-        return false;
+        // R-URL-01: favoritos solo bajo /admin/* (incluye /admin/dashboard).
+        return $pathOnly === '/admin' || str_starts_with($pathOnly, '/admin/');
     }
 
     /** @throws ValidationException */

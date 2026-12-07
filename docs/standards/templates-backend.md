@@ -441,15 +441,16 @@ class WorksiteResource extends JsonResource
 ## 10. Rutas
 
 ```php
-<?php // routes/domains/admin.php — añadir al grupo admin existente
+<?php // routes/domains/admin.php — el prefix /admin lo aplica bootstrap/app.php (R-URL-01).
+// NO añadir ->prefix('admin') aquí: produciría /admin/admin/...
 
 use App\Domains\Admin\Http\Controllers\WorksiteController;
 use Illuminate\Support\Facades\Route;
 
 Route::middleware(['auth', 'company', 'module:empresas'])
-    ->prefix('admin')->name('admin.')
+    ->prefix('companies')->name('admin.')
     ->group(function () {
-        // El endpoint table SIEMPRE antes del resource, hermano del index (frontend.md §3.1).
+        // URI final = /admin/companies/worksites. table SIEMPRE antes del resource.
         Route::get('worksites/table', [WorksiteController::class, 'table'])->name('worksites.table');
         Route::resource('worksites', WorksiteController::class)->except('show');
     });

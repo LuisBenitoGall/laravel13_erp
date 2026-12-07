@@ -49,7 +49,7 @@ it('login con N empresas exige selección bloqueante antes del ERP', function ()
 
     $page->select('company_id', (string) $beta->id)
         ->click('Continuar')
-        ->assertPathIs('/dashboard')
+        ->assertPathIs('/admin/dashboard')
         ->assertSee('Mis opciones preferidas')
         ->assertSee('Beta Corp')
         ->assertSee('UM')

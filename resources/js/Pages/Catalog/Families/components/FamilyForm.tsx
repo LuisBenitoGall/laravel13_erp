@@ -87,7 +87,7 @@ export default function FamilyForm({ mode, submitUrl, method, initial }: Props) 
                     <Button
                         type="button"
                         variant="secondary"
-                        onClick={() => router.visit('/products/families')}
+                        onClick={() => router.visit('/admin/products/families')}
                     >
                         {t('cancelar')}
                     </Button>

@@ -22,7 +22,7 @@ beforeEach(function () {
         'level' => ModuleLevel::AdminOnly,
         'status' => ModuleStatus::Active,
     ]);
-    enableModuleForCompany($this->company, 'configuracion');
+    enableModuleForCompany($this->company, 'settings');
 });
 
 it('permite CRUD de Module al Super Admin', function () {

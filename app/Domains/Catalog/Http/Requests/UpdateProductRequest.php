@@ -2,6 +2,8 @@
 
 namespace App\Domains\Catalog\Http\Requests;
 
+use App\Domains\Admin\Enums\NumberingDocType;
+use App\Domains\Admin\Enums\NumberingPatternStatus;
 use App\Domains\Catalog\Enums\ProductStatus;
 use App\Support\Tenancy\CurrentCompany;
 use Illuminate\Foundation\Http\FormRequest;
@@ -18,6 +20,10 @@ class UpdateProductRequest extends FormRequest
     {
         if ($this->exists('family_id') && ($this->input('family_id') === '' || $this->input('family_id') === null)) {
             $this->merge(['family_id' => null]);
+        }
+
+        if ($this->exists('numbering_pattern_id') && $this->input('numbering_pattern_id') === '') {
+            $this->merge(['numbering_pattern_id' => null]);
         }
 
         if ($this->exists('category_ids')) {
@@ -46,6 +52,19 @@ class UpdateProductRequest extends FormRequest
             'name' => ['required', 'string', 'max:255'],
             'status' => ['required', Rule::enum(ProductStatus::class)],
             'type' => ['prohibited'],
+            'ref' => ['prohibited'],
+            'manual_ref' => ['sometimes', 'nullable', 'string', 'max:255'],
+            'numbering_pattern_id' => [
+                'sometimes',
+                'nullable',
+                'integer',
+                Rule::exists('numbering_patterns', 'id')->where(function ($query) use ($companyId): void {
+                    $query->where('company_id', $companyId)
+                        ->where('doc_type', NumberingDocType::Product->value)
+                        ->where('status', NumberingPatternStatus::Active->value)
+                        ->whereNull('deleted_at');
+                }),
+            ],
             'family_id' => [
                 'sometimes',
                 'nullable',

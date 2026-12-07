@@ -8,12 +8,12 @@ export default function Create() {
             breadcrumb={{
                 optionKey: 'tipos_de_jornada',
                 suboptionKey: 'tipo_jornada_nuevo',
-                optionHref: '/rrhh/day-types',
+                optionHref: '/admin/rrhh/day-types',
             }}
-            backHref="/rrhh/day-types"
+            backHref="/admin/rrhh/day-types"
             actions={[]}
         >
-            <DayTypeForm mode="create" method="post" submitUrl="/rrhh/day-types" />
+            <DayTypeForm mode="create" method="post" submitUrl="/admin/rrhh/day-types" />
         </AppLayout>
     );
 }

@@ -22,7 +22,7 @@ beforeEach(function () {
     $this->seed(AdminCatalogSeeder::class);
 
     $this->company = Company::factory()->create();
-    enableModuleForCompany($this->company, 'configuracion');
+    enableModuleForCompany($this->company, 'settings');
 
     $this->country = Country::factory()->create(['name' => 'España Test']);
     $this->otherCountry = Country::factory()->create(['name' => 'Francia Test']);
@@ -263,7 +263,7 @@ it('tipos IVA es catálogo global sin company_id y visible desde dos companies',
         'name' => 'Atlantis VAT',
     ]);
     $otherCompany = Company::factory()->create();
-    enableModuleForCompany($otherCompany, 'configuracion');
+    enableModuleForCompany($otherCompany, 'settings');
 
     $names = fn () => collect($this->getJson(route('admin.vat-types.table'))->assertOk()->json('data'))->pluck('name');
 

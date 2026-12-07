@@ -5,10 +5,12 @@ use App\Domains\Catalog\Http\Controllers\FamilyController;
 use App\Domains\Catalog\Http\Controllers\ProductController;
 use App\Domains\Catalog\Http\Controllers\ProductDocController;
 use App\Domains\Catalog\Http\Controllers\ProductImageController;
+use App\Domains\Catalog\Http\Controllers\ProductPatternController;
 use App\Domains\Catalog\Http\Controllers\TagController;
 use Illuminate\Support\Facades\Route;
 
-// Catalog — Module Optional `products` (V-21). Prefijo = module slug.
+// Catalog — Module Optional `products` (V-21). URI final = /admin/products/*
+// (prefix `admin` aplicado en bootstrap/app.php — R-URL-01).
 Route::middleware(['auth', 'company', 'module:products'])
     ->prefix('products')
     ->name('products.')
@@ -38,6 +40,14 @@ Route::middleware(['auth', 'company', 'module:products'])
         Route::get('tags/{tag}/edit', [TagController::class, 'edit'])->name('tags.edit');
         Route::put('tags/{tag}', [TagController::class, 'update'])->name('tags.update');
         Route::delete('tags/{tag}', [TagController::class, 'destroy'])->name('tags.destroy');
+
+        Route::get('patterns/table', [ProductPatternController::class, 'table'])->name('patterns.table');
+        Route::get('patterns', [ProductPatternController::class, 'index'])->name('patterns.index');
+        Route::get('patterns/create', [ProductPatternController::class, 'create'])->name('patterns.create');
+        Route::post('patterns', [ProductPatternController::class, 'store'])->name('patterns.store');
+        Route::get('patterns/{productPattern}/edit', [ProductPatternController::class, 'edit'])->name('patterns.edit');
+        Route::put('patterns/{productPattern}', [ProductPatternController::class, 'update'])->name('patterns.update');
+        Route::delete('patterns/{productPattern}', [ProductPatternController::class, 'destroy'])->name('patterns.destroy');
 
         Route::get('table', [ProductController::class, 'table'])->name('table');
         Route::get('/', [ProductController::class, 'index'])->name('index');

@@ -56,11 +56,11 @@ class RealignMenuCatalog
             'accounting-account-types',
             'company-module-authorizations',
         ],
-        'companies' => ['companies', 'delegations', 'company-directory', 'workplaces', 'customers', 'company-settings', 'company-sectors'],
+        'companies' => ['companies', 'delegations', 'company-directory', 'workplaces', 'customers', 'worksites', 'company-settings', 'company-sectors'],
         'users' => ['company-users', 'all-users', 'company-roles'],
         'account' => ['company-modules', 'profile'],
         'rrhh' => ['contract-types', 'employees', 'calendars', 'day-types'],
-        'products' => ['catalogue', 'families', 'categories', 'tags'],
+        'products' => ['catalogue', 'families', 'categories', 'tags', 'product-patterns'],
     ];
 
     public function __construct(
@@ -80,6 +80,7 @@ class RealignMenuCatalog
             $this->ensureWorkplaces($modules['companies']);
             $this->ensureDelegations($modules['companies']);
             $this->ensureCustomers($modules['companies']);
+            $this->ensureWorksites($modules['companies']);
             $this->ensureCompanySettings($modules['companies']);
             $this->ensureExchangeRates($modules['settings']);
             $this->ensurePaymentMethods($modules['settings']);
@@ -450,6 +451,41 @@ class RealignMenuCatalog
         ]);
     }
 
+    private function ensureWorksites(Module $empresas): void
+    {
+        $existing = Functionality::withTrashed()->where('slug', 'worksites')->first();
+
+        if ($existing !== null) {
+            if ($existing->trashed()) {
+                $existing->restore();
+            }
+
+            $existing->forceFill([
+                'module_id' => $empresas->id,
+                'label' => [
+                    'es' => 'Obras',
+                    'en' => 'Worksites',
+                    'ca' => 'Obres',
+                ],
+                'status' => FunctionalityStatus::Active,
+            ])->save();
+
+            return;
+        }
+
+        $this->createFunctionality->handle([
+            'module_id' => $empresas->id,
+            'name' => 'Worksites',
+            'slug' => 'worksites',
+            'label' => [
+                'es' => 'Obras',
+                'en' => 'Worksites',
+                'ca' => 'Obres',
+            ],
+            'status' => FunctionalityStatus::Active->value,
+        ]);
+    }
+
     private function ensureCompanySettings(Module $empresas): void
     {
         $existing = Functionality::withTrashed()->where('slug', 'company-settings')->first();
@@ -767,8 +803,8 @@ class RealignMenuCatalog
     }
 
     /**
-     * Functionalities bajo Module Optional `products`:
-     * `catalogue` (Artículos) + `families` (Familias).
+     * Functionalities bajo Module Optional `products`: `catalogue` (Artículos),
+     * `families`, `categories`, `tags` y `product-patterns` (Artículos patrones).
      */
     private function ensureProductsFunctionalities(Module $products): void
     {
@@ -887,15 +923,39 @@ class RealignMenuCatalog
                 'label' => ['es' => 'Etiquetas', 'en' => 'Tags', 'ca' => 'Etiquetes'],
                 'status' => FunctionalityStatus::Active,
             ])->save();
+        } else {
+            $this->createFunctionality->handle([
+                'module_id' => $products->id,
+                'name' => 'Tags',
+                'slug' => 'tags',
+                'label' => ['es' => 'Etiquetas', 'en' => 'Tags', 'ca' => 'Etiquetes'],
+                'status' => FunctionalityStatus::Active->value,
+            ]);
+        }
+
+        $patternsLabel = ['es' => 'Artículos patrones', 'en' => 'Article patterns', 'ca' => 'Patrons d\'articles'];
+        $patterns = Functionality::withTrashed()->where('slug', 'product-patterns')->first();
+
+        if ($patterns !== null) {
+            if ($patterns->trashed()) {
+                $patterns->restore();
+            }
+
+            $patterns->forceFill([
+                'module_id' => $products->id,
+                'name' => 'Product patterns',
+                'label' => $patternsLabel,
+                'status' => FunctionalityStatus::Active,
+            ])->save();
 
             return;
         }
 
         $this->createFunctionality->handle([
             'module_id' => $products->id,
-            'name' => 'Tags',
-            'slug' => 'tags',
-            'label' => ['es' => 'Etiquetas', 'en' => 'Tags', 'ca' => 'Etiquetes'],
+            'name' => 'Product patterns',
+            'slug' => 'product-patterns',
+            'label' => $patternsLabel,
             'status' => FunctionalityStatus::Active->value,
         ]);
     }

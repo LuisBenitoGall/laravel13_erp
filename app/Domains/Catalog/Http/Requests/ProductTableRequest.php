@@ -6,9 +6,10 @@ use App\Support\Table\TableRequest;
 
 class ProductTableRequest extends TableRequest
 {
-    protected array $sortable = ['name', 'type', 'status', 'updated_at', 'created_at'];
+    protected array $sortable = ['ref', 'name', 'type', 'status', 'updated_at', 'created_at'];
 
     protected array $filterable = [
+        'ref',
         'name',
         'type',
         'status',

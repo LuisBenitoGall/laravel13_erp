@@ -52,7 +52,7 @@ class PreferenceModuleResolver
 
         $dashboardId = Module::query()->where('slug', 'dashboard')->value('id');
         if (is_int($dashboardId) || is_numeric($dashboardId)) {
-            $map['/dashboard'] = (int) $dashboardId;
+            $map['/admin/dashboard'] = (int) $dashboardId;
         }
 
         $functionalities = Functionality::query()

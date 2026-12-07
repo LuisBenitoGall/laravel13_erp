@@ -92,8 +92,8 @@ it('expone rutas create/store/edit y CTA Index ya no es máscara', function () {
         ->and(Route::has('admin.company-users.edit'))->toBeTrue();
 
     $source = file_get_contents(resource_path('js/Pages/Admin/CompanyUsers/Index.tsx'));
-    expect($source)->toContain('/users/company-users/create')
-        ->and($source)->toContain('/users/company-users/${row.id}/edit')
+    expect($source)->toContain('/admin/users/company-users/create')
+        ->and($source)->toContain('/admin/users/company-users/${row.id}/edit')
         ->and($source)->not->toContain('alta_usuario_mascara')
         ->and($source)->not->toContain('edicion_usuario_mascara');
 });

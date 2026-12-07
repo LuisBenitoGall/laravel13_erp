@@ -120,7 +120,7 @@ it('Index Modules declara ServerTable de referencia sin advanced search', functi
         ->and($source)->toContain('rowActions')
         ->and($source)->toContain("kind: 'toggle'")
         ->and($source)->toContain('patchJson')
-        ->and($source)->toContain('/settings/modules/${row.id}/status')
+        ->and($source)->toContain('/admin/settings/modules/${row.id}/status')
         ->and($source)->toContain("labelKey: 'editar'")
         ->and($source)->toContain("labelKey: 'eliminar'")
         ->and($source)->toContain("variant: 'danger'")

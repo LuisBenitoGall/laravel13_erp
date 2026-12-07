@@ -26,11 +26,11 @@ export default function Show({ company }: Props) {
             breadcrumb={{
                 optionKey: 'directorio',
                 suboptionKey: 'directorio_ficha',
-                optionHref: '/companies/company-directory',
+                optionHref: '/admin/companies/company-directory',
                 suboptionParams: { name: company.name },
             }}
             showBack
-            backHref="/companies/company-directory"
+            backHref="/admin/companies/company-directory"
         >
             <article className="mx-auto max-w-3xl space-y-6 rounded-xl border border-slate-200 bg-white p-6">
                 <div className="flex flex-wrap items-start gap-4">

@@ -70,7 +70,7 @@ export default function Edit({
     }
 
     const activeTab = EDIT_TABS.includes(tab as EditTabId) ? tab : 'info';
-    const basePath = `/companies/delegations/${delegation.id}/edit`;
+    const basePath = `/admin/companies/delegations/${delegation.id}/edit`;
 
     function selectTab(next: string) {
         setTab(next);
@@ -111,7 +111,7 @@ export default function Edit({
     async function toggleStatus(checked: boolean) {
         const next = checked ? 'active' : 'closed';
         const response = await patchJson<{ status: string }>(
-            `/companies/delegations/${delegation.id}/status`,
+            `/admin/companies/delegations/${delegation.id}/status`,
             { status: next },
         );
         setStatus(response.status);
@@ -126,7 +126,7 @@ export default function Edit({
                     <DelegationForm
                         mode="edit"
                         method="put"
-                        submitUrl={`/companies/delegations/${delegation.id}`}
+                        submitUrl={`/admin/companies/delegations/${delegation.id}`}
                         statusChecked={status === 'active'}
                         onStatusToggle={async (checked) => {
                             try {
@@ -146,7 +146,7 @@ export default function Edit({
                         }}
                     />
                     <CompanyCurrenciesPanel
-                        submitUrl={`/companies/delegations/${delegation.id}/currencies`}
+                        submitUrl={`/admin/companies/delegations/${delegation.id}/currencies`}
                         currencies={currencies}
                         currencyOptions={currency_options}
                         defaultCurrencyId={default_currency_id}
@@ -172,16 +172,16 @@ export default function Edit({
             breadcrumb={{
                 optionKey: 'delegaciones',
                 suboptionKey: 'delegacion_editar',
-                optionHref: '/companies/delegations',
+                optionHref: '/admin/companies/delegations',
                 suboptionParams: { name: delegation.name },
             }}
             showBack
-            backHref="/companies/delegations"
+            backHref="/admin/companies/delegations"
             actions={[
                 {
                     type: 'delete',
                     onConfirm: () => {
-                        router.delete(`/companies/delegations/${delegation.id}`);
+                        router.delete(`/admin/companies/delegations/${delegation.id}`);
                     },
                 },
             ]}

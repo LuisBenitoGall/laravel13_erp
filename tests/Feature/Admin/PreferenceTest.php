@@ -32,19 +32,21 @@ beforeEach(function () {
 });
 
 it('normaliza url sin host ni hash', function () {
-    expect(PreferenceUrlNormalizer::normalize('https://erp.test/companies?tab=info#x'))
-        ->toBe('/companies?tab=info')
-        ->and(PreferenceUrlNormalizer::normalize('companies/workplaces'))
-        ->toBe('/companies/workplaces');
+    expect(PreferenceUrlNormalizer::normalize('https://erp.test/admin/companies?tab=info#x'))
+        ->toBe('/admin/companies?tab=info')
+        ->and(PreferenceUrlNormalizer::normalize('admin/companies/workplaces'))
+        ->toBe('/admin/companies/workplaces');
 });
 
-it('rechaza protocol-relative y paths fuera de prefijos app', function () {
+it('rechaza protocol-relative y paths fuera de /admin', function () {
     expect(PreferenceUrlNormalizer::isAllowedAppPath(PreferenceUrlNormalizer::normalize('//evil.com/phish')))
         ->toBeFalse()
         ->and(PreferenceUrlNormalizer::isAllowedAppPath('/logout'))->toBeFalse()
-        ->and(PreferenceUrlNormalizer::isAllowedAppPath('/companies/workplaces'))->toBeTrue()
-        ->and(PreferenceUrlNormalizer::isAllowedAppPath('/dashboard'))->toBeTrue()
-        ->and(PreferenceUrlNormalizer::isAllowedAppPath('/account'))->toBeTrue();
+        ->and(PreferenceUrlNormalizer::isAllowedAppPath('/companies/workplaces'))->toBeFalse()
+        ->and(PreferenceUrlNormalizer::isAllowedAppPath('/dashboard'))->toBeFalse()
+        ->and(PreferenceUrlNormalizer::isAllowedAppPath('/admin/companies/workplaces'))->toBeTrue()
+        ->and(PreferenceUrlNormalizer::isAllowedAppPath('/admin/dashboard'))->toBeTrue()
+        ->and(PreferenceUrlNormalizer::isAllowedAppPath('/admin/account'))->toBeTrue();
 
     $this->post(route('admin.preferences.store'), [
         'name' => 'Phish',
@@ -56,38 +58,43 @@ it('rechaza protocol-relative y paths fuera de prefijos app', function () {
         'url' => '/logout',
     ])->assertSessionHasErrors('url');
 
+    $this->post(route('admin.preferences.store'), [
+        'name' => 'Sin admin',
+        'url' => '/companies/workplaces',
+    ])->assertSessionHasErrors('url');
+
     expect(Preference::query()->where('user_id', $this->user->id)->count())->toBe(0);
 
     $this->post(route('admin.preferences.store'), [
         'name' => 'Empresas',
-        'url' => 'https://erp.test/companies?x=1',
+        'url' => 'https://erp.test/admin/companies?x=1',
     ])->assertRedirect();
 
     expect(Preference::query()->where('user_id', $this->user->id)->value('url'))
-        ->toBe('/companies?x=1');
+        ->toBe('/admin/companies?x=1');
 });
 
 it('resuelve module_id por longest prefix del menú', function () {
     $resolver = app(PreferenceModuleResolver::class);
-    $moduleId = $resolver->resolve('/companies/1/edit');
+    $moduleId = $resolver->resolve('/admin/companies/1/edit');
 
     $empresas = Module::query()->where('slug', 'companies')->value('id');
 
     expect($moduleId)->toBe((int) $empresas)
         ->and($resolver->resolve('/ruta/desconocida'))->toBeNull()
-        ->and($resolver->resolve('/companies'))->toBe((int) $empresas);
+        ->and($resolver->resolve('/admin/companies'))->toBe((int) $empresas);
 });
 
 it('guarda favorito de la vista actual para user+company', function () {
     $this->post(route('admin.preferences.store'), [
         'name' => 'Mis empresas',
-        'url' => 'https://example.test/companies?page=1',
+        'url' => 'https://example.test/admin/companies?page=1',
     ])->assertRedirect();
 
     $preference = Preference::query()->where('user_id', $this->user->id)->firstOrFail();
 
     expect($preference->name)->toBe('Mis empresas')
-        ->and($preference->url)->toBe('/companies?page=1')
+        ->and($preference->url)->toBe('/admin/companies?page=1')
         ->and($preference->company_id)->toBe($this->company->id)
         ->and($preference->module_id)->not->toBeNull();
 });
@@ -95,12 +102,12 @@ it('guarda favorito de la vista actual para user+company', function () {
 it('re-guardar la misma url actualiza el nombre', function () {
     $this->post(route('admin.preferences.store'), [
         'name' => 'Uno',
-        'url' => '/companies/workplaces',
+        'url' => '/admin/companies/workplaces',
     ])->assertRedirect();
 
     $this->post(route('admin.preferences.store'), [
         'name' => 'Dos',
-        'url' => '/companies/workplaces',
+        'url' => '/admin/companies/workplaces',
     ])->assertRedirect();
 
     expect(Preference::query()->where('user_id', $this->user->id)->count())->toBe(1)
@@ -115,7 +122,7 @@ it('bloquea el tope de 20 favoritos por user+company', function () {
 
     $this->post(route('admin.preferences.store'), [
         'name' => 'Extra',
-        'url' => '/companies/extra-unique',
+        'url' => '/admin/companies/extra-unique',
     ])->assertSessionHasErrors('name');
 
     expect(Preference::query()->where('user_id', $this->user->id)->count())
@@ -127,13 +134,13 @@ it('dashboard lista solo favoritos de la company de sesión', function () {
         'user_id' => $this->user->id,
         'company_id' => $this->company->id,
         'name' => 'De A',
-        'url' => '/companies/a',
+        'url' => '/admin/companies/a',
     ]);
     Preference::factory()->create([
         'user_id' => $this->user->id,
         'company_id' => $this->otherCompany->id,
         'name' => 'De B',
-        'url' => '/settings/b',
+        'url' => '/admin/settings/b',
     ]);
 
     $this->get(route('dashboard'))
@@ -160,7 +167,7 @@ it('elimina favorito propio y aísla destroy cruzado', function () {
     $own = Preference::factory()->create([
         'user_id' => $owner->id,
         'company_id' => $this->company->id,
-        'url' => '/companies/own',
+        'url' => '/admin/companies/own',
     ]);
 
     $otherUser = User::factory()->create();
@@ -168,7 +175,7 @@ it('elimina favorito propio y aísla destroy cruzado', function () {
     $foreign = Preference::factory()->create([
         'user_id' => $otherUser->id,
         'company_id' => $this->company->id,
-        'url' => '/companies/foreign',
+        'url' => '/admin/companies/foreign',
     ]);
 
     $this->delete(route('admin.preferences.destroy', $own))->assertRedirect();
@@ -180,7 +187,7 @@ it('elimina favorito propio y aísla destroy cruzado', function () {
     $otherCompanyPref = Preference::factory()->create([
         'user_id' => $owner->id,
         'company_id' => $this->otherCompany->id,
-        'url' => '/companies/other-co',
+        'url' => '/admin/companies/other-co',
     ]);
 
     actingWithCompany($owner, $this->company);
@@ -192,7 +199,7 @@ it('FavoritesPopover sustituye el stub vacío', function () {
     $topbar = (string) file_get_contents(resource_path('js/Components/Topbar/AppTopbar.tsx'));
 
     expect($source)->toContain('mis_opciones_preferidas')
-        ->and($source)->toContain('/account/preferences')
+        ->and($source)->toContain('/admin/account/preferences')
         ->and($topbar)->toContain('FavoritesPopover')
         ->and($topbar)->not->toContain('FavoritesStub')
         ->and(file_exists(resource_path('js/Components/Topbar/FavoritesStub.tsx')))->toBeFalse();

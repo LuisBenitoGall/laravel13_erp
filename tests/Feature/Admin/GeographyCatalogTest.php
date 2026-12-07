@@ -22,7 +22,7 @@ beforeEach(function () {
     $this->seed(AdminCatalogSeeder::class);
 
     $this->company = Company::factory()->create();
-    enableModuleForCompany($this->company, 'configuracion');
+    enableModuleForCompany($this->company, 'settings');
 
     $this->user = User::factory()->create();
     Role::findOrCreate('Super Admin');
@@ -37,7 +37,7 @@ it('geografía es catálogo global sin company_id y visible desde dos companies 
 
     $country = Country::factory()->create(['name' => 'Atlantis']);
     $otherCompany = Company::factory()->create();
-    enableModuleForCompany($otherCompany, 'configuracion');
+    enableModuleForCompany($otherCompany, 'settings');
 
     $names = fn () => collect($this->getJson(route('admin.countries.table'))->assertOk()->json('data'))->pluck('name');
 

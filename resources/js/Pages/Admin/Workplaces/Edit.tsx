@@ -42,7 +42,7 @@ export default function Edit({
     return_to = null,
 }: Props) {
     const { i18n } = useTranslation();
-    const backHref = return_to || '/companies/workplaces';
+    const backHref = return_to || '/admin/companies/workplaces';
 
     const summaryFields = useMemo(
         () =>
@@ -58,9 +58,9 @@ export default function Edit({
             breadcrumb={{
                 optionKey: 'centros_de_trabajo',
                 suboptionKey: 'editar',
-                optionHref: backHref.startsWith('/companies/delegations/')
+                optionHref: backHref.startsWith('/admin/companies/delegations/')
                     ? backHref
-                    : '/companies/workplaces',
+                    : '/admin/companies/workplaces',
             }}
             backHref={backHref}
             actions={[]}
@@ -74,7 +74,7 @@ export default function Edit({
                 <WorkplaceForm
                     mode="edit"
                     method="put"
-                    submitUrl={`/companies/workplaces/${workplace.id}`}
+                    submitUrl={`/admin/companies/workplaces/${workplace.id}`}
                     countries={countries}
                     initial={{
                         name: workplace.name,

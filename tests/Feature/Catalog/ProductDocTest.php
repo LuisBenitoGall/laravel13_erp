@@ -45,7 +45,7 @@ it('sube toggle public y elimina; descarga autenticada; Edit muestra tab docs', 
         ->and($doc->original_name)->toBe('ficha.pdf')
         ->and(Storage::disk('local')->exists($doc->path))->toBeTrue()
         ->and($doc->downloadUrl())->not->toContain('/storage/')
-        ->and($doc->downloadUrl())->toContain('/products/'.$product->id.'/docs/');
+        ->and($doc->downloadUrl())->toContain('/admin/products/'.$product->id.'/docs/');
 
     $this->patch(route('products.docs.public', [$product, $doc]), ['public' => true])->assertRedirect();
     expect($doc->fresh()->public)->toBeTrue();

@@ -51,7 +51,7 @@ export default function Index() {
             id: 'edit',
             icon: Pencil,
             labelKey: 'editar',
-            onClick: (current) => router.visit(`/rrhh/contract-types/${current.id}/edit`),
+            onClick: (current) => router.visit(`/admin/rrhh/contract-types/${current.id}/edit`),
         },
         {
             id: 'delete',
@@ -59,7 +59,7 @@ export default function Index() {
             variant: 'danger',
             confirm: true,
             onClick: (current) => {
-                router.delete(`/rrhh/contract-types/${current.id}`, {
+                router.delete(`/admin/rrhh/contract-types/${current.id}`, {
                     preserveScroll: true,
                     onSuccess: () => setTableKey((key) => key + 1),
                     onError: (errors) => {
@@ -78,7 +78,7 @@ export default function Index() {
             breadcrumb={{
                 optionKey: 'tipos_de_contrato',
                 suboptionKey: 'dashboard',
-                optionHref: '/rrhh/contract-types',
+                optionHref: '/admin/rrhh/contract-types',
             }}
             showBack={false}
             actions={[
@@ -86,13 +86,13 @@ export default function Index() {
                     type: 'button',
                     labelKey: 'tipo_contrato_nuevo',
                     icon: Plus,
-                    onClick: () => router.visit('/rrhh/contract-types/create'),
+                    onClick: () => router.visit('/admin/rrhh/contract-types/create'),
                 },
             ]}
         >
             <ServerTable<ContractTypeRow>
                 key={tableKey}
-                endpoint="/rrhh/contract-types/table"
+                endpoint="/admin/rrhh/contract-types/table"
                 columns={columns}
                 persistKey="hr.contract-types"
                 exportable={false}

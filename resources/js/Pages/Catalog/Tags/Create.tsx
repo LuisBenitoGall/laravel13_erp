@@ -8,12 +8,12 @@ export default function Create() {
             breadcrumb={{
                 optionKey: 'etiquetas',
                 suboptionKey: 'etiqueta_nueva',
-                optionHref: '/products/tags',
+                optionHref: '/admin/products/tags',
             }}
-            backHref="/products/tags"
+            backHref="/admin/products/tags"
             actions={[]}
         >
-            <TagForm mode="create" method="post" submitUrl="/products/tags" />
+            <TagForm mode="create" method="post" submitUrl="/admin/products/tags" />
         </AppLayout>
     );
 }

@@ -51,7 +51,7 @@ export default function Index() {
             id: 'edit',
             icon: Pencil,
             labelKey: 'editar',
-            onClick: (current) => router.visit(`/products/categories/${current.id}/edit`),
+            onClick: (current) => router.visit(`/admin/products/categories/${current.id}/edit`),
         },
         {
             id: 'delete',
@@ -59,7 +59,7 @@ export default function Index() {
             variant: 'danger',
             confirm: true,
             onClick: (current) => {
-                router.delete(`/products/categories/${current.id}`, {
+                router.delete(`/admin/products/categories/${current.id}`, {
                     preserveScroll: true,
                     onSuccess: () => setTableKey((key) => key + 1),
                     onError: (errors) => {
@@ -78,7 +78,7 @@ export default function Index() {
             breadcrumb={{
                 optionKey: 'categorias',
                 suboptionKey: 'dashboard',
-                optionHref: '/products/categories',
+                optionHref: '/admin/products/categories',
             }}
             showBack={false}
             actions={[
@@ -86,13 +86,13 @@ export default function Index() {
                     type: 'button',
                     labelKey: 'categoria_nueva',
                     icon: Plus,
-                    onClick: () => router.visit('/products/categories/create'),
+                    onClick: () => router.visit('/admin/products/categories/create'),
                 },
             ]}
         >
             <ServerTable<CategoryRow>
                 key={tableKey}
-                endpoint="/products/categories/table"
+                endpoint="/admin/products/categories/table"
                 columns={columns}
                 persistKey="catalog.categories"
                 exportable={false}

@@ -29,7 +29,7 @@ export default function NotesModal() {
 
     function submit(event: FormEvent) {
         event.preventDefault();
-        form.post('/account/notes', {
+        form.post('/admin/account/notes', {
             preserveScroll: true,
             onSuccess: () => {
                 form.reset();
@@ -61,7 +61,7 @@ export default function NotesModal() {
                     </DialogHeader>
                     <div className="mb-2">
                         <Link
-                            href="/dashboard"
+                            href="/admin/dashboard"
                             className="text-sm text-slate-600 underline-offset-2 hover:underline"
                             onClick={() => setOpen(false)}
                         >

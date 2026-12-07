@@ -32,9 +32,9 @@ export default function Edit({ tag }: Props) {
             breadcrumb={{
                 optionKey: 'etiquetas',
                 suboptionKey: 'editar',
-                optionHref: '/products/tags',
+                optionHref: '/admin/products/tags',
             }}
-            backHref="/products/tags"
+            backHref="/admin/products/tags"
             actions={[]}
         >
             <div className="w-full space-y-4">
@@ -46,7 +46,7 @@ export default function Edit({ tag }: Props) {
                 <TagForm
                     mode="edit"
                     method="put"
-                    submitUrl={`/products/tags/${tag.id}`}
+                    submitUrl={`/admin/products/tags/${tag.id}`}
                     initial={tag}
                 />
             </div>

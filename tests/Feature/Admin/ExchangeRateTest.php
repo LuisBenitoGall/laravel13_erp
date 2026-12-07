@@ -23,7 +23,7 @@ beforeEach(function () {
     $this->seed(AdminCatalogSeeder::class);
 
     $this->company = Company::factory()->create();
-    enableModuleForCompany($this->company, 'configuracion');
+    enableModuleForCompany($this->company, 'settings');
 
     $this->user = User::factory()->create();
     Role::findOrCreate('Super Admin');
@@ -45,7 +45,7 @@ it('ExchangeRate es catálogo global sin company_id ni rate_date', function () {
     ]);
 
     $otherCompany = Company::factory()->create();
-    enableModuleForCompany($otherCompany, 'configuracion');
+    enableModuleForCompany($otherCompany, 'settings');
 
     $rows = collect($this->getJson(route('admin.exchange-rates.table'))->assertOk()->json('data'));
     expect($rows->pluck('id'))->toContain($pair->id);

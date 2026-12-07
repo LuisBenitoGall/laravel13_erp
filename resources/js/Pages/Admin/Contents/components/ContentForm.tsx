@@ -108,7 +108,7 @@ export default function ContentForm({ contentId, kind, initial }: Props) {
         }
 
         form.transform(() => payload);
-        form.put(`/settings/contents/${contentId}`, { preserveScroll: true });
+        form.put(`/admin/settings/contents/${contentId}`, { preserveScroll: true });
     };
 
     return (

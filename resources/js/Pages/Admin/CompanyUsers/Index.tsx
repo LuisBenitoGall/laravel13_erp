@@ -42,7 +42,7 @@ export default function Index() {
         const controller = new AbortController();
         setQuickLoading(true);
 
-        void getJson<UserQuickViewPayload>(`/users/company-users/${quickUserId}/quick`, {
+        void getJson<UserQuickViewPayload>(`/admin/users/company-users/${quickUserId}/quick`, {
             signal: controller.signal,
         })
             .then((data) => {
@@ -122,7 +122,7 @@ export default function Index() {
                 },
                 onToggle: async (_row, checked) => {
                     const result = await patchJson<{ status: boolean }>(
-                        `/users/company-users/${row.id}/status`,
+                        `/admin/users/company-users/${row.id}/status`,
                         { status: checked },
                     );
 
@@ -134,7 +134,7 @@ export default function Index() {
                 icon: Pencil,
                 labelKey: 'editar',
                 onClick: () => {
-                    router.visit(`/users/company-users/${row.id}/edit`);
+                    router.visit(`/admin/users/company-users/${row.id}/edit`);
                 },
             },
             {
@@ -143,7 +143,7 @@ export default function Index() {
                 variant: 'danger',
                 confirm: true,
                 onClick: (current) => {
-                    router.delete(`/users/company-users/${current.id}`, {
+                    router.delete(`/admin/users/company-users/${current.id}`, {
                         preserveScroll: true,
                         onSuccess: refreshTable,
                         onError: toastFirstError,
@@ -161,7 +161,7 @@ export default function Index() {
                 labelKey: 'activar',
                 onAction: (rows) => {
                     router.post(
-                        '/users/company-users/bulk-status',
+                        '/admin/users/company-users/bulk-status',
                         {
                             ids: rows.map((row) => row.id),
                             status: true,
@@ -183,7 +183,7 @@ export default function Index() {
                 },
                 onAction: (rows) => {
                     router.post(
-                        '/users/company-users/bulk-status',
+                        '/admin/users/company-users/bulk-status',
                         {
                             ids: rows.map((row) => row.id),
                             status: false,
@@ -203,7 +203,7 @@ export default function Index() {
                 confirm: { titleKey: 'confirmar_eliminar_masivo' },
                 onAction: (rows) => {
                     router.post(
-                        '/users/company-users/bulk-detach',
+                        '/admin/users/company-users/bulk-detach',
                         {
                             ids: rows.map((row) => row.id),
                         },
@@ -221,7 +221,7 @@ export default function Index() {
 
     const editHref =
         quickPayload?.can_edit && quickUserId !== null
-            ? `/users/company-users/${quickUserId}/edit`
+            ? `/admin/users/company-users/${quickUserId}/edit`
             : null;
 
     return (
@@ -229,7 +229,7 @@ export default function Index() {
             breadcrumb={{
                 optionKey: 'usuarios_empresa',
                 suboptionKey: 'dashboard',
-                optionHref: '/users/company-users',
+                optionHref: '/admin/users/company-users',
             }}
             showBack={false}
             actions={[
@@ -238,14 +238,14 @@ export default function Index() {
                     labelKey: 'crear_usuario',
                     icon: Plus,
                     onClick: () => {
-                        router.visit('/users/company-users/create');
+                        router.visit('/admin/users/company-users/create');
                     },
                 },
             ]}
         >
             <ServerTable<DirectoryUserRow>
                 key={tableKey}
-                endpoint="/users/company-users/table"
+                endpoint="/admin/users/company-users/table"
                 columns={columns}
                 persistKey="admin.company-users"
                 exportable={false}

@@ -235,11 +235,11 @@ it('UI Create Edit no incluyen campos NonGoal v1', function () {
 
     expect($index)->toContain('ServerTable')
         ->and($create)->toContain('WorkplaceForm')
-        ->and($create)->toContain('backHref="/companies/workplaces"')
+        ->and($create)->toContain('backHref="/admin/companies/workplaces"')
         ->and($edit)->toContain('WorkplaceForm')
         ->and($edit)->toContain('RecordSummary')
         ->and($edit)->toContain('edicion_centro_trabajo')
-        ->and($edit)->toContain('backHref="/companies/workplaces"')
+        ->and($edit)->toContain('backHref="/admin/companies/workplaces"')
         ->and($form)->toContain('FormActions')
         ->and($form)->toContain("t('principal')")
         ->and($form)->toContain("t('direccion')")

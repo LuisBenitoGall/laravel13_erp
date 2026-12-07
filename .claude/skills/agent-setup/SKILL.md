@@ -159,6 +159,12 @@ no se "limpia" refactorizando dominio.
 - Livewire (el front es Inertia + React)
 - axios/fetch contra API propia (Inertia; excepción: ajax de Tabulator)
 
+## BD local — reset
+
+**PROHIBIDO** sin autorización expresa de Luis: `migrate:fresh`, `migrate:refresh`,
+`migrate:reset`, `db:wipe`, `TRUNCATE`/`DROP` masivo sobre `laravel13_erp`.
+Seeders (`db:seed --class=…`) sí. Ver `AGENTS.md` § BD local.
+
 ## Formato de respuesta
 
 1. Tabla de auditoría (solo filas que no estén ok, más un recuento de ok).

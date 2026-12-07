@@ -12,11 +12,17 @@
 > `c2026-11-30-catalogue-product-units-ux`,
 > `c2026-12-05-catalogue-product-prices`,
 > `c2026-12-05-catalogue-product-prices-ui`,
-> `c2026-12-06-pricing-customer-defaults` (Fase 1 defaults en Admin).
+> `c2026-12-06-pricing-customer-defaults` (Fase 1) +
+> `c2026-12-07-pricing-worksite-defaults` (Fase 2) +
+> `c2026-12-07-pricing-agreed-prices` (Fase 3) +
+> `c2026-12-07-pricing-resolve-engine` (Fase 4 motor en Admin),
+> `c2026-12-07-numbering-patterns-products` (patrones + `ref` /
+> `manual_ref`; motor `NumberingPattern` en Admin).
 > Dominio PHP: `App\Domains\Catalog`. Module SaaS **`products`** (Optional).
 > Functionalities: **`catalogue`** (Artículos → `/products`), **`families`**
 > (Familias → `/products/families`), **`categories`** (Categorías →
-> `/products/categories`), **`tags`** (Etiquetas → `/products/tags`).
+> `/products/categories`), **`tags`** (Etiquetas → `/products/tags`),
+> **`product-patterns`** (Artículos patrones → `/products/patterns`).
 > Menú grupo **Catálogo**.
 
 ## Propósito y alcance
@@ -58,12 +64,23 @@
   bloqueado con hijos; CRUD `/products/categories`; pivote Product↔Category.
 - **Tag** (`tags`): maestro plano (≠ CSV v1); slug auto; status;
   Auditable; CRUD `/products/tags`; pivote Product↔Tag.
+- **Referencia de producto**: `ref` (generada), `manual_ref` (libre),
+  FK `numbering_pattern_id`; asignación de `ref` solo en Edit si vacía
+  vía `NumberingService` (Admin); `ref` inmutable después; Create sin
+  numerar.
+- **Artículos patrones** (Functionality `product-patterns`): CRUD de
+  `NumberingPattern` con `doc_type=product` (entidad en Admin; UI bajo
+  Catálogo); ≥1 segmento `digits`; segmentos inmutables tras alta;
+  rutas `/admin/products/patterns*`.
 - Module `products` + Functionalities `catalogue` + `families` +
-  `categories` + `tags` + menú.
+  `categories` + `tags` + `product-patterns` + menú.
 
 **No entra:**
 
-- Traducciones del nombre; SKU/código; IVA; cuentas.
+- Traducciones del nombre; IVA; cuentas.
+- Patrones de presupuesto/pedido/albarán/factura (`doc_type` distintos;
+  mismo motor, changes futuros); segmento `|serie|`; preferencia de
+  patrón por usuario; asignación de `ref` en Create.
 - Máximo de pedido; overrides canal; roles stock-venta-compra legacy;
   CRUD Unit Admin de ficha (flag `is_default` editable en Configuración → Unidades).
 - Tab Clasificación; Family↔Category N:N (**abandonado** — no pendiente).
@@ -78,20 +95,27 @@ categoría/etiqueta.
 **Backlog precios de venta (roadmap):**
 - **Fase 1 (hecha en Admin):** defaults modalidad+valores en
   `CustomerProvider` (`none`|`discount`|`margin`).
-- **Fase 2:** defaults en Worksite/CC (sustituyen ficha cliente; reset
-  seguro al cambiar radio).
-- **Fase 3:** precio pactado producto×cliente×CC.
-- **Fase 4:** motor de resolución de precio de partida.
+- **Fase 2 (hecha en Admin):** defaults en Worksite/CC (unset hereda;
+  valores propios sustituyen ficha cliente; reset seguro al cambiar radio
+  del cliente; helper `ResolveEffectiveCustomerPricing`).
+- **Fase 3 (hecha en Admin):** precio pactado persistido/lookup
+  (`CustomerProductPrice`; producto × `CustomerProvider` × obra
+  opcional; moneda = PVP vigente; sin UI CRUD aún).
+- **Fase 4 (hecha en Admin):** motor `ResolveStartingSalePrice` (pactado →
+  ficha efectiva → PVP; cascada % / margen sobre PVP; round 3; sin UI).
 - **Fase 5:** enganche pedido/líneas + snapshot de valores.
-- **Invariantes (contrato, sin código aquí):** ficha≠documento; cliente↔CC
-  se pisan (no concatenan); pactado pisa ficha; descuentos de pedido en
-  cascada; sin margen nuevo en pedido; snapshot de valores en documento.
+- **Invariantes (contrato, sin código aquí):** ficha≠documento; cliente↔CC:
+  unset → hereda ficha cliente; con valores propios **sustituye** (no
+  concatena); **pactado pisa ficha**; **desglose solo proveedor** (cliente
+  ve `resolved_price`); descuentos de pedido en cascada (F5); sin margen
+  nuevo en pedido; snapshot de valores en documento.
 
 ## Entidades
 
 | Entidad | Tabla | Dominio | Notas |
 |---|---|---|---|
-| `Product` | `products` | Catalog | `BelongsToCompany`; soft delete; `name`, `type`, `status`, `family_id` nullable; `moq`/`sale_increment` decimal(20,2); `units()` N:N; `prices()` / `currentPrice()` |
+| `Product` | `products` | Catalog | `BelongsToCompany`; soft delete; `name`, `type`, `status`, `family_id` nullable; `moq`/`sale_increment` decimal(20,2); `ref` / `manual_ref` / `numbering_pattern_id`; `units()` N:N; `prices()` / `currentPrice()` |
+| `NumberingPattern` | `numbering_patterns` | Admin | Motor transversal (company + `doc_type` + segments JSON); CRUD producto filtra `doc_type=product`; ≠ N tablas `*Patterns` v1 |
 | `ProductPrice` | `product_prices` | Catalog | `BelongsToCompany` + Auditable; softDeletes; coste ref. decimal4 / venta base decimal3; `currency_id` nullable; `current`\|`superseded` |
 | `ProductImage` | `product_images` | Catalog | path disco `local`; featured ≤1; public |
 | `ProductDoc` | `product_docs` | Catalog | path disco `local`; sin featured; public |
@@ -103,8 +127,9 @@ categoría/etiqueta.
 ## Dependencias
 
 - **Admin** (Catalog → Admin = D): Company de sesión (`CurrentCompany`);
-  lectura de `Unit` global para adopción en producto.
-- Sin dependencia de dominio nueva.
+  lectura de `Unit` global; `NumberingPattern` + `NumberingService` para
+  `ref` de producto.
+- Sin dependencia de dominio nueva (arista Catalog→Admin ya existía).
 
 ## Librerías
 
@@ -118,15 +143,18 @@ Ninguna fuera del canon (`docs/standards/libraries.md`).
 | `families` | `families.{view,viewAny,create,update,delete}` + `products.access` | manager: CRUD; guest: view |
 | `categories` | `categories.{view,viewAny,create,update,delete}` + `products.access` | manager: CRUD; guest: view |
 | `tags` | `tags.{view,viewAny,create,update,delete}` + `products.access` | manager: CRUD; guest: view |
+| `product-patterns` | `product-patterns.{view,viewAny,create,update,delete}` + `products.access` | manager: CRUD; guest: view |
 
 Imágenes, documentos, clasificación, unidades y precios en ficha: mutaciones vía
 `ProductPolicy::update` (`catalogue.update`). Quick-create tag: `tags.create`.
 Sync unidades: `PUT /products/{product}/units` (sin exigir `units.*`).
 Sync precios: `PUT /products/{product}/prices` (sin Functionality aparte).
+Asignación `ref` / `manual_ref` en Edit: `catalogue.update`.
 
 Module level: **Optional** (`products`). Rutas: `/products`, `/products/families`,
 `/products/categories`, `/products/tags`, `/products/tags/quick`,
-`/products/{product}/units`, `/products/{product}/prices`.
+`/products/patterns`, `/products/{product}/units`, `/products/{product}/prices`
+(prefijo `/admin` vía `bootstrap/app.php`).
 
 ## Referencia v1
 
@@ -138,6 +166,8 @@ Module level: **Optional** (`products`). Rutas: `/products`, `/products/families
 | Menú Catálogo | Module `products` + functionalities |
 | Clasificación ficha | Edit/General: Family / Categories / Tags |
 | Precios cimiento (`product_prices`) | `ProductPrice` versionado (Capa 0); tarifas → backlog |
+| `ProductPatterns` + serialize | `NumberingPattern` JSON + `NumberingService`; Functionality `product-patterns` |
+| `ref` / `manual_ref` | mismos campos; asignación solo Edit; contador FOR UPDATE (no `count`) |
 | Family↔Category N:N | **Abandonado** (no backlog) |
 
 ## Migración de datos v1→v2
@@ -148,12 +178,14 @@ Module level: **Optional** (`products`). Rutas: `/products`, `/products/families
 
 | Id | ¿Aplica? | Nota |
 |---|---|---|
-| V-01..V-06 | No | |
-| V-07 | Sí | `catalogue.*` + `families.*` + `categories.*` + `tags.*` + `products.access` |
-| V-08 | Sí | Menú Catálogo → Artículos / Familias / Categorías / Etiquetas |
+| V-01..V-03 | No | |
+| V-04 | Sí | `NumberingPattern` + `NumberingService` (ref producto) |
+| V-05..V-06 | No | |
+| V-07 | Sí | `catalogue.*` + `families.*` + `categories.*` + `tags.*` + `product-patterns.*` + `products.access` |
+| V-08 | Sí | Menú Catálogo → Artículos / Familias / Categorías / Etiquetas / Artículos patrones |
 | V-09 | Sí | Module `products` Optional (ya existía) |
-| V-10..V-19 | No | |
-| V-20 | Sí (Product, Family, Category, Tag) / No (adjuntos) | Auditable |
-| V-21 | Sí | Rutas `/products*` bajo `module:products` |
-| R-TEN-05 | Sí | Product + adjuntos + Family + Category + Tag con `company_id` |
+| V-10..V-19 | No | V-15 migración patrones v1 = no en este change |
+| V-20 | Sí (Product, Family, Category, Tag, NumberingPattern) / No (adjuntos) | Auditable |
+| V-21 | Sí | Rutas `/products*` incl. `/products/patterns*` bajo `module:products` |
+| R-TEN-05 | Sí | Product + adjuntos + Family + Category + Tag + NumberingPattern con `company_id` |
 | E2E | N/A | Feature HTTP basta |

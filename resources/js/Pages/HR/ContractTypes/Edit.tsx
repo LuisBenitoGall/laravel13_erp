@@ -32,9 +32,9 @@ export default function Edit({ contract_type }: Props) {
             breadcrumb={{
                 optionKey: 'tipos_de_contrato',
                 suboptionKey: 'editar',
-                optionHref: '/rrhh/contract-types',
+                optionHref: '/admin/rrhh/contract-types',
             }}
-            backHref="/rrhh/contract-types"
+            backHref="/admin/rrhh/contract-types"
             actions={[]}
         >
             <div className="w-full space-y-4">
@@ -46,7 +46,7 @@ export default function Edit({ contract_type }: Props) {
                 <ContractTypeForm
                     mode="edit"
                     method="put"
-                    submitUrl={`/rrhh/contract-types/${contract_type.id}`}
+                    submitUrl={`/admin/rrhh/contract-types/${contract_type.id}`}
                     initial={contract_type}
                 />
             </div>

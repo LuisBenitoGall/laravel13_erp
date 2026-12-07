@@ -113,12 +113,12 @@ export default function Edit({
     }
 
     const basePath =
-        context === 'profile' ? '/account/profile' : `/users/company-users/${user.id}/edit`;
+        context === 'profile' ? '/admin/account/profile' : `/admin/users/company-users/${user.id}/edit`;
     const profileUrl =
-        context === 'profile' ? '/account/profile' : `/users/company-users/${user.id}`;
+        context === 'profile' ? '/admin/account/profile' : `/admin/users/company-users/${user.id}`;
     const passwordUrl =
-        context === 'profile' ? '/account/profile/password' : `/users/company-users/${user.id}/password`;
-    const backHref = context === 'profile' ? undefined : '/users/company-users';
+        context === 'profile' ? '/admin/account/profile/password' : `/admin/users/company-users/${user.id}/password`;
+    const backHref = context === 'profile' ? undefined : '/admin/users/company-users';
 
     function selectTab(next: string) {
         setTab(next);
@@ -390,33 +390,33 @@ export default function Edit({
                     canManage={can.manage_emails && can.manage_phones}
                     storeUrl={
                         context === 'profile'
-                            ? '/account/profile/emails'
-                            : `/users/company-users/${user.id}/emails`
+                            ? '/admin/account/profile/emails'
+                            : `/admin/users/company-users/${user.id}/emails`
                     }
                     destroyUrl={(id) =>
                         context === 'profile'
-                            ? `/account/profile/emails/${id}`
-                            : `/users/company-users/${user.id}/emails/${id}`
+                            ? `/admin/account/profile/emails/${id}`
+                            : `/admin/users/company-users/${user.id}/emails/${id}`
                     }
                     phonesStoreUrl={
                         context === 'profile'
-                            ? '/account/profile/phones'
-                            : `/users/company-users/${user.id}/phones`
+                            ? '/admin/account/profile/phones'
+                            : `/admin/users/company-users/${user.id}/phones`
                     }
                     phonesUpdateUrl={(id) =>
                         context === 'profile'
-                            ? `/account/profile/phones/${id}`
-                            : `/users/company-users/${user.id}/phones/${id}`
+                            ? `/admin/account/profile/phones/${id}`
+                            : `/admin/users/company-users/${user.id}/phones/${id}`
                     }
                     phonesDestroyUrl={(id) =>
                         context === 'profile'
-                            ? `/account/profile/phones/${id}`
-                            : `/users/company-users/${user.id}/phones/${id}`
+                            ? `/admin/account/profile/phones/${id}`
+                            : `/admin/users/company-users/${user.id}/phones/${id}`
                     }
                     phonesMarkPrimaryUrl={(id) =>
                         context === 'profile'
-                            ? `/account/profile/phones/${id}/mark-primary`
-                            : `/users/company-users/${user.id}/phones/${id}/mark-primary`
+                            ? `/admin/account/profile/phones/${id}/mark-primary`
+                            : `/admin/users/company-users/${user.id}/phones/${id}/mark-primary`
                     }
                 />
             ),
@@ -431,23 +431,23 @@ export default function Edit({
                         canManage={can.manage_images}
                         storeUrl={
                             context === 'profile'
-                                ? '/account/profile/images'
-                                : `/users/company-users/${user.id}/images`
+                                ? '/admin/account/profile/images'
+                                : `/admin/users/company-users/${user.id}/images`
                         }
                         destroyUrl={(id) =>
                             context === 'profile'
-                                ? `/account/profile/images/${id}`
-                                : `/users/company-users/${user.id}/images/${id}`
+                                ? `/admin/account/profile/images/${id}`
+                                : `/admin/users/company-users/${user.id}/images/${id}`
                         }
                         markFeaturedUrl={(id) =>
                             context === 'profile'
-                                ? `/account/profile/images/${id}/mark-featured`
-                                : `/users/company-users/${user.id}/images/${id}/mark-featured`
+                                ? `/admin/account/profile/images/${id}/mark-featured`
+                                : `/admin/users/company-users/${user.id}/images/${id}/mark-featured`
                         }
                         updatePublicUrl={(id) =>
                             context === 'profile'
-                                ? `/account/profile/images/${id}/public`
-                                : `/users/company-users/${user.id}/images/${id}/public`
+                                ? `/admin/account/profile/images/${id}/public`
+                                : `/admin/users/company-users/${user.id}/images/${id}/public`
                         }
                     />
                 </div>
@@ -463,18 +463,18 @@ export default function Edit({
                         canManage={can.manage_docs}
                         storeUrl={
                             context === 'profile'
-                                ? '/account/profile/docs'
-                                : `/users/company-users/${user.id}/docs`
+                                ? '/admin/account/profile/docs'
+                                : `/admin/users/company-users/${user.id}/docs`
                         }
                         downloadUrl={(id) =>
                             context === 'profile'
-                                ? `/account/profile/docs/${id}/download`
-                                : `/users/company-users/${user.id}/docs/${id}/download`
+                                ? `/admin/account/profile/docs/${id}/download`
+                                : `/admin/users/company-users/${user.id}/docs/${id}/download`
                         }
                         destroyUrl={(id) =>
                             context === 'profile'
-                                ? `/account/profile/docs/${id}`
-                                : `/users/company-users/${user.id}/docs/${id}`
+                                ? `/admin/account/profile/docs/${id}`
+                                : `/admin/users/company-users/${user.id}/docs/${id}`
                         }
                     />
                 </div>
@@ -489,18 +489,18 @@ export default function Edit({
                         canManage={can.manage_companies}
                         tableEndpoint={
                             context === 'profile'
-                                ? '/account/profile/companies/table'
-                                : `/users/company-users/${user.id}/companies/table`
+                                ? '/admin/account/profile/companies/table'
+                                : `/admin/users/company-users/${user.id}/companies/table`
                         }
                         updateUrl={(id) =>
                             context === 'profile'
-                                ? `/account/profile/companies/${id}`
-                                : `/users/company-users/${user.id}/companies/${id}`
+                                ? `/admin/account/profile/companies/${id}`
+                                : `/admin/users/company-users/${user.id}/companies/${id}`
                         }
                         destroyUrl={(id) =>
                             context === 'profile'
-                                ? `/account/profile/companies/${id}`
-                                : `/users/company-users/${user.id}/companies/${id}`
+                                ? `/admin/account/profile/companies/${id}`
+                                : `/admin/users/company-users/${user.id}/companies/${id}`
                         }
                     />
                 </div>
@@ -515,8 +515,8 @@ export default function Edit({
                     <UserEmploymentPeriodsPanel
                         tableEndpoint={
                             context === 'profile'
-                                ? '/account/profile/employment-periods/table'
-                                : `/users/company-users/${user.id}/employment-periods/table`
+                                ? '/admin/account/profile/employment-periods/table'
+                                : `/admin/users/company-users/${user.id}/employment-periods/table`
                         }
                     />
                 </div>
@@ -531,12 +531,12 @@ export default function Edit({
                     ? {
                           optionKey: 'perfil',
                           suboptionKey: 'dashboard',
-                          optionHref: '/account/profile',
+                          optionHref: '/admin/account/profile',
                       }
                     : {
                           optionKey: 'usuarios_empresa',
                           suboptionKey: 'editar_usuario',
-                          optionHref: '/users/company-users',
+                          optionHref: '/admin/users/company-users',
                       }
             }
             showBack={context === 'company'}

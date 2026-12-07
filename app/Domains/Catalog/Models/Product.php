@@ -3,6 +3,7 @@
 namespace App\Domains\Catalog\Models;
 
 use App\Domains\Admin\Models\Company;
+use App\Domains\Admin\Models\NumberingPattern;
 use App\Domains\Admin\Models\Unit;
 use App\Domains\Catalog\Enums\ProductPriceStatus;
 use App\Domains\Catalog\Enums\ProductStatus;
@@ -26,6 +27,9 @@ use Illuminate\Database\Eloquent\SoftDeletes;
  * @property string $name
  * @property ProductType $type
  * @property ProductStatus $status
+ * @property string|null $ref
+ * @property string|null $manual_ref
+ * @property int|null $numbering_pattern_id
  * @property int|null $family_id
  * @property string $moq
  * @property string $sale_increment
@@ -35,10 +39,12 @@ class Product extends Model
     /** @use HasFactory<ProductFactory> */
     use Auditable, BelongsToCompany, HasFactory, SoftDeletes;
 
+    /** `ref` / `numbering_pattern_id` fuera de fillable: solo los asigna UpdateProduct vía numeración. */
     protected $fillable = [
         'name',
         'type',
         'status',
+        'manual_ref',
         'family_id',
         'moq',
         'sale_increment',
@@ -50,6 +56,7 @@ class Product extends Model
             'type' => ProductType::class,
             'status' => ProductStatus::class,
             'family_id' => 'integer',
+            'numbering_pattern_id' => 'integer',
             'moq' => 'decimal:2',
             'sale_increment' => 'decimal:2',
         ];
@@ -65,6 +72,12 @@ class Product extends Model
     public function family(): BelongsTo
     {
         return $this->belongsTo(Family::class);
+    }
+
+    /** @return BelongsTo<NumberingPattern, $this> */
+    public function numberingPattern(): BelongsTo
+    {
+        return $this->belongsTo(NumberingPattern::class)->withTrashed();
     }
 
     /** @return BelongsToMany<Category, $this> */

@@ -37,9 +37,9 @@ export default function Edit({ category, parent_options }: Props) {
             breadcrumb={{
                 optionKey: 'categorias',
                 suboptionKey: 'editar',
-                optionHref: '/products/categories',
+                optionHref: '/admin/products/categories',
             }}
-            backHref="/products/categories"
+            backHref="/admin/products/categories"
             actions={[]}
         >
             <div className="w-full space-y-4">
@@ -51,7 +51,7 @@ export default function Edit({ category, parent_options }: Props) {
                 <CategoryForm
                     mode="edit"
                     method="put"
-                    submitUrl={`/products/categories/${category.id}`}
+                    submitUrl={`/admin/products/categories/${category.id}`}
                     initial={category}
                     parentOptions={parent_options}
                 />

@@ -75,6 +75,9 @@ it('todo modelo de negocio en Domains usa BelongsToCompany', function () {
             'App\\Domains\\Admin\\Models\\Role',
             // Company ES el tenant (no un registro scoped a otro tenant).
             'App\\Domains\\Admin\\Models\\Company',
+            // Precio pactado: tenant vía customer_providers.provider_id (excepción
+            // R-TEN-02 documentada en c2026-12-07-pricing-agreed-prices).
+            'App\\Domains\\Admin\\Models\\CustomerProductPrice',
         ];
 
         if (in_array($class, $ignored, true)) {

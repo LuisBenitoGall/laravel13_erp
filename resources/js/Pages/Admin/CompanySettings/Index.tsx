@@ -101,8 +101,8 @@ export default function Index({
         [setup.completed_steps, setup.total_steps, t],
     );
 
-    const createWorkplaceHref = `/companies/workplaces/create?return_to=${encodeURIComponent(
-        wizard ? '/companies/company-settings?wizard=1' : '/companies/company-settings',
+    const createWorkplaceHref = `/admin/companies/workplaces/create?return_to=${encodeURIComponent(
+        wizard ? '/admin/companies/company-settings?wizard=1' : '/admin/companies/company-settings',
     )}`;
 
     function submitIdentity(event: FormEvent) {
@@ -120,7 +120,7 @@ export default function Index({
             description: identityForm.data.description,
         }));
 
-        identityForm.put(`/companies/${company.id}`, {
+        identityForm.put(`/admin/companies/${company.id}`, {
             preserveScroll: true,
             onSuccess: () => {
                 const nifOk = identityForm.data.nif.trim() !== '';
@@ -145,7 +145,7 @@ export default function Index({
             breadcrumb={{
                 optionKey: 'configuracion_de_la_empresa',
                 suboptionKey: 'dashboard',
-                optionHref: '/companies/company-settings',
+                optionHref: '/admin/companies/company-settings',
             }}
             showBack={false}
             actions={
@@ -155,7 +155,7 @@ export default function Index({
                           {
                               type: 'link',
                               labelKey: 'continuar_asistente',
-                              href: '/companies/company-settings?wizard=1',
+                              href: '/admin/companies/company-settings?wizard=1',
                               icon: ListChecks,
                           },
                       ]
@@ -361,7 +361,7 @@ export default function Index({
                             <p className="text-sm text-amber-700">{t('moneda_pendiente')}</p>
                         )}
                         <CompanyCurrenciesPanel
-                            submitUrl="/companies/company-settings/currencies"
+                            submitUrl="/admin/companies/company-settings/currencies"
                             currencies={currencies}
                             currencyOptions={currency_options}
                             defaultCurrencyId={default_currency_id}

@@ -55,7 +55,7 @@ export default function CompanyHierarchyPanel({
 
     function submitParent(event: FormEvent) {
         event.preventDefault();
-        parentForm.put(`/companies/${companyId}/parent`, {
+        parentForm.put(`/admin/companies/${companyId}/parent`, {
             preserveScroll: true,
         });
     }
@@ -67,7 +67,7 @@ export default function CompanyHierarchyPanel({
         }
 
         router.post(
-            `/companies/${companyId}/children`,
+            `/admin/companies/${companyId}/children`,
             { child_id: Number(childToAdd) },
             {
                 preserveScroll: true,
@@ -81,7 +81,7 @@ export default function CompanyHierarchyPanel({
             return;
         }
 
-        router.delete(`/companies/${companyId}/children/${childId}`, {
+        router.delete(`/admin/companies/${companyId}/children/${childId}`, {
             preserveScroll: true,
         });
     }

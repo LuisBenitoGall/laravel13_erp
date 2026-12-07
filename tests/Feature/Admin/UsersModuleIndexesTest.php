@@ -170,11 +170,11 @@ it('Create y Edit están cableados sin máscaras de Index', function () {
     actingManagerWithUsersPerms($this->company);
 
     $source = file_get_contents(resource_path('js/Pages/Admin/CompanyUsers/Index.tsx'));
-    expect($source)->toContain('/users/company-users/create')
-        ->and($source)->toContain('/users/company-users/${row.id}/edit')
+    expect($source)->toContain('/admin/users/company-users/create')
+        ->and($source)->toContain('/admin/users/company-users/${row.id}/edit')
         ->and($source)->not->toContain('alta_usuario_mascara')
         ->and($source)->not->toContain('edicion_usuario_mascara')
-        ->and($source)->not->toContain("router.put('/users/company-users");
+        ->and($source)->not->toContain("router.put('/admin/users/company-users");
 
     expect(Route::has('admin.company-users.store'))->toBeTrue()
         ->and(Route::has('admin.company-users.create'))->toBeTrue()

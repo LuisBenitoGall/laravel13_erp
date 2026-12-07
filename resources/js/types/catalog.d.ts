@@ -7,6 +7,9 @@ export interface ProductRow {
     name: string;
     type: ProductType;
     status: ProductStatus;
+    ref?: string | null;
+    manual_ref?: string | null;
+    numbering_pattern_id?: number | null;
     family_id?: number | null;
     moq?: string;
     sale_increment?: string;
@@ -59,6 +62,34 @@ export interface TagRow {
     status: TagStatus;
     created_at?: string | null;
     updated_at?: string | null;
+}
+
+export type ProductPatternStatus = 'active' | 'inactive';
+
+export type NumberingSegmentType = 'text' | 'digits' | 'year';
+
+export interface NumberingSegment {
+    type: NumberingSegmentType;
+    value?: string;
+    width?: number;
+}
+
+export interface ProductPatternRow {
+    id: number;
+    name: string;
+    slug: string;
+    segments: NumberingSegment[];
+    preview: string;
+    is_default: boolean;
+    status: ProductPatternStatus;
+    created_at?: string | null;
+    updated_at?: string | null;
+}
+
+export interface ProductPatternLimits {
+    max_segments: number;
+    max_text_length: number;
+    max_digits_width: number;
 }
 
 export interface ProductImageItem {

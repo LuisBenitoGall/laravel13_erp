@@ -33,7 +33,7 @@ it('registro y onboarding de empresa entran al AppLayout usable', function () {
         ->fill('name', 'Empresa Onboard E2E')
         ->fill('tradename', 'Onboard E2E')
         ->click('Crear empresa y entrar')
-        ->assertPathIs('/dashboard')
+        ->assertPathIs('/admin/dashboard')
         ->assertSee('Completar configuración de la empresa')
         ->assertSee('Empresa Onboard E2E')
         ->assertSee('Mis opciones preferidas');

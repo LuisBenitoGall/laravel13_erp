@@ -32,8 +32,8 @@ database/
   migrations/                   # todas las migraciones juntas (orden cronológico global)
   factories/ · seeders/
 routes/
-  web.php                       # solo require de routes/domains/*.php
-  domains/<dominio>.php         # rutas de cada dominio
+  web.php                       # auth, legal, select/switch (SIN /admin); redirects legacy
+  domains/<dominio>.php         # Functionalities + dashboard; bootstrap prefix admin
 ```
 
 Reglas:
@@ -44,6 +44,12 @@ Reglas:
   desde `App\Support`.
 - **R-ARQ-03** Las migraciones NO se reparten por dominio: viven todas en
   `database/migrations` para preservar el orden cronológico global.
+- **R-URL-01** Prefijo `/admin` obligatorio para toda Functionality (admin-sole-domain),
+  **incluido** el shell `dashboard` → `/admin/dashboard`. `bootstrap/app.php` agrupa
+  `routes/domains/{admin,catalog,hr}.php` con `->prefix('admin')`. Hrefs/endpoints/tests
+  bajo `/admin/...`. Excepciones explícitas solo en `web.php` (guest, legal, locale,
+  logout, onboarding, `companies/select|switch`). Canónico: `kernel.md` §6.
+  Regresión: `tests/Architecture/AdminUriPrefixTest.php`.
 
 ## 2. Comunicación entre dominios
 
@@ -84,8 +90,10 @@ empresa preferente.
   ausencia de tenancy.
 - **R-TEN-02** Todo modelo de negocio usa el trait `BelongsToCompany`, que aplica un global
   scope por la empresa activa y rellena la columna de ancla en `creating`. Por defecto la
-  columna es `company_id`; excepción documentada: `CustomerProvider` ancla en
-  `provider_id` vía `companyIdColumn()` (bilateral provider↔customer; ver glosario).
+  columna es `company_id`; excepciones documentadas: `CustomerProvider` / `Worksite`
+  anclan en `provider_id` vía `companyIdColumn()`; `CustomerProductPrice` **no** lleva
+  columna de ancla propia (tenant vía `customer_providers.provider_id` + scope; R-TEN-05
+  obligatorio; ver glosario).
 - **R-TEN-03** La empresa activa se resuelve UNA vez por request en el middleware
   `SetCurrentCompany` y se accede vía el servicio inyectable `CurrentCompany`.
   **Prohibido** `session('currentCompany')` en queries, modelos o vistas (error capital de v1).

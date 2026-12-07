@@ -269,7 +269,7 @@ it('Mis módulos Index solo lista Optional Active', function () {
         'level' => ModuleLevel::Optional,
         'status' => ModuleStatus::Inactive,
     ]);
-    enableModuleForCompany($company, 'cuenta');
+    enableModuleForCompany($company, 'account');
     MenuCatalogCache::forget();
 
     $user = User::factory()->create(['status' => true]);

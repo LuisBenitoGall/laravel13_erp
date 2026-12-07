@@ -57,7 +57,7 @@ export default function Members({
             breadcrumb={{
                 optionKey: 'empresas',
                 suboptionKey: 'miembros',
-                optionHref: '/companies',
+                optionHref: '/admin/companies',
             }}
             actions={[]}
         >
@@ -66,7 +66,7 @@ export default function Members({
                     {t('miembros_subtitulo')} · {company.name}
                 </p>
                 <Link
-                    href={`/companies/${company.id}/edit`}
+                    href={`/admin/companies/${company.id}/edit`}
                     className="text-sm text-brand hover:underline"
                 >
                     {t('volver_a_empresa')}
@@ -99,7 +99,7 @@ export default function Members({
                                                 return;
                                             }
                                             router.put(
-                                                `/users/companies/${company.id}/members/${member.id}/role`,
+                                                `/admin/users/companies/${company.id}/members/${member.id}/role`,
                                                 { role },
                                             );
                                         }}

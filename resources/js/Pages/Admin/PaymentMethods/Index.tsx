@@ -97,7 +97,7 @@ export default function Index() {
 
     function submitCreate(event: FormEvent) {
         event.preventDefault();
-        createForm.post('/settings/payment-methods', {
+        createForm.post('/admin/settings/payment-methods', {
             preserveScroll: true,
             onSuccess: () => {
                 setCreateOpen(false);
@@ -112,7 +112,7 @@ export default function Index() {
             return;
         }
 
-        editForm.put(`/settings/payment-methods/${editing.id}`, {
+        editForm.put(`/admin/settings/payment-methods/${editing.id}`, {
             preserveScroll: true,
             onSuccess: () => {
                 setEditing(null);
@@ -129,7 +129,7 @@ export default function Index() {
             checked: row.status === 'active',
             onToggle: async (_row, checked) => {
                 const status = checked ? 'active' : 'inactive';
-                await patchJson<{ status: string }>(`/settings/payment-methods/${row.id}/status`, {
+                await patchJson<{ status: string }>(`/admin/settings/payment-methods/${row.id}/status`, {
                     status,
                 });
 
@@ -148,7 +148,7 @@ export default function Index() {
             variant: 'danger',
             confirm: true,
             onClick: (current) => {
-                router.delete(`/settings/payment-methods/${current.id}`, {
+                router.delete(`/admin/settings/payment-methods/${current.id}`, {
                     preserveScroll: true,
                     onSuccess: () => setTableKey((key) => key + 1),
                     onError: (errors) => {
@@ -167,7 +167,7 @@ export default function Index() {
             breadcrumb={{
                 optionKey: 'metodos_de_pago',
                 suboptionKey: 'dashboard',
-                optionHref: '/settings/payment-methods',
+                optionHref: '/admin/settings/payment-methods',
             }}
             showBack={false}
             actions={[
@@ -181,7 +181,7 @@ export default function Index() {
         >
             <ServerTable<PaymentMethodRow>
                 key={tableKey}
-                endpoint="/settings/payment-methods/table"
+                endpoint="/admin/settings/payment-methods/table"
                 columns={columns}
                 persistKey="admin.payment-methods"
                 exportable={false}

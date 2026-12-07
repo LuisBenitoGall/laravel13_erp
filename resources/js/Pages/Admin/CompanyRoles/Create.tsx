@@ -16,7 +16,7 @@ export default function Create() {
 
     function submit(e: FormEvent) {
         e.preventDefault();
-        router.post('/users/company-roles', {
+        router.post('/admin/users/company-roles', {
             name: data.name,
             description: data.description,
         });
@@ -27,9 +27,9 @@ export default function Create() {
             breadcrumb={{
                 optionKey: 'roles_de_empresa',
                 suboptionKey: 'rol_empresa_crear',
-                optionHref: '/users/company-roles',
+                optionHref: '/admin/users/company-roles',
             }}
-            backHref="/users/company-roles"
+            backHref="/admin/users/company-roles"
         >
             <form
                 onSubmit={submit}
@@ -44,7 +44,7 @@ export default function Create() {
                 />
 
                 <FormActions>
-                    <Button type="button" variant="secondary" onClick={() => router.visit('/users/company-roles')}>
+                    <Button type="button" variant="secondary" onClick={() => router.visit('/admin/users/company-roles')}>
                         {t('cancelar')}
                     </Button>
                     <Button type="submit" disabled={processing}>

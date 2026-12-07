@@ -78,7 +78,7 @@ export default function Index({ province, country }: Props) {
 
     function submitCreate(event: FormEvent) {
         event.preventDefault();
-        createForm.post(`/admin/provinces/${province.id}/towns`, {
+        createForm.post(`/admin/settings/provinces/${province.id}/towns`, {
             preserveScroll: true,
             onSuccess: () => {
                 setCreateOpen(false);
@@ -93,7 +93,7 @@ export default function Index({ province, country }: Props) {
             return;
         }
 
-        editForm.put(`/admin/towns/${editing.id}`, {
+        editForm.put(`/admin/settings/towns/${editing.id}`, {
             preserveScroll: true,
             onSuccess: () => {
                 setEditing(null);
@@ -110,7 +110,7 @@ export default function Index({ province, country }: Props) {
             checked: row.status === 'active',
             onToggle: async (_row, checked) => {
                 const status = checked ? 'active' : 'inactive';
-                await patchJson<{ status: string }>(`/admin/towns/${row.id}/status`, {
+                await patchJson<{ status: string }>(`/admin/settings/towns/${row.id}/status`, {
                     status,
                 });
 
@@ -129,7 +129,7 @@ export default function Index({ province, country }: Props) {
             variant: 'danger',
             confirm: true,
             onClick: (current) => {
-                router.delete(`/admin/towns/${current.id}`, {
+                router.delete(`/admin/settings/towns/${current.id}`, {
                     preserveScroll: true,
                     onSuccess: () => setTableKey((key) => key + 1),
                 });
@@ -160,15 +160,15 @@ export default function Index({ province, country }: Props) {
     }
 
     const provincesHref = country
-        ? `/settings/countries/${country.id}/provinces`
-        : `/settings/countries/${province.country_id}/provinces`;
+        ? `/admin/settings/countries/${country.id}/provinces`
+        : `/admin/settings/countries/${province.country_id}/provinces`;
 
     return (
         <AppLayout
             breadcrumb={{
                 optionKey: 'paises',
                 suboptionKey: 'poblaciones',
-                optionHref: '/settings/countries',
+                optionHref: '/admin/settings/countries',
             }}
             backHref={provincesHref}
             actions={[
@@ -192,7 +192,7 @@ export default function Index({ province, country }: Props) {
 
             <ServerTable<TownRow>
                 key={tableKey}
-                endpoint={`/admin/provinces/${province.id}/towns/table`}
+                endpoint={`/admin/settings/provinces/${province.id}/towns/table`}
                 columns={columns}
                 persistKey={`admin.provinces.${province.id}.towns`}
                 exportable={false}

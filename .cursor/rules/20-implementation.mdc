@@ -17,6 +17,9 @@ según ella.** Este fichero no la duplica; resumen mínimo:
   casillas no verificadas; no escribe `tests/Browser/` (rol 40).
 - Gate de salida: el de la ficha canónica (suite + pint + phpstan verdes incluidos).
 - Modelo: tier medio es suficiente para este rol (el contrato ya está cerrado).
+- **R-URL-01 (inflexible):** toda Functionality bajo `/admin/*`. Prefijo solo en
+  `bootstrap/app.php`. Hrefs/ServerTable/tests = `/admin/...`. Sin `/admin` =
+  no mergear la task (gate `AdminUriPrefixTest`).
 
 ## Modern Web Guidance (UI cliente)
 

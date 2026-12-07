@@ -16,15 +16,15 @@ export default function Create({ countries, matrix_workplaces }: Props) {
             breadcrumb={{
                 optionKey: 'delegaciones',
                 suboptionKey: 'delegacion_nueva',
-                optionHref: '/companies/delegations',
+                optionHref: '/admin/companies/delegations',
             }}
-            backHref="/companies/delegations"
+            backHref="/admin/companies/delegations"
             actions={[]}
         >
             <DelegationForm
                 mode="create"
                 method="post"
-                submitUrl="/companies/delegations"
+                submitUrl="/admin/companies/delegations"
                 countries={countries}
                 matrixWorkplaces={matrix_workplaces}
             />

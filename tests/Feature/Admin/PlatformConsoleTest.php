@@ -38,7 +38,7 @@ beforeEach(function () {
         'level' => ModuleLevel::Basic,
         'status' => ModuleStatus::Active,
     ]);
-    enableModuleForCompany($this->linked, 'configuracion');
+    enableModuleForCompany($this->linked, 'settings');
     enableModuleForCompany($this->linked, 'empresas');
 
     $this->optional = Module::factory()->create([

@@ -100,7 +100,9 @@ Esta revisión no sustituye una auditoría de seguridad profunda.
 - No redefine requisitos ni amplía alcance.
 - No ejecuta refactors ni propone funcionalidades nuevas.
 - No corrige los problemas que detecta.
-- No ejecuta migraciones ni comandos que escriban datos.
+- No ejecuta migraciones ni comandos que escriban datos. **Jamás** `migrate:fresh` /
+  `db:wipe` / reset de la BD de desarrollo (ni “para verificar”); ver `AGENTS.md`
+  § BD local.
 - No escribe tests (feature, unit, arch ni `tests/Browser/`).
 - No archiva el change ni comprueba el DoD del playbook: eso es 30-testing.
 - No sustituye a 30-testing. 30 verifica, endurece tests, aplica fixes mínimos y archiva.
@@ -114,6 +116,13 @@ según `docs/standards/module-playbook.md` §6–§7 y la plantilla en
 `templates-backend.md` §13. Ausencia → hallazgo (CRITICAL/HIGH según si hay rutas
 expuestas). No exige arch-test global dinámico sobre todos los Module.
 
+### Gate R-URL-01 (`/admin`)
+
+Toda Functionality tocada por el change debe resolverse bajo `/admin/*`
+(`bootstrap/app.php` + hrefs/ServerTable/tests). Ruta de dominio sin prefijo,
+doble `/admin/admin`, o hardcode fuera de `/admin` → **CRITICAL** (kernel §6;
+`AdminUriPrefixTest`).
+
 ## Severidad
 
 Cada hallazgo lleva exactamente una severidad y evidencia localizable (artefacto y ruta
@@ -122,8 +131,9 @@ de archivo). Sin evidencia, no es un hallazgo.
 ### CRITICAL
 
 Bloquea la aprobación. Ejemplos: requisito no implementado, pérdida potencial de datos,
-ausencia de autorización obligatoria, ruptura de aislamiento de tenant, incumplimiento
-grave de `design.md`, ruptura de trazabilidad, corrupción potencial de negocio.
+ausencia de autorización obligatoria, ruptura de aislamiento de tenant, Functionality
+sin prefijo `/admin` (R-URL-01), incumplimiento grave de `design.md`, ruptura de
+trazabilidad, corrupción potencial de negocio.
 
 Acción: **RETURN TO IMPLEMENTATION**.
 

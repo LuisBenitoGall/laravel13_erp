@@ -14,15 +14,15 @@ export default function Create({ options, default_user_id = null }: Props) {
             breadcrumb={{
                 optionKey: 'empleados',
                 suboptionKey: 'empleo_nuevo',
-                optionHref: '/rrhh/employees',
+                optionHref: '/admin/rrhh/employees',
             }}
-            backHref="/rrhh/employees"
+            backHref="/admin/rrhh/employees"
             actions={[]}
         >
             <EmployeeForm
                 mode="create"
                 method="post"
-                submitUrl="/rrhh/employees"
+                submitUrl="/admin/rrhh/employees"
                 options={options}
                 defaultUserId={default_user_id}
             />

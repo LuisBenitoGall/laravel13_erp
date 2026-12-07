@@ -29,7 +29,7 @@ export default function Index({
             breadcrumb={{
                 optionKey: 'modulos_empresa',
                 suboptionKey: 'dashboard',
-                optionHref: '/account/company-modules',
+                optionHref: '/admin/account/company-modules',
             }}
             showBack={false}
             actions={[]}
@@ -78,8 +78,8 @@ export default function Index({
                                     onClick={() =>
                                         router.post(
                                             module.enabled
-                                                ? `/account/company-modules/${module.id}/disable`
-                                                : `/account/company-modules/${module.id}/enable`,
+                                                ? `/admin/account/company-modules/${module.id}/disable`
+                                                : `/admin/account/company-modules/${module.id}/enable`,
                                         )
                                     }
                                 >

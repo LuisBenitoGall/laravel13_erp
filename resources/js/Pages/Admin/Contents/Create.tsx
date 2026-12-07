@@ -57,7 +57,7 @@ export default function Create() {
             kind: current.kind,
             ...(current.kind === 'help' ? { code: current.code.trim().toLowerCase() } : {}),
         }));
-        post('/settings/contents');
+        post('/admin/settings/contents');
     }
 
     return (
@@ -65,9 +65,9 @@ export default function Create() {
             breadcrumb={{
                 optionKey: 'contenidos',
                 suboptionKey: 'contenido_crear',
-                optionHref: '/settings/contents',
+                optionHref: '/admin/settings/contents',
             }}
-            backHref="/settings/contents"
+            backHref="/admin/settings/contents"
             actions={[]}
         >
             <form

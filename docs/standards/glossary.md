@@ -55,6 +55,8 @@
 | Directorio | `company-directory` | Directorio | Descubrimiento de companies Active+NIF+≥1 sector (Module `empresas`); ≠ Mis empresas |
 | Cliente / Proveedor | `Customer` / `Provider` | customer/provider | Roles de la relación `CustomerProvider` |
 | Relación cliente-proveedor | `CustomerProvider` | CustomerProviders | Singular en v2; FKs `provider_id` (vendedor / ancla BelongsToCompany) + `customer_id` (comprador); ≠ `company_id` genérico |
+| Precio pactado | `CustomerProductPrice` | precio pactado | Importe fijo producto × cliente comercial × obra opcional (Fase 3); ≠ `ProductPrice` (PVP/histórico); sin moneda propia ni `provider_id` en fila |
+| Precio de partida | `ResolveStartingSalePrice` | precio de partida | Importe calculado (Fase 4): pactado → ficha → PVP; el cliente ve solo el resuelto; el desglose es interno/proveedor |
 | Favorito (vista) | `Preference` | Favorito | Acceso rápido a un path del ERP (name+url); scope user+company de sesión; tope 20; CTA dashboard con color Module; ≠ favoritos de producto |
 | Nota interna | `Note` | Note | Post-it personal del user (`title`+`note`); **sin** `company_id`; tope 50/user; modal topbar + dashboard; ≠ Albarán (`DeliveryNote`) |
 | Contenido | `Content` | Content | Pieza CMS ligera Admin; kinds Help (UI «Información») y Article (UI «Contenido»); ancla `code`; `company_id` nullable (alta = null); ≠ `Note` ni WordPress |
@@ -67,7 +69,7 @@
 | Mapa sede–delegación | pivote `workplace_delegation` (`Workplace::delegations()` / `Company::workplacesViaMap()`) | — | Única relación N:N entre `Workplace` de la matriz y Delegaciones hijas; se gestiona en Edit Workplace con `workplaces.update`; `company_id` del pivote = delegación (sin `BelongsToCompany` en el pivote) |
 | Delegación preferida (de sede) | `workplace_delegation.is_preferred` | — | ≤1 por `Workplace` entre las vinculadas; opcional (0 es válido); UI «Delegación preferida»; default de sociedad por sede (consumo = changes futuros, p. ej. pedidos); eje distinto de sede preferida por Delegación |
 | Sede preferida (de Delegación) | `workplace_delegation.is_preferred_seat` | — | ≤1 por Delegación (`company_id` del pivote) entre sus sedes vinculadas; opcional (0 es válido); UI «Sede preferida»; editable en Edit Delegación; **no** reutiliza ni altera `is_preferred` |
-| Obra | `Worksite` | Obra | Decisión de naming 2026-07-14; ≠ Centro de trabajo (`Workplace`) |
+| Obra | `Worksite` | Obra | Decisión de naming 2026-07-14; ≠ Centro de trabajo (`Workplace`); slice pricing Fase 2: FK `customer_provider_id` + `provider_id` (ancla BelongsToCompany); overrides opcionales vs ficha cliente |
 | UTE | `JointVenture` | UTE | UI muestra "UTE" |
 | Contacto | `Contact` | Contact | |
 | Teléfono | `Phone` | Phone | Tabla polimórfica `phones` (`phoneable`); UI ficha User en tab contactos |
@@ -86,12 +88,15 @@
 | Perfil público | `is_public` | — | Flag de `User`; visible en directorio «Todos los usuarios» solo si true; default true en Create company-users |
 | NIF (histórico) | `CompanyIdentifier` + `NifResolver` | ídem | Se porta tal cual |
 | Producto / Artículo | `Product` | Product | UI: "artículo"; dominio Catalog; Module SaaS `products`; Functionality `catalogue` (menú Artículos) |
+| Referencia (producto) | `ref` | ref | Código/referencia generada por `NumberingPattern` + `NumberingService`; única por company; se asigna solo en Edit si vacía; inmutable después |
+| Referencia manual (producto) | `manual_ref` | manual_ref | Texto libre opcional (p. ej. ref. proveedor); no altera `ref` ni el contador |
+| Artículos patrones | Functionality `product-patterns` | product-patterns | CRUD de `NumberingPattern` con `doc_type=product`; menú Catálogo → Artículos patrones; rutas `/admin/products/patterns*` |
 | Imagen de producto | `ProductImage` | — | `product_images`; disco privado; `featured` = portada; `public` + Product Active = elegible fuera de Edit; ≠ `UserImage` / `MediaAsset` |
 | Documento de producto | `ProductDoc` | — | `product_docs`; disco privado; sin featured; `public` + Product Active = elegible fuera de Edit; ≠ `UserDoc` / `MediaAsset` |
 | Producto físico | `ProductType::Physical` | — | Valor `physical`; inmutable tras alta |
 | Servicio (producto) | `ProductType::Service` | — | Valor `service`; inmutable tras alta; ≠ Service de dominio |
 | Module (SaaS) | `Module` slug inglés | — | `name`+`slug` EN; ruta `/{slug}/…`; `{slug}.access` |
-| Module Products | Module slug `products` | — | Optional; menú grupo **Catálogo** → Artículos `/products` + Familias `/products/families` + Categorías `/products/categories` + Etiquetas `/products/tags` |
+| Module Products | Module slug `products` | — | Optional; menú grupo **Catálogo** → Artículos `/products` + Familias `/products/families` + Categorías `/products/categories` + Etiquetas `/products/tags` + Artículos patrones `/products/patterns` |
 | Module Companies | Module slug `companies` | — | Basic; antes `empresas` |
 | Module Users | Module slug `users` | — | Basic; antes `usuarios` |
 | Module Account | Module slug `account` | — | Basic; antes `cuenta` |

@@ -20,7 +20,7 @@ beforeEach(function () {
     $this->seed(AdminCatalogSeeder::class);
 
     $this->company = Company::factory()->create();
-    enableModuleForCompany($this->company, 'configuracion');
+    enableModuleForCompany($this->company, 'settings');
 
     $this->user = User::factory()->create();
     Role::findOrCreate('Super Admin');
@@ -162,7 +162,7 @@ it('catálogo global sin company_id visible desde dos companies', function () {
 
     AccountingAccountType::factory()->create(['code' => '5', 'name' => 'Atlantis']);
     $otherCompany = Company::factory()->create();
-    enableModuleForCompany($otherCompany, 'configuracion');
+    enableModuleForCompany($otherCompany, 'settings');
 
     $names = fn () => collect($this->getJson(route('admin.accounting-account-types.table'))->assertOk()->json('data'))->pluck('name');
 

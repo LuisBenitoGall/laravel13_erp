@@ -44,7 +44,7 @@ export default function Create() {
 
     function submit(event: FormEvent) {
         event.preventDefault();
-        post('/settings/modules');
+        post('/admin/settings/modules');
     }
 
     return (
@@ -52,7 +52,7 @@ export default function Create() {
             breadcrumb={{
                 optionKey: 'modulos',
                 suboptionKey: 'modulo_crear',
-                optionHref: '/settings/modules',
+                optionHref: '/admin/settings/modules',
             }}
             actions={[]}
         >

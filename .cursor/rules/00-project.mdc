@@ -28,6 +28,13 @@ Laravel 13 · Inertia v3 · React 19 · TS strict · Tailwind 4 · `<ServerTable
 - Flujo: explore → brief `docs/prompts/` → **sesión nueva** 10 → 20 → 25 →
   (40) → 30. No alterar el orden salvo instrucción explícita.
 - Antes de cerrar: tests del change · Pint · PHPStan en verde.
+- R-URL-01: Functionalities **siempre** bajo `/admin` (kernel §6; cero tolerancia).
+- **PROHIBIDO** sin autorización expresa de Luis en el mensaje actual:
+  `migrate:fresh`, `migrate:refresh`, `migrate:reset`, `db:wipe`,
+  `schema:dump` destructivo, `DROP`/`TRUNCATE` masivo, o cualquier reset de la
+  BD local/dev (`laravel13_erp`). Los tests usan su propia BD (`phpunit.xml` /
+  `RefreshDatabase`); no redirigir eso a la BD de desarrollo. Si hace falta
+  un fresh: **preguntar y esperar “sí, migrate:fresh” explícito**.
 
 ## Always-on Cursor (presupuesto)
 

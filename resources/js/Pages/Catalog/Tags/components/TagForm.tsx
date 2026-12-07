@@ -87,7 +87,7 @@ export default function TagForm({ mode, submitUrl, method, initial }: Props) {
                     <Button
                         type="button"
                         variant="secondary"
-                        onClick={() => router.visit('/products/tags')}
+                        onClick={() => router.visit('/admin/products/tags')}
                     >
                         {t('cancelar')}
                     </Button>

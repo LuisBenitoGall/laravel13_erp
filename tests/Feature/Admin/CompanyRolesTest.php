@@ -28,7 +28,7 @@ beforeEach(function () {
         'level' => ModuleLevel::Basic,
         'status' => ModuleStatus::Active,
     ]);
-    enableModuleForCompany($this->workspace, 'configuracion');
+    enableModuleForCompany($this->workspace, 'settings');
     enableModuleForCompany($this->workspace, 'empresas');
 
     $this->actor = User::factory()->create();

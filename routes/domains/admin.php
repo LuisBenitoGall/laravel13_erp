@@ -39,9 +39,16 @@ use App\Domains\Admin\Http\Controllers\UserImageController;
 use App\Domains\Admin\Http\Controllers\UserPhoneController;
 use App\Domains\Admin\Http\Controllers\VatTypeController;
 use App\Domains\Admin\Http\Controllers\WorkplaceController;
+use App\Domains\Admin\Http\Controllers\WorksiteController;
 use App\Http\Controllers\AccountController as CompanyAccountPortalController;
+use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\ProfileController;
 use Illuminate\Support\Facades\Route;
+
+// Dashboard shell (Module hoja `dashboard`) — URI /admin/dashboard (R-URL-01).
+Route::middleware(['auth', 'company'])
+    ->get('dashboard', DashboardController::class)
+    ->name('dashboard');
 
 // El catálogo de módulos queda fuera de `module:configuracion`: si pasa a Inactive,
 // el listado y el toggle siguen accesibles para volver a activarlo. El resto del
@@ -86,15 +93,20 @@ Route::middleware(['auth', 'company'])->prefix('account')->name('admin.')->group
     Route::delete('notes/{note}', [NoteController::class, 'destroy'])->name('notes.destroy');
 });
 
-Route::middleware(['auth', 'company', 'module:account'])->prefix('account')->name('admin.')->group(function () {
-    Route::get('company-modules', [CompanyModuleController::class, 'index'])->name('company-modules.index');
-    Route::post('company-modules/{module}/enable', [CompanyModuleController::class, 'enable'])->name('company-modules.enable');
-    Route::post('company-modules/{module}/disable', [CompanyModuleController::class, 'disable'])->name('company-modules.disable');
+Route::middleware(['auth', 'company', 'module:account'])->name('admin.')->group(function () {
+    Route::prefix('account')->group(function () {
+        Route::get('company-modules', [CompanyModuleController::class, 'index'])->name('company-modules.index');
+        Route::post('company-modules/{module}/enable', [CompanyModuleController::class, 'enable'])->name('company-modules.enable');
+        Route::post('company-modules/{module}/disable', [CompanyModuleController::class, 'disable'])->name('company-modules.disable');
 
-    // Mi cuenta SaaS (histórico + renovación). ≠ catálogo Configuración → Cuentas.
-    Route::get('account', [CompanyAccountPortalController::class, 'show'])->name('account.show');
-    Route::get('account/company-accounts/table', [CompanyAccountPortalController::class, 'table'])
-        ->name('account.company-accounts.table');
+        // Mi cuenta SaaS (histórico). ≠ catálogo Configuración → Cuentas.
+        // URI final /admin/account (R-URL-01; sin doble segmento account/account).
+        Route::get('/', [CompanyAccountPortalController::class, 'show'])->name('account.show');
+        Route::get('company-accounts/table', [CompanyAccountPortalController::class, 'table'])
+            ->name('account.company-accounts.table');
+    });
+
+    // Renovación: /admin/account-renew (hermanada a Mi cuenta, sin anidar otro /account).
     Route::get('account-renew', [CompanyAccountPortalController::class, 'renewForm'])->name('account.renew');
     Route::post('account-renew', [CompanyAccountPortalController::class, 'renew'])->name('account.renew.store');
 });
@@ -241,6 +253,12 @@ Route::middleware(['auth', 'company', 'module:companies'])->prefix('companies')-
     Route::get('customers/table', [CustomerProviderController::class, 'table'])->name('customers.table');
     Route::resource('customers', CustomerProviderController::class)
         ->parameters(['customers' => 'customerProvider'])
+        ->except(['show', 'destroy']);
+
+    Route::get('customers/{customerProvider}/worksites/table', [WorksiteController::class, 'table'])
+        ->name('customers.worksites.table');
+    Route::resource('customers.worksites', WorksiteController::class)
+        ->parameters(['customers' => 'customerProvider', 'worksites' => 'worksite'])
         ->except(['show', 'destroy']);
 
     Route::get('workplaces/table', [WorkplaceController::class, 'table'])->name('workplaces.table');

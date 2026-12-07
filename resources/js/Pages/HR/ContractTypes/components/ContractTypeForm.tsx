@@ -138,7 +138,7 @@ export default function ContractTypeForm({ mode, submitUrl, method = 'post', ini
                 <Button
                     type="button"
                     variant="secondary"
-                    onClick={() => router.visit('/rrhh/contract-types')}
+                    onClick={() => router.visit('/admin/rrhh/contract-types')}
                 >
                     {t('cancelar')}
                 </Button>

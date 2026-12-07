@@ -13,15 +13,15 @@ export default function Create({ parent_options }: Props) {
             breadcrumb={{
                 optionKey: 'categorias',
                 suboptionKey: 'categoria_nueva',
-                optionHref: '/products/categories',
+                optionHref: '/admin/products/categories',
             }}
-            backHref="/products/categories"
+            backHref="/admin/products/categories"
             actions={[]}
         >
             <CategoryForm
                 mode="create"
                 method="post"
-                submitUrl="/products/categories"
+                submitUrl="/admin/products/categories"
                 parentOptions={parent_options}
             />
         </AppLayout>

@@ -7,7 +7,6 @@ use App\Http\Controllers\Auth\PasswordResetLinkController;
 use App\Http\Controllers\Auth\RegisteredUserController;
 use App\Http\Controllers\CompanySelectionController;
 use App\Http\Controllers\CompanySwitchController;
-use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\LegalController;
 use App\Http\Controllers\LocaleController;
 use Illuminate\Support\Facades\Route;
@@ -44,11 +43,8 @@ Route::middleware('auth')->group(function () {
         ->middleware('company')
         ->name('companies.switch');
 
-    Route::get('dashboard', DashboardController::class)
-        ->middleware('company')
-        ->name('dashboard');
-
-    // Bookmarks legacy /account → Mi cuenta admin.
+    // Bookmarks legacy → área /admin (R-URL-01).
+    Route::redirect('dashboard', '/admin/dashboard')->middleware('company');
     Route::redirect('account', '/admin/account')->middleware('company');
 });
 

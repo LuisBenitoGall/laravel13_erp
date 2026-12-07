@@ -59,15 +59,15 @@ export default function Edit({ content }: ContentEditProps) {
             breadcrumb={{
                 optionKey: 'contenidos',
                 suboptionKey: 'contenido_editar',
-                optionHref: '/settings/contents',
+                optionHref: '/admin/settings/contents',
             }}
-            backHref="/settings/contents"
+            backHref="/admin/settings/contents"
             actions={[
                 {
                     type: 'delete',
                     confirmKey: 'contenido_confirmar_eliminar',
                     onConfirm: () => {
-                        router.delete(`/settings/contents/${content.id}`);
+                        router.delete(`/admin/settings/contents/${content.id}`);
                     },
                 },
             ]}

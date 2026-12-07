@@ -84,7 +84,7 @@ export default function DayTypeForm({ mode, submitUrl, method = 'post', initial 
                 <Button
                     type="button"
                     variant="secondary"
-                    onClick={() => router.visit('/rrhh/day-types')}
+                    onClick={() => router.visit('/admin/rrhh/day-types')}
                 >
                     {t('cancelar')}
                 </Button>

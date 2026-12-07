@@ -16,6 +16,16 @@ Inertia **v3** + React 19 + TS strict + Tailwind 4. **Prohibido Livewire**, Blad
 CRUD, yajra/DataTables. Listados = `<ServerTable>`. Pest 4 browser, no suite
 Playwright TS. Dependencias solo en `docs/standards/libraries.md`.
 
+## URI `/admin` — R-URL-01 (cero tolerancia)
+
+Toda Functionality autenticada = URI bajo `/admin/*` (incluye dashboard =
+`/admin/dashboard`). Domains en `bootstrap/app.php` **siempre** con
+`->prefix('admin')`. Hrefs, ServerTable, favoritos y tests: `/admin/...` (o
+`route()`). **Fuera:** guest/auth, legal, locale, logout, onboarding,
+`companies/select|switch`, `/up`. Gate: `tests/Architecture/AdminUriPrefixTest.php`.
+Proponer o mergear rutas de Functionality sin `/admin` = **rechazo inmediato**
+(kernel §6).
+
 ## User / Company
 
 - Company (Admin) = único tenant organizativo; todas iguales; **sin**

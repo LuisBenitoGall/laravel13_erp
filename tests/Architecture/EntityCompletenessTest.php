@@ -74,6 +74,31 @@ it('EntityCompleteness: todos los modelos de dominio tienen artefactos Siempre',
             continue;
         }
 
+        // Opción A (numbering-patterns-products): model Admin NumberingPattern;
+        // HTTP/UI/tests viven en Catalog como ProductPattern* (doc_type=product).
+        if ($domain === 'Admin' && $entity === 'NumberingPattern') {
+            $required = [
+                app_path('Domains/Admin/Policies/NumberingPatternPolicy.php'),
+                database_path('factories/NumberingPatternFactory.php'),
+                app_path('Domains/Catalog/Http/Requests/StoreProductPatternRequest.php'),
+                app_path('Domains/Catalog/Http/Requests/UpdateProductPatternRequest.php'),
+                app_path('Domains/Catalog/Http/Requests/ProductPatternTableRequest.php'),
+                app_path('Domains/Catalog/Http/Resources/ProductPatternResource.php'),
+                app_path('Domains/Catalog/Http/Controllers/ProductPatternController.php'),
+                base_path('tests/Feature/Catalog/ProductPatternTest.php'),
+                resource_path('js/types/catalog.d.ts'),
+                resource_path('js/Pages/Catalog/ProductPatterns/Index.tsx'),
+            ];
+
+            foreach ($required as $path) {
+                if (! $fs->exists($path)) {
+                    $failures[] = $path;
+                }
+            }
+
+            continue;
+        }
+
         $entityPlural = Str::pluralStudly($entity);
         $domainSnake = Str::snake($domain);
 

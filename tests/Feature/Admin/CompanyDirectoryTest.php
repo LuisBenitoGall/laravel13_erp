@@ -221,5 +221,5 @@ it('Mis empresas Index sigue siendo ServerTable forUser', function () {
 
     $index = (string) file_get_contents(resource_path('js/Pages/Admin/Companies/Index.tsx'));
     expect($index)->toContain('ServerTable')
-        ->and($index)->toContain('/companies/table');
+        ->and($index)->toContain('/admin/companies/table');
 });

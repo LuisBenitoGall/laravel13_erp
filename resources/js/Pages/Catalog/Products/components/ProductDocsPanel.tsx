@@ -48,9 +48,9 @@ export default function ProductDocsPanel({
 
     const remaining = useMemo(() => Math.max(0, maxFiles - docs.length), [docs.length, maxFiles]);
 
-    const storeUrl = `/products/${productId}/docs`;
-    const destroyUrl = (id: number) => `/products/${productId}/docs/${id}`;
-    const updatePublicUrl = (id: number) => `/products/${productId}/docs/${id}/public`;
+    const storeUrl = `/admin/products/${productId}/docs`;
+    const destroyUrl = (id: number) => `/admin/products/${productId}/docs/${id}`;
+    const updatePublicUrl = (id: number) => `/admin/products/${productId}/docs/${id}/public`;
 
     function uploadFiles(files: File[]) {
         if (!canManage || files.length === 0) {

@@ -120,7 +120,7 @@ export default function CategoryForm({
                     <Button
                         type="button"
                         variant="secondary"
-                        onClick={() => router.visit('/products/categories')}
+                        onClick={() => router.visit('/admin/products/categories')}
                     >
                         {t('cancelar')}
                     </Button>

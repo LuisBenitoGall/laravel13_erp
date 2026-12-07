@@ -49,7 +49,7 @@ export default function Index() {
             id: 'edit',
             icon: Pencil,
             labelKey: 'editar',
-            onClick: (current) => router.visit(`/companies/customers/${current.id}/edit`),
+            onClick: (current) => router.visit(`/admin/companies/customers/${current.id}/edit`),
         },
     ];
 
@@ -58,7 +58,7 @@ export default function Index() {
             breadcrumb={{
                 optionKey: 'clientes',
                 suboptionKey: 'dashboard',
-                optionHref: '/companies/customers',
+                optionHref: '/admin/companies/customers',
             }}
             showBack={false}
             actions={[
@@ -66,12 +66,12 @@ export default function Index() {
                     type: 'button',
                     labelKey: 'cliente_nuevo',
                     icon: Plus,
-                    onClick: () => router.visit('/companies/customers/create'),
+                    onClick: () => router.visit('/admin/companies/customers/create'),
                 },
             ]}
         >
             <ServerTable<CustomerRow>
-                endpoint="/companies/customers/table"
+                endpoint="/admin/companies/customers/table"
                 columns={columns}
                 persistKey="admin.customers"
                 exportable={false}

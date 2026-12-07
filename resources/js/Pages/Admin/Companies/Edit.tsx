@@ -94,7 +94,7 @@ export default function Edit({
     }
 
     const activeTab = allowedTabs.includes(tab as EditTabId) ? tab : 'info';
-    const basePath = `/companies/${company.id}/edit`;
+    const basePath = `/admin/companies/${company.id}/edit`;
 
     function selectTab(next: string) {
         setTab(next);
@@ -145,7 +145,7 @@ export default function Edit({
                         <CompanyForm
                             mode="edit"
                             method="put"
-                            submitUrl={`/companies/${company.id}`}
+                            submitUrl={`/admin/companies/${company.id}`}
                             initial={{
                                 name: company.name,
                                 tradename: company.tradename ?? '',
@@ -157,7 +157,7 @@ export default function Edit({
                         />
                     </div>
                     <CompanyCurrenciesPanel
-                        submitUrl={`/companies/${company.id}/currencies`}
+                        submitUrl={`/admin/companies/${company.id}/currencies`}
                         currencies={currencies}
                         currencyOptions={currency_options}
                         defaultCurrencyId={default_currency_id}
@@ -211,11 +211,11 @@ export default function Edit({
             breadcrumb={{
                 optionKey: 'mis_empresas',
                 suboptionKey: 'empresa_editar',
-                optionHref: '/companies',
+                optionHref: '/admin/companies',
                 suboptionParams: { name: company.name },
             }}
             showBack
-            backHref="/companies"
+            backHref="/admin/companies"
             actions={[]}
         >
             <RecordEditLayout

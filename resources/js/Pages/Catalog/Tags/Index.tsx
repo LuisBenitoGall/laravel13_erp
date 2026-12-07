@@ -41,7 +41,7 @@ export default function Index() {
             id: 'edit',
             icon: Pencil,
             labelKey: 'editar',
-            onClick: (current) => router.visit(`/products/tags/${current.id}/edit`),
+            onClick: (current) => router.visit(`/admin/products/tags/${current.id}/edit`),
         },
         {
             id: 'delete',
@@ -49,7 +49,7 @@ export default function Index() {
             variant: 'danger',
             confirm: true,
             onClick: (current) => {
-                router.delete(`/products/tags/${current.id}`, {
+                router.delete(`/admin/products/tags/${current.id}`, {
                     preserveScroll: true,
                     onSuccess: () => setTableKey((key) => key + 1),
                     onError: (errors) => {
@@ -68,7 +68,7 @@ export default function Index() {
             breadcrumb={{
                 optionKey: 'etiquetas',
                 suboptionKey: 'dashboard',
-                optionHref: '/products/tags',
+                optionHref: '/admin/products/tags',
             }}
             showBack={false}
             actions={[
@@ -76,13 +76,13 @@ export default function Index() {
                     type: 'button',
                     labelKey: 'etiqueta_nueva',
                     icon: Plus,
-                    onClick: () => router.visit('/products/tags/create'),
+                    onClick: () => router.visit('/admin/products/tags/create'),
                 },
             ]}
         >
             <ServerTable<TagRow>
                 key={tableKey}
-                endpoint="/products/tags/table"
+                endpoint="/admin/products/tags/table"
                 columns={columns}
                 persistKey="catalog.tags"
                 exportable={false}

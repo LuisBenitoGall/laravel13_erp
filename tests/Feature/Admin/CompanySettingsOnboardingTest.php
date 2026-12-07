@@ -187,12 +187,12 @@ it('hub wizard=1 y listado de sedes; create workplace acepta return_to', functio
             ->has('workplaces', 1));
 
     $this->get(route('admin.workplaces.create', [
-        'return_to' => '/companies/company-settings?wizard=1',
+        'return_to' => '/admin/companies/company-settings?wizard=1',
     ]))
         ->assertOk()
         ->assertInertia(fn (Assert $page) => $page
             ->component('Admin/Workplaces/Create')
-            ->where('return_to', '/companies/company-settings?wizard=1'));
+            ->where('return_to', '/admin/companies/company-settings?wizard=1'));
 });
 
 it('banner desaparece cuando readiness completa', function () {

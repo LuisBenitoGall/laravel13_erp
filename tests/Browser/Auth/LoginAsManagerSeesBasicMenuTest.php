@@ -71,7 +71,7 @@ it('login como manager entra al AppLayout con menú Basic usable', function () {
     $page->fill('#d-login-email', 'manager-menu@example.com')
         ->fill('#d-login-password', 'password')
         ->click('form:has(#d-login-email) button[type="submit"]')
-        ->assertPathIs('/dashboard')
+        ->assertPathIs('/admin/dashboard')
         ->assertSee('Mis opciones preferidas')
         ->assertSee('Dashboard')
         ->assertSee('Empresa Manager')

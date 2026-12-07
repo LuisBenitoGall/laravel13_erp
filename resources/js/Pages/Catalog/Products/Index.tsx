@@ -106,7 +106,7 @@ export default function Index({
         const controller = new AbortController();
         setQuickLoading(true);
 
-        void getJson<ProductQuickViewPayload>(`/products/${quickProductId}/quick`, {
+        void getJson<ProductQuickViewPayload>(`/admin/products/${quickProductId}/quick`, {
             signal: controller.signal,
         })
             .then((data) => {
@@ -149,6 +149,13 @@ export default function Index({
 
     const columns = useMemo<ColumnDef[]>(
         () => [
+            {
+                title: t('referencia'),
+                field: 'ref',
+                width: 150,
+                headerFilterKind: 'string',
+                cssClass: 'font-mono',
+            },
             {
                 title: t('nombre'),
                 field: 'name',
@@ -230,7 +237,7 @@ export default function Index({
                 onToggle: async (_row, checked) => {
                     const status = checked ? 'active' : 'inactive';
                     const result = await patchJson<{ status: string }>(
-                        `/products/${row.id}/status`,
+                        `/admin/products/${row.id}/status`,
                         { status },
                     );
 
@@ -242,7 +249,7 @@ export default function Index({
                 icon: Pencil,
                 labelKey: 'editar',
                 onClick: () => {
-                    router.visit(`/products/${row.id}/edit`);
+                    router.visit(`/admin/products/${row.id}/edit`);
                 },
             },
             {
@@ -251,7 +258,7 @@ export default function Index({
                 variant: 'danger',
                 confirm: true,
                 onClick: (current) => {
-                    router.delete(`/products/${current.id}`, {
+                    router.delete(`/admin/products/${current.id}`, {
                         preserveScroll: true,
                         onSuccess: refreshTable,
                         onError: toastFirstError,
@@ -269,7 +276,7 @@ export default function Index({
                 labelKey: 'activar',
                 onAction: (rows) => {
                     router.post(
-                        '/products/bulk-status',
+                        '/admin/products/bulk-status',
                         {
                             ids: rows.map((row) => row.id),
                             status: 'active',
@@ -287,7 +294,7 @@ export default function Index({
                 labelKey: 'desactivar',
                 onAction: (rows) => {
                     router.post(
-                        '/products/bulk-status',
+                        '/admin/products/bulk-status',
                         {
                             ids: rows.map((row) => row.id),
                             status: 'inactive',
@@ -307,7 +314,7 @@ export default function Index({
                 confirm: { titleKey: 'confirmar_eliminar_productos_masivo' },
                 onAction: (rows) => {
                     router.post(
-                        '/products/bulk-delete',
+                        '/admin/products/bulk-delete',
                         {
                             ids: rows.map((row) => row.id),
                         },
@@ -325,7 +332,7 @@ export default function Index({
 
     const editHref =
         quickPayload?.can_edit && quickProductId !== null
-            ? `/products/${quickProductId}/edit`
+            ? `/admin/products/${quickProductId}/edit`
             : null;
 
     return (
@@ -333,7 +340,7 @@ export default function Index({
             breadcrumb={{
                 optionKey: 'catalogo',
                 suboptionKey: 'dashboard',
-                optionHref: '/products',
+                optionHref: '/admin/products',
             }}
             showBack={false}
             actions={[
@@ -341,13 +348,13 @@ export default function Index({
                     type: 'button',
                     labelKey: 'producto_nuevo',
                     icon: Plus,
-                    onClick: () => router.visit('/products/create'),
+                    onClick: () => router.visit('/admin/products/create'),
                 },
             ]}
         >
             <ServerTable<ProductRow>
                 key={tableKey}
-                endpoint="/products/table"
+                endpoint="/admin/products/table"
                 columns={columns}
                 persistKey="catalog.products"
                 exportable={false}

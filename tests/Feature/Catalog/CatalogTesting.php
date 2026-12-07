@@ -242,6 +242,67 @@ if (! function_exists('tagsPermissions')) {
     }
 }
 
+if (! function_exists('ensureProductPatternsCatalog')) {
+    /** Module `products` + Functionality `product-patterns` (+ permisos Spatie). */
+    function ensureProductPatternsCatalog(): Module
+    {
+        $module = ensureCatalogueCatalog();
+
+        if (! Functionality::withTrashed()->where('slug', 'product-patterns')->exists()) {
+            app(CreateFunctionality::class)->handle([
+                'module_id' => $module->id,
+                'name' => 'Product patterns',
+                'slug' => 'product-patterns',
+                'label' => ['es' => 'Artículos patrones', 'en' => 'Article patterns', 'ca' => 'Patrons d\'articles'],
+                'status' => FunctionalityStatus::Active->value,
+            ]);
+        }
+
+        return $module;
+    }
+}
+
+if (! function_exists('productPatternsPermissions')) {
+    /** @return list<string> */
+    function productPatternsPermissions(): array
+    {
+        $names = ['products.access'];
+
+        foreach (['view', 'viewAny', 'create', 'update', 'delete'] as $ability) {
+            $names[] = "product-patterns.{$ability}";
+        }
+
+        return $names;
+    }
+}
+
+if (! function_exists('actingProductPatternsUser')) {
+    /**
+     * Usuario miembro de $company con `products` autorizado/encendido y permisos product-patterns.
+     *
+     * @param  list<string>|null  $permissions
+     */
+    function actingProductPatternsUser(Company $company, ?array $permissions = null): User
+    {
+        ensureProductPatternsCatalog();
+        enableModuleForCompany($company, 'products');
+
+        $user = User::factory()->create(['status' => true]);
+        actingWithCompany($user, $company);
+
+        setPermissionsTeamId($company->id);
+        $user->givePermissionTo(
+            collect($permissions ?? productPatternsPermissions())
+                ->map(fn (string $name) => Permission::findOrCreate($name))
+                ->all(),
+        );
+        $user->unsetRelation('roles');
+        $user->unsetRelation('permissions');
+
+        return $user;
+    }
+}
+
 if (! function_exists('actingTagsUser')) {
     /**
      * Usuario miembro de $company con `products` autorizado/encendido y permisos tags.

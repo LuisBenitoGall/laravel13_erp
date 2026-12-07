@@ -98,6 +98,7 @@ class AdminCatalogSeeder extends Seeder
                 ['module' => 'companies', 'name' => 'Company directory', 'slug' => 'company-directory', 'label' => ['es' => 'Directorio', 'en' => 'Directory', 'ca' => 'Directori']],
                 ['module' => 'companies', 'name' => 'Workplaces', 'slug' => 'workplaces', 'label' => ['es' => 'Centros de trabajo', 'en' => 'Workplaces', 'ca' => 'Centres de treball']],
                 ['module' => 'companies', 'name' => 'Customers', 'slug' => 'customers', 'label' => ['es' => 'Clientes', 'en' => 'Customers', 'ca' => 'Clients']],
+                ['module' => 'companies', 'name' => 'Worksites', 'slug' => 'worksites', 'label' => ['es' => 'Obras', 'en' => 'Worksites', 'ca' => 'Obres']],
                 ['module' => 'companies', 'name' => 'Company settings', 'slug' => 'company-settings', 'label' => ['es' => 'Configuración de la empresa', 'en' => 'Company settings', 'ca' => 'Configuració de l\'empresa']],
                 ['module' => 'companies', 'name' => 'Company sectors', 'slug' => 'company-sectors', 'label' => ['es' => 'Sectores de empresa', 'en' => 'Company sectors', 'ca' => 'Sectors d\'empresa']],
                 ['module' => 'account', 'name' => 'Company modules', 'slug' => 'company-modules', 'label' => ['es' => 'Mis módulos', 'en' => 'My modules', 'ca' => 'Els meus mòduls']],

@@ -27,8 +27,8 @@ beforeEach(function () {
 
     $this->company = Company::factory()->create();
     $this->otherCompany = Company::factory()->create();
-    enableModuleForCompany($this->company, 'configuracion');
-    enableModuleForCompany($this->otherCompany, 'configuracion');
+    enableModuleForCompany($this->company, 'settings');
+    enableModuleForCompany($this->otherCompany, 'settings');
 
     $this->user = User::factory()->create();
     Role::findOrCreate('Super Admin');
@@ -419,7 +419,7 @@ it('Index sin columna Estado y toggle en Acciones', function () {
     $source = (string) file_get_contents(resource_path('js/Pages/Admin/Contents/Index.tsx'));
 
     expect($source)->toContain("kind: 'toggle'")
-        ->and($source)->toContain('/settings/contents/${row.id}/status')
+        ->and($source)->toContain('/admin/settings/contents/${row.id}/status')
         ->and($source)->not->toContain("field: 'status'");
 });
 
@@ -497,7 +497,7 @@ it('seeder y menú Contenidos', function () {
     $item = collect($config['functionalities'] ?? [])->firstWhere('slug', 'contents');
 
     expect($item)->not->toBeNull()
-        ->and($item['href'])->toBe('/settings/contents');
+        ->and($item['href'])->toBe('/admin/settings/contents');
 });
 
 it('HelpTip silencia codes inexistentes y no usa JSON runtime', function () {

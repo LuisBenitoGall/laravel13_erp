@@ -2,6 +2,9 @@
 
 namespace App\Domains\Catalog\Http\Controllers;
 
+use App\Domains\Admin\Enums\NumberingDocType;
+use App\Domains\Admin\Enums\NumberingPatternStatus;
+use App\Domains\Admin\Models\NumberingPattern;
 use App\Domains\Catalog\Actions\BulkDeleteProducts;
 use App\Domains\Catalog\Actions\BulkUpdateProductStatus;
 use App\Domains\Catalog\Actions\CreateProduct;
@@ -66,7 +69,7 @@ class ProductController extends Controller
         }
 
         return $table->for($query)
-            ->searchable(['name'])
+            ->searchable(['name', 'ref', 'manual_ref'])
             ->filterUsing('category_id', function (Builder $builder, string $type, mixed $value): void {
                 $ids = self::filterIdList($value);
                 if ($ids === []) {
@@ -151,6 +154,7 @@ class ProductController extends Controller
             'family_options' => $this->familyOptions($product),
             'category_options' => $this->categoryOptions($product),
             'tag_options' => $this->tagOptions($product),
+            'pattern_options' => $product->ref === null ? $this->patternOptions() : [],
             ...ProductUnitInertiaData::for($product),
             ...ProductPriceInertiaData::for($product),
             'can' => [
@@ -368,6 +372,27 @@ class ProductController extends Controller
             ->map(fn (Tag $row): array => [
                 'value' => (string) $row->id,
                 'label' => $row->name,
+            ])
+            ->values()
+            ->all();
+    }
+
+    /**
+     * Patrones Active de producto de la company (asignación de `ref` en Edit).
+     *
+     * @return list<array{value: string, label: string}>
+     */
+    private function patternOptions(): array
+    {
+        return NumberingPattern::query()
+            ->ofDocType(NumberingDocType::Product)
+            ->where('status', NumberingPatternStatus::Active)
+            ->orderByDesc('is_default')
+            ->orderBy('name')
+            ->get(['id', 'name', 'segments'])
+            ->map(fn (NumberingPattern $row): array => [
+                'value' => (string) $row->id,
+                'label' => $row->name.' ('.$row->preview().')',
             ])
             ->values()
             ->all();

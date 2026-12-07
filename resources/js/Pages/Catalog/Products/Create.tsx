@@ -8,12 +8,12 @@ export default function Create() {
             breadcrumb={{
                 optionKey: 'catalogo',
                 suboptionKey: 'producto_nuevo',
-                optionHref: '/products',
+                optionHref: '/admin/products',
             }}
-            backHref="/products"
+            backHref="/admin/products"
             actions={[]}
         >
-            <ProductForm mode="create" method="post" submitUrl="/products" />
+            <ProductForm mode="create" method="post" submitUrl="/admin/products" />
         </AppLayout>
     );
 }

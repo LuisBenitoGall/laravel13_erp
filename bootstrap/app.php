@@ -24,13 +24,19 @@ return Application::configure(basePath: dirname(__DIR__))
         commands: __DIR__.'/../routes/console.php',
         health: '/up',
         then: function (): void {
+            // Invariante R-URL-01: toda Functionality del ERP autenticado
+            // vive bajo /admin (admin-sole-domain). Prohibido cargar domains/*
+            // sin este prefijo — Architecture\AdminUriPrefixTest lo exige.
             Route::middleware('web')
+                ->prefix('admin')
                 ->group(base_path('routes/domains/admin.php'));
 
             Route::middleware('web')
+                ->prefix('admin')
                 ->group(base_path('routes/domains/hr.php'));
 
             Route::middleware('web')
+                ->prefix('admin')
                 ->group(base_path('routes/domains/catalog.php'));
         },
     )

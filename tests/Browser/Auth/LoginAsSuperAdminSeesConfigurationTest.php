@@ -66,7 +66,7 @@ it('login como super admin ve Módulos aunque admin no esté encendido', functio
     $page->fill('#d-login-email', 'sa-shell@example.com')
         ->fill('#d-login-password', 'password')
         ->click('form:has(#d-login-email) button[type="submit"]')
-        ->assertPathIs('/dashboard')
+        ->assertPathIs('/admin/dashboard')
         ->assertSee('Dashboard')
         ->assertSee('Configuración')
         ->assertSee('ACME Shell')
@@ -74,7 +74,7 @@ it('login como super admin ve Módulos aunque admin no esté encendido', functio
         ->assertSee('Módulos')
         ->assertDontSee('Funcionalidades')
         ->click('nav a:has-text("Módulos")')
-        ->assertPathIs('/settings/modules')
+        ->assertPathIs('/admin/settings/modules')
         ->assertSee('Módulos')
         ->assertSee('Mostrar/ocultar columnas')
         ->assertSee('Acciones');

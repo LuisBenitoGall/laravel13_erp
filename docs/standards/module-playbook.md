@@ -138,7 +138,9 @@ los problemas de modelado antes de escribir lógica.
 - [ ] **Controller** delgado (R-CAP-01): `index/create/store/show/edit/update/destroy` +
       `table` + acciones de ciclo de vida (una por verbo).
 - [ ] **Rutas** en `routes/domains/<dominio>.php`: nombre `<módulo>.<entidad>.<acción>`,
-      middleware `auth` + `EnsureModuleIsActive:<módulo>` (R-AUT-05).
+      middleware `auth` + `EnsureModuleIsActive:<módulo>` (R-AUT-05). El prefijo URI
+      `/admin` lo pone `bootstrap/app.php` (R-URL-01): **prohibido** `->prefix('admin')`
+      dentro del domain file. Hrefs/ServerTable/tests = `/admin/...`.
 - [ ] **Jobs/Notifications** si aplica: `company_id` explícito (R-TEN-04); envíos por cola
       (R-TRV-01).
 - [ ] **PDF/Excel** si aplica: plantilla + Action de generación por cola; numeración e

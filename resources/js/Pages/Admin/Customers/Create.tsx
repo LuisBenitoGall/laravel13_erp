@@ -12,15 +12,15 @@ export default function Create({ customer_options }: Props) {
             breadcrumb={{
                 optionKey: 'clientes',
                 suboptionKey: 'cliente_nuevo',
-                optionHref: '/companies/customers',
+                optionHref: '/admin/companies/customers',
             }}
-            backHref="/companies/customers"
+            backHref="/admin/companies/customers"
             actions={[]}
         >
             <CustomerForm
                 mode="create"
                 method="post"
-                submitUrl="/companies/customers"
+                submitUrl="/admin/companies/customers"
                 customerOptions={customer_options}
             />
         </AppLayout>

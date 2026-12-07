@@ -42,6 +42,7 @@ type Props = {
     family_options: ClassificationOption[];
     category_options: ClassificationOption[];
     tag_options: ClassificationOption[];
+    pattern_options: ClassificationOption[];
     can: {
         manage_images: boolean;
         manage_docs: boolean;
@@ -77,6 +78,7 @@ export default function Edit({
     family_options,
     category_options,
     tag_options,
+    pattern_options = [],
     can,
     image_limits,
     doc_limits,
@@ -101,9 +103,9 @@ export default function Edit({
             breadcrumb={{
                 optionKey: 'catalogo',
                 suboptionKey: 'editar',
-                optionHref: '/products',
+                optionHref: '/admin/products',
             }}
-            backHref="/products"
+            backHref="/admin/products"
             actions={[]}
         >
             <RecordEditLayout
@@ -122,11 +124,12 @@ export default function Edit({
                             <ProductForm
                                 mode="edit"
                                 method="put"
-                                submitUrl={`/products/${product.id}`}
+                                submitUrl={`/admin/products/${product.id}`}
                                 initial={product}
                                 familyOptions={family_options}
                                 categoryOptions={category_options}
                                 tagOptions={tag_options}
+                                patternOptions={pattern_options}
                                 canCreateTags={can.create_tags}
                             />
                         ),
@@ -162,7 +165,7 @@ export default function Edit({
                         labelKey: 'unidades',
                         panel: (
                             <ProductUnitsPanel
-                                submitUrl={`/products/${product.id}/units`}
+                                submitUrl={`/admin/products/${product.id}/units`}
                                 units={units}
                                 unitOptions={unit_options}
                                 defaultUnitId={default_unit_id}
@@ -180,7 +183,7 @@ export default function Edit({
                         labelKey: 'precios',
                         panel: (
                             <ProductPricesPanel
-                                submitUrl={`/products/${product.id}/prices`}
+                                submitUrl={`/admin/products/${product.id}/prices`}
                                 currentPrice={current_price}
                                 priceHistory={price_history}
                                 defaultCurrency={default_currency}

@@ -39,7 +39,7 @@ export default function Renew({ catalogAccounts, defaultAccountId, canRenew, his
             return;
         }
 
-        form.post('/account-renew', {
+        form.post('/admin/account-renew', {
             preserveScroll: true,
         });
     }
@@ -49,7 +49,7 @@ export default function Renew({ catalogAccounts, defaultAccountId, canRenew, his
             breadcrumb={{
                 optionKey: 'renovar_cuenta',
                 suboptionKey: 'mi_cuenta',
-                optionHref: '/account-renew',
+                optionHref: '/admin/account-renew',
             }}
             showBack
         >

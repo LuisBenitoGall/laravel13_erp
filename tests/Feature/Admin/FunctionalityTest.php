@@ -25,7 +25,7 @@ beforeEach(function () {
         'level' => ModuleLevel::AdminOnly,
         'status' => ModuleStatus::Active,
     ]);
-    enableModuleForCompany($this->company, 'configuracion');
+    enableModuleForCompany($this->company, 'settings');
 });
 
 it('crea Functionality y provisiona 5 permisos + comodín', function () {

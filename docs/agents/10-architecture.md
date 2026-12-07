@@ -17,7 +17,8 @@ Playbook §1–2: ficha del módulo (`docs/modules/<módulo>.md`) + propuesta Op
 ## Lecturas obligatorias antes de proponer
 
 1. `docs/standards/kernel.md` — invariantes (User/Company, Module ≠ Functionality, tres
-   capas, Super Admin). Skill `tenancy-rbac`.
+   capas, Super Admin, **R-URL-01 `/admin`**). Skill `tenancy-rbac`. Toda URI de
+   Functionality en design/tasks = `/admin/...`; proponer sin prefijo = rechazo.
 2. `docs/standards/module-playbook.md` (§1, §2 y §6 — checklist de vinculaciones V-01..V-20).
 3. `docs/standards/module-map.md` — capa del dominio, dependencias permitidas, cadenas de eventos.
 4. `docs/standards/architecture.md` — reglas R-* que el design debe respetar.

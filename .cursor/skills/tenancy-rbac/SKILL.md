@@ -24,6 +24,8 @@ en `docs/standards/architecture.md`. Ficha viva: `docs/modules/Admin.md`.
 4. Test de aislamiento cruzado (R-TEN-05) — sin él la entidad no está terminada.
 5. Si es navegable: Functionality + 5 permisos auto-provisionados, no a mano.
 6. Rutas del módulo: `EnsureModuleIsActive:<slug>` (triple capa, no solo permiso).
+7. **R-URL-01:** URI bajo `/admin/*` (prefix solo en `bootstrap/app.php`). Sin
+   `/admin` en Functionality = rechazo. Gate: `AdminUriPrefixTest`.
 
 ## Tres capas — no saltarse ninguna
 

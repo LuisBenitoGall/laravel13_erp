@@ -328,7 +328,7 @@ it('Index cumple contrato ServerTable y CTA Crear', function () {
 
     $source = file_get_contents(resource_path('js/Pages/Admin/CompanyRoles/Index.tsx'));
 
-    expect($source)->toContain("href: '/users/company-roles/create'")
+    expect($source)->toContain("href: '/admin/users/company-roles/create'")
         ->and($source)->toContain("labelKey: 'crear'")
         ->and($source)->toContain('persistKey="admin.company-roles"')
         ->and($source)->toContain('exportable={false}')
@@ -606,7 +606,7 @@ it('Edit UI usa patchJson y layout plataforma sin mención universal ni copy', f
     $source = file_get_contents(resource_path('js/Pages/Admin/CompanyRoles/components/CompanyRoleForm.tsx'));
 
     expect($source)->toContain('patchJson')
-        ->and($source)->toContain('/users/company-roles/')
+        ->and($source)->toContain('/admin/users/company-roles/')
         ->and($source)->toContain('permissions')
         ->and($source)->toContain('functionalities')
         ->and($source)->toContain('ScrollToTop')

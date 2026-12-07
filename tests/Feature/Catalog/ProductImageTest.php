@@ -46,7 +46,7 @@ it('sube marca featured toggle public y elimina; URL autenticada; Edit muestra t
         ->and($image->public)->toBeFalse()
         ->and(Storage::disk('local')->exists($image->image))->toBeTrue()
         ->and($image->url())->not->toContain('/storage/')
-        ->and($image->url())->toContain('/products/'.$product->id.'/images/');
+        ->and($image->url())->toContain('/admin/products/'.$product->id.'/images/');
 
     $this->post(route('products.images.featured', [$product, $image]))->assertRedirect();
     expect($image->fresh()->featured)->toBeTrue();

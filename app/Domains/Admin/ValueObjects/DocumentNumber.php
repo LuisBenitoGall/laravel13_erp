@@ -11,6 +11,7 @@ final readonly class DocumentNumber
         public string $docType,
         public int $sequence,
         public string $formatted,
+        public ?int $patternId = null,
     ) {}
 
     public function __toString(): string

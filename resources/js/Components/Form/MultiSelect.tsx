@@ -105,29 +105,6 @@ export function MultiSelect({
 
     return (
         <div className={cn('space-y-2', className)}>
-            {selected.length > 0 && (
-                <ul className="flex flex-wrap gap-1.5" aria-label={placeholder}>
-                    {selected.map((option) => (
-                        <li
-                            key={option.value}
-                            className="inline-flex max-w-full items-center gap-1 rounded-md border border-slate-200 bg-slate-50 px-2 py-0.5 text-sm text-slate-800"
-                        >
-                            <span className="truncate">{capitalizeLabel(option.label)}</span>
-                            {!disabled && (
-                                <button
-                                    type="button"
-                                    className="shrink-0 rounded p-0.5 text-slate-500 hover:bg-slate-200 hover:text-slate-800"
-                                    aria-label={`× ${capitalizeLabel(option.label)}`}
-                                    onClick={() => remove(option.value)}
-                                >
-                                    <X className="h-3.5 w-3.5" />
-                                </button>
-                            )}
-                        </li>
-                    ))}
-                </ul>
-            )}
-
             <Popover open={open} onOpenChange={setOpen}>
                 <PopoverTrigger asChild>
                     <button
@@ -201,6 +178,29 @@ export function MultiSelect({
                     </ul>
                 </PopoverContent>
             </Popover>
+
+            {selected.length > 0 && (
+                <ul className="flex flex-wrap gap-1.5" aria-label={placeholder}>
+                    {selected.map((option) => (
+                        <li
+                            key={option.value}
+                            className="inline-flex max-w-full items-center gap-1 rounded-md border border-slate-200 bg-slate-50 px-2 py-0.5 text-sm text-slate-800"
+                        >
+                            <span className="truncate">{capitalizeLabel(option.label)}</span>
+                            {!disabled && (
+                                <button
+                                    type="button"
+                                    className="shrink-0 rounded p-0.5 text-slate-500 hover:bg-slate-200 hover:text-slate-800"
+                                    aria-label={`× ${capitalizeLabel(option.label)}`}
+                                    onClick={() => remove(option.value)}
+                                >
+                                    <X className="h-3.5 w-3.5" />
+                                </button>
+                            )}
+                        </li>
+                    ))}
+                </ul>
+            )}
         </div>
     );
 }

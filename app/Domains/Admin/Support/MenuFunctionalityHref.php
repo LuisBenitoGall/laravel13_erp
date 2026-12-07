@@ -47,6 +47,7 @@ final class MenuFunctionalityHref
             'families' => route('products.families.index', absolute: false),
             'categories' => route('products.categories.index', absolute: false),
             'tags' => route('products.tags.index', absolute: false),
+            'product-patterns' => route('products.patterns.index', absolute: false),
             default => '#',
         };
     }

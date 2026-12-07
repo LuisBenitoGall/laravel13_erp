@@ -41,7 +41,7 @@ export default function Index() {
             id: 'edit',
             icon: Pencil,
             labelKey: 'editar',
-            onClick: (current) => router.visit(`/products/families/${current.id}/edit`),
+            onClick: (current) => router.visit(`/admin/products/families/${current.id}/edit`),
         },
         {
             id: 'delete',
@@ -49,7 +49,7 @@ export default function Index() {
             variant: 'danger',
             confirm: true,
             onClick: (current) => {
-                router.delete(`/products/families/${current.id}`, {
+                router.delete(`/admin/products/families/${current.id}`, {
                     preserveScroll: true,
                     onSuccess: () => setTableKey((key) => key + 1),
                     onError: (errors) => {
@@ -68,7 +68,7 @@ export default function Index() {
             breadcrumb={{
                 optionKey: 'familias',
                 suboptionKey: 'dashboard',
-                optionHref: '/products/families',
+                optionHref: '/admin/products/families',
             }}
             showBack={false}
             actions={[
@@ -76,13 +76,13 @@ export default function Index() {
                     type: 'button',
                     labelKey: 'familia_nueva',
                     icon: Plus,
-                    onClick: () => router.visit('/products/families/create'),
+                    onClick: () => router.visit('/admin/products/families/create'),
                 },
             ]}
         >
             <ServerTable<FamilyRow>
                 key={tableKey}
-                endpoint="/products/families/table"
+                endpoint="/admin/products/families/table"
                 columns={columns}
                 persistKey="catalog.families"
                 exportable={false}

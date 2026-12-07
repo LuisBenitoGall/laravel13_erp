@@ -99,7 +99,7 @@ export default function Index({
 
     const visitCalendar = (workplaceId: number | null, nextYear: number) => {
         router.get(
-            '/rrhh/calendars',
+            '/admin/rrhh/calendars',
             {
                 workplace_id: workplaceId ?? undefined,
                 year: nextYear,
@@ -138,7 +138,7 @@ export default function Index({
             name: data.name,
             day_type_id: Number(data.day_type_id),
         }));
-        dayForm.post(`/rrhh/calendars/${calendar.id}/days`, {
+        dayForm.post(`/admin/rrhh/calendars/${calendar.id}/days`, {
             preserveScroll: true,
             onSuccess: () => setDayModal(null),
         });
@@ -149,7 +149,7 @@ export default function Index({
             return;
         }
 
-        router.delete(`/rrhh/calendars/${calendar.id}/days/${dayModal.existing.id}`, {
+        router.delete(`/admin/rrhh/calendars/${calendar.id}/days/${dayModal.existing.id}`, {
             preserveScroll: true,
             onSuccess: () => setDayModal(null),
         });
@@ -168,7 +168,7 @@ export default function Index({
             from_year: Number(data.from_year),
             to_year: Number(data.to_year),
         }));
-        inheritForm.post(`/rrhh/calendars/${calendar.id}/inherit`, {
+        inheritForm.post(`/admin/rrhh/calendars/${calendar.id}/inherit`, {
             onSuccess: () => setInheritOpen(false),
         });
     };
@@ -186,7 +186,7 @@ export default function Index({
             year: Number(data.year),
             target_workplace_id: Number(data.target_workplace_id),
         }));
-        copyForm.post(`/rrhh/calendars/${calendar.id}/copy`, {
+        copyForm.post(`/admin/rrhh/calendars/${calendar.id}/copy`, {
             onSuccess: () => setCopyOpen(false),
         });
     };
@@ -196,7 +196,7 @@ export default function Index({
             breadcrumb={{
                 optionKey: 'calendarios',
                 suboptionKey: 'dashboard',
-                optionHref: '/rrhh/calendars',
+                optionHref: '/admin/rrhh/calendars',
             }}
             showBack={false}
             actions={[
@@ -206,7 +206,7 @@ export default function Index({
                               type: 'button' as const,
                               labelKey: 'tipos_de_jornada',
                               icon: Layers,
-                              onClick: () => router.visit('/rrhh/day-types'),
+                              onClick: () => router.visit('/admin/rrhh/day-types'),
                           },
                       ]
                     : []),

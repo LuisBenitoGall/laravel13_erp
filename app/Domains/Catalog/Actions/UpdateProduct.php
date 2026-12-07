@@ -2,16 +2,25 @@
 
 namespace App\Domains\Catalog\Actions;
 
+use App\Domains\Admin\Actions\AllocateDocumentNumber;
+use App\Domains\Admin\Enums\NumberingDocType;
 use App\Domains\Catalog\Models\Product;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 
 class UpdateProduct
 {
+    public function __construct(
+        private readonly AllocateDocumentNumber $allocateNumber,
+    ) {}
+
     /** @param  array<string, mixed>  $data */
     public function handle(Product $product, array $data): Product
     {
         return DB::transaction(function () use ($product, $data): Product {
-            unset($data['type']);
+            $patternId = isset($data['numbering_pattern_id']) ? (int) $data['numbering_pattern_id'] : null;
+
+            unset($data['type'], $data['ref'], $data['numbering_pattern_id']);
 
             $syncCategories = array_key_exists('category_ids', $data);
             $syncTags = array_key_exists('tag_ids', $data);
@@ -31,6 +40,10 @@ class UpdateProduct
 
             $product->update($data);
 
+            if ($patternId !== null) {
+                $this->assignRef($product, $patternId);
+            }
+
             if ($syncCategories) {
                 $product->categories()->sync($categoryIds ?? []);
             }
@@ -41,5 +54,40 @@ class UpdateProduct
 
             return $product->refresh();
         });
+    }
+
+    /**
+     * Asigna `ref` una sola vez (solo si está vacía); con `ref` ya asignada se ignora
+     * cualquier patrón recibido. Unicidad por company entre no borrados: si el valor
+     * emitido choca, se rechaza y el rollback devuelve el contador a su estado.
+     */
+    private function assignRef(Product $product, int $patternId): void
+    {
+        $currentRef = Product::query()
+            ->whereKey($product->id)
+            ->lockForUpdate()
+            ->value('ref');
+
+        if ($currentRef !== null) {
+            return;
+        }
+
+        $number = $this->allocateNumber->handle(NumberingDocType::Product, $patternId);
+
+        $taken = Product::query()
+            ->where('ref', $number->formatted)
+            ->whereKeyNot($product->id)
+            ->exists();
+
+        if ($taken) {
+            throw ValidationException::withMessages([
+                'numbering_pattern_id' => __('referencia_generada_duplicada'),
+            ]);
+        }
+
+        $product->forceFill([
+            'ref' => $number->formatted,
+            'numbering_pattern_id' => $number->patternId,
+        ])->save();
     }
 }

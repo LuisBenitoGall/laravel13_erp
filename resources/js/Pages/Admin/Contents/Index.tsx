@@ -66,7 +66,7 @@ export default function Index() {
             checked: row.status === 'active',
             onToggle: async (_row, checked) => {
                 const status = checked ? 'active' : 'inactive';
-                await patchJson<{ status: string }>(`/settings/contents/${row.id}/status`, {
+                await patchJson<{ status: string }>(`/admin/settings/contents/${row.id}/status`, {
                     status,
                 });
 
@@ -77,7 +77,7 @@ export default function Index() {
             id: 'edit',
             icon: Pencil,
             labelKey: 'editar',
-            onClick: () => router.visit(`/settings/contents/${row.id}/edit`),
+            onClick: () => router.visit(`/admin/settings/contents/${row.id}/edit`),
         },
         {
             id: 'delete',
@@ -85,7 +85,7 @@ export default function Index() {
             variant: 'danger',
             confirm: true,
             onClick: (current) => {
-                router.delete(`/settings/contents/${current.id}`, { preserveScroll: true });
+                router.delete(`/admin/settings/contents/${current.id}`, { preserveScroll: true });
             },
         },
     ];
@@ -95,14 +95,14 @@ export default function Index() {
             breadcrumb={{
                 optionKey: 'contenidos',
                 suboptionKey: 'dashboard',
-                optionHref: '/settings/contents',
+                optionHref: '/admin/settings/contents',
             }}
             showBack={false}
             actions={[
                 {
                     type: 'link',
                     labelKey: 'crear',
-                    href: '/settings/contents/create',
+                    href: '/admin/settings/contents/create',
                     icon: Plus,
                 },
             ]}
@@ -111,7 +111,7 @@ export default function Index() {
                 <HelpTip code="contents-admin" />
             </div>
             <ServerTable<ContentRow>
-                endpoint="/settings/contents/table"
+                endpoint="/admin/settings/contents/table"
                 columns={columns}
                 persistKey="admin.contents"
                 exportable

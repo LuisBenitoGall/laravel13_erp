@@ -39,10 +39,10 @@ export default function ProductImagesPanel({
 
     const remaining = useMemo(() => Math.max(0, maxFiles - images.length), [images.length, maxFiles]);
 
-    const storeUrl = `/products/${productId}/images`;
-    const destroyUrl = (id: number) => `/products/${productId}/images/${id}`;
-    const markFeaturedUrl = (id: number) => `/products/${productId}/images/${id}/featured`;
-    const updatePublicUrl = (id: number) => `/products/${productId}/images/${id}/public`;
+    const storeUrl = `/admin/products/${productId}/images`;
+    const destroyUrl = (id: number) => `/admin/products/${productId}/images/${id}`;
+    const markFeaturedUrl = (id: number) => `/admin/products/${productId}/images/${id}/featured`;
+    const updatePublicUrl = (id: number) => `/admin/products/${productId}/images/${id}/public`;
 
     function uploadFiles(files: File[]) {
         if (!canManage || files.length === 0) {

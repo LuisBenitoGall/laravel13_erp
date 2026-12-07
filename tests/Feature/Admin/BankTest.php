@@ -21,7 +21,7 @@ beforeEach(function () {
     $this->seed(AdminCatalogSeeder::class);
 
     $this->company = Company::factory()->create();
-    enableModuleForCompany($this->company, 'configuracion');
+    enableModuleForCompany($this->company, 'settings');
 
     $this->user = User::factory()->create();
     Role::findOrCreate('Super Admin');
@@ -240,7 +240,7 @@ it('bancos es catálogo global sin company_id y visible desde dos companies', fu
 
     $bank = Bank::factory()->create(['name' => 'Atlantis Bank', 'eu_code' => 'ES5555']);
     $otherCompany = Company::factory()->create();
-    enableModuleForCompany($otherCompany, 'configuracion');
+    enableModuleForCompany($otherCompany, 'settings');
 
     $names = fn () => collect($this->getJson(route('admin.banks.table'))->assertOk()->json('data'))->pluck('name');
 

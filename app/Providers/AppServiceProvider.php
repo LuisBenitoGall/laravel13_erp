@@ -2,6 +2,7 @@
 
 namespace App\Providers;
 
+use App\Domains\Admin\Enums\NumberingDocType;
 use App\Domains\Admin\Models\Account;
 use App\Domains\Admin\Models\AccountingAccountType;
 use App\Domains\Admin\Models\Bank;
@@ -16,6 +17,7 @@ use App\Domains\Admin\Models\Functionality;
 use App\Domains\Admin\Models\MediaAsset;
 use App\Domains\Admin\Models\Module;
 use App\Domains\Admin\Models\Note;
+use App\Domains\Admin\Models\NumberingPattern;
 use App\Domains\Admin\Models\PaymentMethod;
 use App\Domains\Admin\Models\Preference;
 use App\Domains\Admin\Models\Province;
@@ -26,6 +28,7 @@ use App\Domains\Admin\Models\Town;
 use App\Domains\Admin\Models\Unit;
 use App\Domains\Admin\Models\VatType;
 use App\Domains\Admin\Models\Workplace;
+use App\Domains\Admin\Models\Worksite;
 use App\Domains\Admin\Policies\AccountingAccountTypePolicy;
 use App\Domains\Admin\Policies\AccountPolicy;
 use App\Domains\Admin\Policies\AllUserPolicy;
@@ -46,6 +49,7 @@ use App\Domains\Admin\Policies\FunctionalityPolicy;
 use App\Domains\Admin\Policies\MediaAssetPolicy;
 use App\Domains\Admin\Policies\ModulePolicy;
 use App\Domains\Admin\Policies\NotePolicy;
+use App\Domains\Admin\Policies\NumberingPatternPolicy;
 use App\Domains\Admin\Policies\PaymentMethodPolicy;
 use App\Domains\Admin\Policies\PermissionPolicy;
 use App\Domains\Admin\Policies\PhonePolicy;
@@ -62,6 +66,7 @@ use App\Domains\Admin\Policies\UserEmailPolicy;
 use App\Domains\Admin\Policies\UserImagePolicy;
 use App\Domains\Admin\Policies\VatTypePolicy;
 use App\Domains\Admin\Policies\WorkplacePolicy;
+use App\Domains\Admin\Policies\WorksitePolicy;
 use App\Domains\Admin\Services\CompanyModuleActivationChecker;
 use App\Domains\Calendar\Models\DayType;
 use App\Domains\Calendar\Models\WorkCalendar;
@@ -136,6 +141,8 @@ class AppServiceProvider extends ServiceProvider
         Gate::policy(Company::class, CompanyPolicy::class);
         Gate::policy(Workplace::class, WorkplacePolicy::class);
         Gate::policy(CustomerProvider::class, CustomerProviderPolicy::class);
+        Gate::policy(Worksite::class, WorksitePolicy::class);
+        Gate::policy(NumberingPattern::class, NumberingPatternPolicy::class);
         Gate::policy(ContractType::class, ContractTypePolicy::class);
         Gate::policy(Employee::class, EmployeePolicy::class);
         Gate::policy(DayType::class, DayTypePolicy::class);
@@ -181,6 +188,13 @@ class AppServiceProvider extends ServiceProvider
 
         Route::bind('role', function (string $value): Role {
             return Role::query()->platformManaged()->whereKey($value)->firstOrFail();
+        });
+
+        Route::bind('productPattern', function (string $value): NumberingPattern {
+            return NumberingPattern::query()
+                ->ofDocType(NumberingDocType::Product)
+                ->whereKey($value)
+                ->firstOrFail();
         });
 
         Route::bind('companyRole', function (string $value): Role {

@@ -116,14 +116,24 @@ versión cuando `currency_id` no sea null.
 
 ### Requirement: Roadmap fases de precio de venta
 La documentación del cimiento de precios SHALL referenciar el roadmap
-Fase 1 (defaults cliente) → 2 (Worksite/CC) → 3 (pactado) → 4 (motor) →
-5 (pedido/snapshot) y los invariantes de resolución, sin implementar
-esas fases en el cimiento ProductPrice.
+Fase 1 → 2 → 3 → 4 (motor de partida) → 5 (pedido/snapshot) y los
+invariantes (ficha≠documento; unset hereda / valores sustituyen;
+pactado pisa ficha; **desglose solo proveedor / cliente ve precio
+resuelto**; descuentos de pedido en cascada en F5; sin margen nuevo
+en pedido; snapshot). Tras este change, Fases 1–4 SHALL constar como
+hechas; Fase 5 pendiente. SHALL NOT implementar F5 en el cimiento
+ProductPrice.
 
 #### Scenario: Backlog explícito
 - **WHEN** se consulte `docs/modules/Catalog.md` tras este change
-- **THEN** el backlog de tarifas cita el roadmap Fase 1–5 y no solo
-  un `pricing_mode` genérico sin fases
+- **THEN** el backlog cita Fases 1–4 hechas (F4 = motor de partida) y
+  Fase 5 pendiente, con los invariantes incluyendo desglose solo
+  proveedor
+
+#### Scenario: Docs Catalog
+- **WHEN** se consulte `docs/modules/Catalog.md` tras el change
+- **THEN** describe precios versionados y el roadmap (F1–F4 hechas;
+  pedido/snapshot = pendiente)
 
 ### Requirement: Tab Precios en Edit
 La ficha Edit de Product SHALL exponer el tab «Precios» con el cimiento
@@ -142,9 +152,3 @@ compacto con texto numérico a la derecha.
 - **WHEN** un actor abre el tab Precios
 - **THEN** ve el panel dentro del contenedor de ficha coherente con
   Unidades/General y los controles de importe compactos con moneda
-
-#### Scenario: Docs Catalog
-- **WHEN** se consulte `docs/modules/Catalog.md` tras el change
-- **THEN** describe precios versionados (coste ref., venta base,
-  histórico, moneda) y el roadmap de modalidades/fases (defaults
-  cliente = Fase 1; CC, pactado, motor, pedido = pendientes)

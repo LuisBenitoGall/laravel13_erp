@@ -53,7 +53,7 @@ export default function Index() {
                 id: 'edit',
                 icon: Pencil,
                 labelKey: 'editar',
-                onClick: () => router.visit(`/settings/roles/${row.id}/edit`),
+                onClick: () => router.visit(`/admin/settings/roles/${row.id}/edit`),
             },
         ];
 
@@ -64,7 +64,7 @@ export default function Index() {
                 variant: 'danger',
                 confirm: true,
                 onClick: (current) => {
-                    router.delete(`/settings/roles/${current.id}`, { preserveScroll: true });
+                    router.delete(`/admin/settings/roles/${current.id}`, { preserveScroll: true });
                 },
             });
         }
@@ -77,20 +77,20 @@ export default function Index() {
             breadcrumb={{
                 optionKey: 'roles',
                 suboptionKey: 'dashboard',
-                optionHref: '/settings/roles',
+                optionHref: '/admin/settings/roles',
             }}
             showBack={false}
             actions={[
                 {
                     type: 'link',
                     labelKey: 'rol_crear',
-                    href: '/settings/roles/create',
+                    href: '/admin/settings/roles/create',
                     icon: Plus,
                 },
             ]}
         >
             <ServerTable<PlatformRoleRow>
-                endpoint="/settings/roles/table"
+                endpoint="/admin/settings/roles/table"
                 columns={columns}
                 persistKey="admin.roles"
                 exportable={false}

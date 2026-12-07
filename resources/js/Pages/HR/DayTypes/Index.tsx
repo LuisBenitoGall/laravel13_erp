@@ -58,7 +58,7 @@ export default function Index() {
             id: 'edit',
             icon: Pencil,
             labelKey: 'editar',
-            onClick: (current) => router.visit(`/rrhh/day-types/${current.id}/edit`),
+            onClick: (current) => router.visit(`/admin/rrhh/day-types/${current.id}/edit`),
         },
         {
             id: 'delete',
@@ -66,7 +66,7 @@ export default function Index() {
             variant: 'danger',
             confirm: true,
             onClick: (current) => {
-                router.delete(`/rrhh/day-types/${current.id}`, {
+                router.delete(`/admin/rrhh/day-types/${current.id}`, {
                     preserveScroll: true,
                     onSuccess: () => setTableKey((key) => key + 1),
                     onError: (errors) => {
@@ -85,7 +85,7 @@ export default function Index() {
             breadcrumb={{
                 optionKey: 'tipos_de_jornada',
                 suboptionKey: 'dashboard',
-                optionHref: '/rrhh/day-types',
+                optionHref: '/admin/rrhh/day-types',
             }}
             showBack={false}
             actions={[
@@ -93,13 +93,13 @@ export default function Index() {
                     type: 'button',
                     labelKey: 'tipo_jornada_nuevo',
                     icon: Plus,
-                    onClick: () => router.visit('/rrhh/day-types/create'),
+                    onClick: () => router.visit('/admin/rrhh/day-types/create'),
                 },
             ]}
         >
             <ServerTable<DayTypeRow>
                 key={tableKey}
-                endpoint="/rrhh/day-types/table"
+                endpoint="/admin/rrhh/day-types/table"
                 columns={columns}
                 persistKey="hr.day-types"
                 exportable={false}

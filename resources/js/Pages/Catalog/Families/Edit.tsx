@@ -32,9 +32,9 @@ export default function Edit({ family }: Props) {
             breadcrumb={{
                 optionKey: 'familias',
                 suboptionKey: 'editar',
-                optionHref: '/products/families',
+                optionHref: '/admin/products/families',
             }}
-            backHref="/products/families"
+            backHref="/admin/products/families"
             actions={[]}
         >
             <div className="w-full space-y-4">
@@ -46,7 +46,7 @@ export default function Edit({ family }: Props) {
                 <FamilyForm
                     mode="edit"
                     method="put"
-                    submitUrl={`/products/families/${family.id}`}
+                    submitUrl={`/admin/products/families/${family.id}`}
                     initial={family}
                 />
             </div>

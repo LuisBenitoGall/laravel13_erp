@@ -282,7 +282,7 @@ it('company-users file: manager OK; perímetro ajeno 403', function () {
     ])->assertRedirect();
     $memberImage = UserImage::query()->where('user_id', $member->id)->firstOrFail();
 
-    expect($memberImage->url('company'))->toContain('/users/company-users/');
+    expect($memberImage->url('company'))->toContain('/admin/users/company-users/');
 
     $this->get(route('admin.company-users.images.file', [$member, $memberImage]))
         ->assertOk();
@@ -367,7 +367,7 @@ it('all-users directory file: guest denegado; público 200; no público 404', fu
     ]);
     setPermissionsTeamId(null);
 
-    expect($image->url('directory'))->toContain('/users/all-users/')
+    expect($image->url('directory'))->toContain('/admin/users/all-users/')
         ->and($image->url('directory'))->not->toContain('/storage/');
 
     $payload = app(UserQuickViewData::class)->build($public, false, 'directory');

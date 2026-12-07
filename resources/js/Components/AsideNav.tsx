@@ -43,11 +43,11 @@ function normalizePath(value: string): string {
     return path || '/';
 }
 
-/** Ficha self `/account/profile*`: ningún ítem del lateral debe marcarse activo. */
+/** Ficha self `/admin/account/profile*`: ningún ítem del lateral debe marcarse activo. */
 function isUserProfilePath(currentUrl: string): boolean {
     const path = normalizePath(currentUrl);
 
-    return path === '/account/profile' || path.startsWith('/account/profile/');
+    return path === '/admin/account/profile' || path.startsWith('/admin/account/profile/');
 }
 
 function pathMatches(currentUrl: string, href: string): boolean {
