@@ -56,7 +56,7 @@ class RealignMenuCatalog
             'accounting-account-types',
             'company-module-authorizations',
         ],
-        'companies' => ['companies', 'delegations', 'company-directory', 'workplaces', 'customers', 'worksites', 'company-settings', 'company-sectors'],
+        'companies' => ['companies', 'delegations', 'company-directory', 'workplaces', 'worksites', 'customers', 'company-settings', 'company-sectors'],
         'users' => ['company-users', 'all-users', 'company-roles'],
         'account' => ['company-modules', 'profile'],
         'rrhh' => ['contract-types', 'employees', 'calendars', 'day-types'],
@@ -463,9 +463,9 @@ class RealignMenuCatalog
             $existing->forceFill([
                 'module_id' => $empresas->id,
                 'label' => [
-                    'es' => 'Obras',
-                    'en' => 'Worksites',
-                    'ca' => 'Obres',
+                    'es' => 'Centros de coste',
+                    'en' => 'Cost centers',
+                    'ca' => 'Centres de cost',
                 ],
                 'status' => FunctionalityStatus::Active,
             ])->save();
@@ -478,9 +478,9 @@ class RealignMenuCatalog
             'name' => 'Worksites',
             'slug' => 'worksites',
             'label' => [
-                'es' => 'Obras',
-                'en' => 'Worksites',
-                'ca' => 'Obres',
+                'es' => 'Centros de coste',
+                'en' => 'Cost centers',
+                'ca' => 'Centres de cost',
             ],
             'status' => FunctionalityStatus::Active->value,
         ]);

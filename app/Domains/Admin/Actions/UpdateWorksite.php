@@ -2,35 +2,32 @@
 
 namespace App\Domains\Admin\Actions;
 
-use App\Domains\Admin\Enums\WorksiteStatus;
 use App\Domains\Admin\Models\Worksite;
-use App\Domains\Admin\Support\NormalizeWorksitePricing;
+use App\Support\Strings\UniqueSlug;
 use Illuminate\Support\Facades\DB;
 
 class UpdateWorksite
 {
-    /**
-     * @param  array{
-     *     name: string,
-     *     status: string|WorksiteStatus,
-     *     discount_rates?: list<float|int|string>|null,
-     *     margin_rate?: string|float|int|null
-     * }  $data
-     */
+    /** @param  array<string, mixed>  $data */
     public function handle(Worksite $worksite, array $data): Worksite
     {
         return DB::transaction(function () use ($worksite, $data): Worksite {
-            $worksite->loadMissing('customerProvider');
-            $customerProvider = $worksite->customerProvider;
-            $status = $data['status'] instanceof WorksiteStatus
-                ? $data['status']
-                : WorksiteStatus::from((string) $data['status']);
+            unset($data['slug']);
 
-            $worksite->forceFill([
-                'name' => $data['name'],
-                'status' => $status,
-                ...NormalizeWorksitePricing::fields($customerProvider->pricing_mode, $data),
-            ])->save();
+            if (array_key_exists('name', $data) && (string) $data['name'] !== $worksite->name) {
+                $data['slug'] = UniqueSlug::from(
+                    (string) $data['name'],
+                    fn (string $slug): bool => Worksite::query()
+                        ->withoutGlobalScope('company')
+                        ->where('company_id', $worksite->company_id)
+                        ->withTrashed()
+                        ->where('slug', $slug)
+                        ->whereKeyNot($worksite->id)
+                        ->exists(),
+                );
+            }
+
+            $worksite->update($data);
 
             return $worksite->refresh();
         });

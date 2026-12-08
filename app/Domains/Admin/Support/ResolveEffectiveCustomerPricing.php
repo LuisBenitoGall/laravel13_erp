@@ -4,17 +4,17 @@ namespace App\Domains\Admin\Support;
 
 use App\Domains\Admin\Enums\CustomerPricingMode;
 use App\Domains\Admin\Models\CustomerProvider;
-use App\Domains\Admin\Models\Worksite;
 
 /**
- * Resuelve pricing efectivo cliente + obra (Fase 2; sin enganche a pedido).
+ * Ficha de pricing efectiva del cliente comercial (solo CustomerProvider; Worksite no
+ * aporta rates).
  *
  * @phpstan-type EffectivePricing array{
  *     mode: CustomerPricingMode,
  *     is_pvp: bool,
  *     discount_rates: list<string>|null,
  *     margin_rate: string|null,
- *     source: 'pvp'|'customer'|'worksite'
+ *     source: 'pvp'|'customer'
  * }
  */
 final class ResolveEffectiveCustomerPricing
@@ -22,7 +22,7 @@ final class ResolveEffectiveCustomerPricing
     /**
      * @return EffectivePricing
      */
-    public function handle(CustomerProvider $customerProvider, ?Worksite $worksite = null): array
+    public function handle(CustomerProvider $customerProvider): array
     {
         $mode = $customerProvider->pricing_mode;
 
@@ -37,32 +37,12 @@ final class ResolveEffectiveCustomerPricing
         }
 
         if ($mode === CustomerPricingMode::Discount) {
-            if ($worksite !== null && $this->hasDiscountOverride($worksite)) {
-                return [
-                    'mode' => $mode,
-                    'is_pvp' => false,
-                    'discount_rates' => $this->stringifyRates($worksite->discount_rates ?? []),
-                    'margin_rate' => null,
-                    'source' => 'worksite',
-                ];
-            }
-
             return [
                 'mode' => $mode,
                 'is_pvp' => false,
                 'discount_rates' => $this->stringifyRates($customerProvider->discount_rates ?? []),
                 'margin_rate' => null,
                 'source' => 'customer',
-            ];
-        }
-
-        if ($worksite !== null && $worksite->margin_rate !== null && $worksite->margin_rate !== '') {
-            return [
-                'mode' => $mode,
-                'is_pvp' => false,
-                'discount_rates' => null,
-                'margin_rate' => (string) $worksite->margin_rate,
-                'source' => 'worksite',
             ];
         }
 
@@ -75,13 +55,6 @@ final class ResolveEffectiveCustomerPricing
                 : null,
             'source' => 'customer',
         ];
-    }
-
-    private function hasDiscountOverride(Worksite $worksite): bool
-    {
-        $rates = $worksite->discount_rates;
-
-        return is_array($rates) && $rates !== [];
     }
 
     /**

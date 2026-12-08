@@ -49,7 +49,6 @@ class CustomerProductPriceFactory extends Factory
     public function forWorksite(Worksite $worksite): static
     {
         return $this->state(fn (): array => [
-            'customer_provider_id' => $worksite->customer_provider_id,
             'worksite_id' => $worksite->id,
         ]);
     }

@@ -114,8 +114,8 @@ it('EntityCompleteness: todos los modelos de dominio tienen artefactos Siempre',
             resource_path("js/types/{$domainSnake}.d.ts"),
         ];
 
-        // Functionality: CRUD anidado bajo Module Edit (sin Index genérico).
-        if ($entity !== 'Functionality') {
+        // CRUD anidado sin Index genérico: Functionality (Module Edit), WorksiteLocation (tab Direcciones del Edit Worksite).
+        if (! in_array($entity, ['Functionality', 'WorksiteLocation'], true)) {
             $required[] = resource_path("js/Pages/{$domain}/{$entityPlural}/Index.tsx");
         }
 

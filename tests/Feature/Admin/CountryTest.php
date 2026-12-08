@@ -5,7 +5,10 @@ use App\Domains\Admin\Models\Company;
 use App\Domains\Admin\Models\Country;
 use App\Domains\Admin\Models\Province;
 use App\Domains\Admin\Models\Role;
+use App\Domains\Admin\Models\VatType;
+use App\Http\Middleware\EnsureModuleIsActive;
 use App\Models\User;
+use App\Support\Table\TableRequest;
 use Database\Seeders\AdminCatalogSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Spatie\Permission\Models\Permission;
@@ -64,6 +67,9 @@ it('usuario con countries.view abre el Index', function () {
     Permission::findOrCreate('settings.access');
     $user->givePermissionTo(['settings.access', 'countries.view']);
     actingWithCompany($user, $this->company);
+
+    // `settings` es AdminOnly: se aísla el gate de módulo para ejercitar la Policy.
+    $this->withoutMiddleware(EnsureModuleIsActive::class);
 
     $this->get(route('admin.countries.index'))->assertOk();
 });
@@ -142,6 +148,168 @@ it('borra país sin hijos (soft delete) y bloquea si tiene provincias', function
 
     expect(Country::query()->whereKey($blocked->id)->exists())->toBeFalse()
         ->and(Country::withTrashed()->whereKey($blocked->id)->exists())->toBeTrue();
+});
+
+it('bulk-status aplica el status a todos los países seleccionados', function () {
+    $selected = Country::factory()->count(2)->create();
+    $other = Country::factory()->create();
+    Province::factory()->create(['country_id' => $selected[0]->id]);
+
+    $this->post(route('admin.countries.bulk-status'), [
+        'ids' => $selected->pluck('id')->all(),
+        'status' => 'inactive',
+    ])->assertRedirect()->assertSessionHas('success', __('paises_desactivados', ['count' => 2]));
+
+    expect(Country::query()->whereKey($selected->pluck('id'))->pluck('status')->unique()->all())
+        ->toBe([GeographyStatus::Inactive])
+        ->and($other->refresh()->status)->toBe(GeographyStatus::Active);
+});
+
+it('bulk-status de países desactiva solo el subconjunto enviado y el table JSON lo refleja', function () {
+    $countries = Country::factory()->count(8)->create(['status' => GeographyStatus::Active]);
+    $selected = $countries->take(3);
+    $untouched = $countries->slice(3);
+
+    $this->post(route('admin.countries.bulk-status'), [
+        'ids' => $selected->pluck('id')->all(),
+        'status' => 'inactive',
+    ])->assertRedirect()->assertSessionHas('success', __('paises_desactivados', ['count' => 3]));
+
+    foreach ($selected as $country) {
+        expect($country->refresh()->status)->toBe(GeographyStatus::Inactive);
+    }
+
+    foreach ($untouched as $country) {
+        expect($country->refresh()->status)->toBe(GeographyStatus::Active);
+    }
+
+    $rows = collect($this->getJson(route('admin.countries.table', [
+        'size' => 50,
+        'filter' => [['field' => 'status', 'type' => '=', 'value' => 'inactive']],
+    ]))->assertOk()->json('data'));
+
+    $inactiveIds = collect($rows)->pluck('id');
+    foreach ($selected as $country) {
+        expect($inactiveIds)->toContain($country->id);
+        expect(collect($rows)->firstWhere('id', $country->id)['status'])->toBe('inactive');
+    }
+});
+
+it('table ids_only devuelve todos los ids de la consulta filtrada', function () {
+    foreach (range(1, 3) as $n) {
+        Country::factory()->create(['name' => "Zzland A{$n}"]);
+    }
+    Country::factory()->create(['name' => 'Otra']);
+    foreach (range(1, 2) as $n) {
+        Country::factory()->create(['name' => "Zzland B{$n}"]);
+    }
+
+    $payload = $this->getJson(route('admin.countries.table', [
+        'ids_only' => 1,
+        'filter' => [['field' => 'search', 'type' => 'like', 'value' => 'Zzland']],
+    ]))->assertOk()->json();
+
+    $expected = Country::query()
+        ->where('name', 'like', '%Zzland%')
+        ->pluck('id')
+        ->sort()
+        ->values()
+        ->all();
+
+    expect($payload['total'])->toBe(5)
+        ->and($payload['ids'])->toHaveCount(5)
+        ->and(collect($payload['ids'])->sort()->values()->all())->toEqual($expected);
+
+    // Cap alineado con export: el bulk admite hasta EXPORT_MAX_ROWS ids.
+    expect(TableRequest::EXPORT_MAX_ROWS)->toBeGreaterThan(100);
+});
+
+it('bulk-status desactiva más de una página de ids (select-all consulta)', function () {
+    $countries = Country::factory()->count(30)->create(['status' => GeographyStatus::Active]);
+    $ids = $countries->pluck('id')->all();
+
+    $this->post(route('admin.countries.bulk-status'), [
+        'ids' => $ids,
+        'status' => 'inactive',
+    ])->assertRedirect()->assertSessionHas('success', __('paises_desactivados', ['count' => 30]));
+
+    expect(Country::query()->whereKey($ids)->where('status', GeographyStatus::Inactive)->count())->toBe(30);
+});
+
+it('bulk-delete soft-deletea todos los países si todos son borrables', function () {
+    $countries = Country::factory()->count(2)->create();
+
+    $this->post(route('admin.countries.bulk-delete'), ['ids' => $countries->pluck('id')->all()])
+        ->assertRedirect()
+        ->assertSessionHas('success', __('paises_eliminados'));
+
+    expect(Country::query()->whereKey($countries->pluck('id'))->exists())->toBeFalse()
+        ->and(Country::withTrashed()->whereKey($countries->pluck('id'))->count())->toBe(2);
+});
+
+it('bulk-delete de países es todo o nada si alguno tiene provincias', function () {
+    $deletable = Country::factory()->create(['name' => 'Aaland']);
+    $blocked = Country::factory()->create(['name' => 'Zzland']);
+    Province::factory()->create(['country_id' => $blocked->id]);
+
+    $this->post(route('admin.countries.bulk-delete'), ['ids' => [$deletable->id, $blocked->id]])
+        ->assertSessionHasErrors([
+            'ids' => __('eliminacion_masiva_bloqueada', [
+                'name' => 'Zzland',
+                'reason' => __('pais_con_provincias'),
+            ]),
+        ]);
+
+    expect(Country::query()->whereKey([$deletable->id, $blocked->id])->count())->toBe(2);
+});
+
+it('bulk-delete de países es todo o nada si alguno tiene tipos de IVA', function () {
+    $deletable = Country::factory()->create(['name' => 'Aaland']);
+    $blocked = Country::factory()->create(['name' => 'Zzland']);
+    VatType::factory()->create(['country_id' => $blocked->id]);
+
+    $this->post(route('admin.countries.bulk-delete'), ['ids' => [$deletable->id, $blocked->id]])
+        ->assertSessionHasErrors([
+            'ids' => __('eliminacion_masiva_bloqueada', [
+                'name' => 'Zzland',
+                'reason' => __('pais_con_tipos_iva'),
+            ]),
+        ]);
+
+    expect(Country::query()->whereKey([$deletable->id, $blocked->id])->count())->toBe(2);
+});
+
+it('bulk de países rechaza ids ya eliminados', function () {
+    $trashed = Country::factory()->create();
+    $trashed->delete();
+
+    $this->post(route('admin.countries.bulk-delete'), ['ids' => [$trashed->id]])
+        ->assertSessionHasErrors('ids.0');
+});
+
+it('bulk de países exige countries.update para status y countries.delete para borrar', function () {
+    $countries = Country::factory()->count(2)->create();
+    $ids = $countries->pluck('id')->all();
+
+    // `settings` es AdminOnly: se aísla el gate de módulo para ejercitar la Policy.
+    $this->withoutMiddleware(EnsureModuleIsActive::class);
+
+    $editor = User::factory()->create();
+    setPermissionsTeamId($this->company->id);
+    Permission::findOrCreate('settings.access');
+    $editor->givePermissionTo(['settings.access', 'countries.view']);
+    actingWithCompany($editor, $this->company);
+
+    $this->post(route('admin.countries.bulk-status'), ['ids' => $ids, 'status' => 'inactive'])
+        ->assertForbidden();
+
+    $editor->givePermissionTo('countries.update');
+
+    $this->post(route('admin.countries.bulk-status'), ['ids' => $ids, 'status' => 'inactive'])
+        ->assertRedirect();
+    $this->post(route('admin.countries.bulk-delete'), ['ids' => $ids])->assertForbidden();
+
+    expect(Country::query()->whereKey($ids)->count())->toBe(2);
 });
 
 it('table de países filtra por search y expone provinces_count', function () {

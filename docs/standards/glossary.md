@@ -55,7 +55,7 @@
 | Directorio | `company-directory` | Directorio | Descubrimiento de companies Active+NIF+≥1 sector (Module `empresas`); ≠ Mis empresas |
 | Cliente / Proveedor | `Customer` / `Provider` | customer/provider | Roles de la relación `CustomerProvider` |
 | Relación cliente-proveedor | `CustomerProvider` | CustomerProviders | Singular en v2; FKs `provider_id` (vendedor / ancla BelongsToCompany) + `customer_id` (comprador); ≠ `company_id` genérico |
-| Precio pactado | `CustomerProductPrice` | precio pactado | Importe fijo producto × cliente comercial × obra opcional (Fase 3); ≠ `ProductPrice` (PVP/histórico); sin moneda propia ni `provider_id` en fila |
+| Precio pactado | `CustomerProductPrice` | precio pactado | Importe fijo producto × cliente comercial × centro de coste (`Worksite`) opcional (Fase 3); ≠ `ProductPrice` (PVP/histórico); sin moneda propia ni `provider_id` en fila |
 | Precio de partida | `ResolveStartingSalePrice` | precio de partida | Importe calculado (Fase 4): pactado → ficha → PVP; el cliente ve solo el resuelto; el desglose es interno/proveedor |
 | Favorito (vista) | `Preference` | Favorito | Acceso rápido a un path del ERP (name+url); scope user+company de sesión; tope 20; CTA dashboard con color Module; ≠ favoritos de producto |
 | Nota interna | `Note` | Note | Post-it personal del user (`title`+`note`); **sin** `company_id`; tope 50/user; modal topbar + dashboard; ≠ Albarán (`DeliveryNote`) |
@@ -64,12 +64,13 @@
 | Contenido (kind) | `ContentKind::Article` | type=2 | Pieza editorial; Edit real = change futuro |
 | Ancla (contenido) | `code` | code | Identificador estable HelpTip; convención `{helpScope}.{fieldKey}` (ej. `companies.nif`, `users.is_public`). Create Help: code **explícito** (sin slugify del nombre; segmentos `a-z0-9_` unidos por `.` o `-`); Create Article: auto-slug desde nombre; inmutable en Edit; `helpCode` en Field = override del derive |
 | Configuración de la empresa | hub `company-settings` | Company settings | Hub/onboarding de la company en sesión (Functionality bajo `empresas`); readiness = nif+logo+≥1 workplace Active; ≠ Configuración SA |
-| Centro de trabajo | `Workplace` | Workplace | Sede/dirección operativa; en el grupo societario `company_id` = **matriz** (`BelongsToCompany`); se asocia a Delegaciones solo vía mapa sede–delegación; ≠ Obra (`Worksite`) ni `Workspace` |
+| Centro de trabajo | `Workplace` | Workplace | Sede/dirección operativa; en el grupo societario `company_id` = **matriz** (`BelongsToCompany`); se asocia a Delegaciones solo vía mapa sede–delegación; ≠ Centro de coste (`Worksite`) ni `Workspace` |
 | Principal (centro) | `featured` | — | Flag `Workplace.featured`; UI «Principal»; ≤1/company; dirección default facturación/pedidos (consumo = changes futuros) |
 | Mapa sede–delegación | pivote `workplace_delegation` (`Workplace::delegations()` / `Company::workplacesViaMap()`) | — | Única relación N:N entre `Workplace` de la matriz y Delegaciones hijas; se gestiona en Edit Workplace con `workplaces.update`; `company_id` del pivote = delegación (sin `BelongsToCompany` en el pivote) |
 | Delegación preferida (de sede) | `workplace_delegation.is_preferred` | — | ≤1 por `Workplace` entre las vinculadas; opcional (0 es válido); UI «Delegación preferida»; default de sociedad por sede (consumo = changes futuros, p. ej. pedidos); eje distinto de sede preferida por Delegación |
 | Sede preferida (de Delegación) | `workplace_delegation.is_preferred_seat` | — | ≤1 por Delegación (`company_id` del pivote) entre sus sedes vinculadas; opcional (0 es válido); UI «Sede preferida»; editable en Edit Delegación; **no** reutiliza ni altera `is_preferred` |
-| Obra | `Worksite` | Obra | Decisión de naming 2026-07-14; ≠ Centro de trabajo (`Workplace`); slice pricing Fase 2: FK `customer_provider_id` + `provider_id` (ancla BelongsToCompany); overrides opcionales vs ficha cliente |
+| Centro de coste (antes «Obra») | `Worksite` | Obra | Decisión de naming 2026-07-14 (código `Worksite` / `worksites`); **label UI = «Centros de coste»** (menú, títulos, CTAs; Luis 2026-12-08); ≠ Centro de trabajo (`Workplace`); centro de coste **perteneciente a una Company** (`company_id`, `BelongsToCompany`); usable por muchos clientes comerciales de esa company (no es hijo de `CustomerProvider`); sin tarifas en ficha; `billing_center` = marca de centro de facturación |
+| Dirección de centro de coste | `WorksiteLocation` | — | Dirección (N por `Worksite`, tabla `worksite_locations`); `company_id` denormalizado del Worksite padre (`BelongsToCompany`); `address`/`cp`/`town_id`; `featured` (UI «Principal») ≤1 por Worksite entre no eliminadas = dirección por defecto del CC (consumo = changes futuros); se gestiona solo en el tab Direcciones del Edit con permisos `worksites.*`; ≠ dirección embebida 1:1 de `Workplace` |
 | UTE | `JointVenture` | UTE | UI muestra "UTE" |
 | Contacto | `Contact` | Contact | |
 | Teléfono | `Phone` | Phone | Tabla polimórfica `phones` (`phoneable`); UI ficha User en tab contactos |
@@ -157,11 +158,12 @@
 ## Reglas del glosario
 
 1. **El código nunca mezcla**: si el glosario dice `Worksite`, no existe ningún `Obra` en
-   código v2 (ni variables, ni rutas). Las **claves i18n** son índices UI en **castellano
-   snake_case** (`obra`, `efecto`, `nombre`), no el schema jerárquico inglés
-   (`admin.worksites.*`); genéricos reutilizables; familias con prefijo `_`.
-2. La **UI siempre en español** (y ca/en) vía i18n: el usuario ve "Obra", "Efecto",
-   "Remesa" — nunca los identificadores ingleses del dominio.
+   código v2 (ni variables, ni rutas, ni clase `Obra`). Las **claves i18n** son índices UI
+   en **castellano snake_case** (`centros_de_coste`, `efecto`, `nombre`), no el schema
+   jerárquico inglés (`admin.worksites.*`); genéricos reutilizables; familias con prefijo
+   `_`. El código del maestro sigue siendo `Worksite` / `worksites`.
+2. La **UI siempre en español** (y ca/en) vía i18n: el usuario ve "Centros de coste",
+   "Efecto", "Remesa" — nunca los identificadores ingleses del dominio (`Worksite`).
 3. Términos legales españoles sin traducción útil se conservan como identificador
    (`Irpf`, `Sii`, `Verifactu`, `Nif`): traducirlos crearía más confusión que valor.
 4. Continuidad v1 deliberada en términos ya asentados (`Effect`, `Seat`, `Store`, `Item`):

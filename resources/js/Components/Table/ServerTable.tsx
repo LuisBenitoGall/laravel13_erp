@@ -33,6 +33,7 @@ import {
 import { Button } from '@/Components/ui/button';
 import { readTableState, writeTableState } from '@/lib/tablePersistence';
 import { cn } from '@/lib/utils';
+import { toast } from 'sonner';
 import '../../../css/tabulator-erp.css';
 
 /** Ancho columna Acciones: padding + slots (toggle ~40px, botón ~36px). */
@@ -87,7 +88,10 @@ export type RowAction<T = Record<string, unknown>> = {
     variant?: 'default' | 'danger';
 };
 
-/** Acciones masivas opt-in (página actual). Ausente o [] → sin checkbox ni dropdown. */
+/**
+ * Acciones masivas opt-in. Ausente o [] → sin checkbox ni dropdown.
+ * Header «seleccionar todo» = todos los ids de la consulta filtrada (no solo la página).
+ */
 export type MassAction<T = Record<string, unknown>> = {
     id: string;
     labelKey: string;
@@ -300,6 +304,8 @@ export default function ServerTable<T extends object = Record<string, unknown>>(
     const sortRef = useRef<Array<{ field: string; dir: string }>>([]);
     const selectedIdsRef = useRef<Set<string>>(new Set());
     const headerSelectRef = useRef<HTMLInputElement | null>(null);
+    const selectionFiltersKeyRef = useRef<string>('');
+    const selectingAllRef = useRef(false);
 
     const persisted = useMemo(
         () => (persistKey ? readTableState(persistKey, userId) : null),
@@ -336,27 +342,54 @@ export default function ServerTable<T extends object = Record<string, unknown>>(
         });
     }, []);
 
+    const syncPageCheckboxes = useCallback(() => {
+        tableRef.current?.getRows('active').forEach((row) => {
+            const id = rowIdOf(row.getData() as object);
+            const el = row.getElement().querySelector('input[data-mass-select]');
+            if (el instanceof HTMLInputElement) {
+                el.checked = id !== '' && selectedIdsRef.current.has(id);
+            }
+        });
+    }, []);
+
     const syncHeaderSelectState = useCallback(() => {
         const rows = tableRef.current?.getRows('active') ?? [];
         const ids = rows.map((row) => rowIdOf(row.getData() as object)).filter(Boolean);
-        const selected = ids.filter((id) => selectedIdsRef.current.has(id)).length;
+        const selectedOnPage = ids.filter((id) => selectedIdsRef.current.has(id)).length;
         const header = headerSelectRef.current;
+        const totalSelected = selectedIdsRef.current.size;
 
         if (!header) {
             return;
         }
 
-        header.checked = ids.length > 0 && selected === ids.length;
-        header.indeterminate = selected > 0 && selected < ids.length;
+        if (totalSelected === 0 || ids.length === 0) {
+            header.checked = false;
+            header.indeterminate = false;
+
+            return;
+        }
+
+        // Toda la página marcada y hay ids fuera de ella → select-all de consulta.
+        if (selectedOnPage === ids.length && totalSelected >= ids.length) {
+            header.checked = true;
+            header.indeterminate = false;
+
+            return;
+        }
+
+        header.checked = false;
+        header.indeterminate = selectedOnPage > 0 || totalSelected > 0;
     }, []);
 
     const setSelection = useCallback(
         (next: Set<string>) => {
             selectedIdsRef.current = next;
             setSelectedCount(next.size);
+            syncPageCheckboxes();
             syncHeaderSelectState();
         },
-        [syncHeaderSelectState],
+        [syncHeaderSelectState, syncPageCheckboxes],
     );
 
     const dataColumns = useMemo(
@@ -394,6 +427,52 @@ export default function ServerTable<T extends object = Record<string, unknown>>(
         [endpoint],
     );
 
+    const selectAllMatchingQuery = useCallback(async (): Promise<boolean> => {
+        selectingAllRef.current = true;
+        try {
+            const filters = syncRequestFilters();
+            const url = requestUrl({ idsOnly: true, sort: sortRef.current }, filters);
+            const response = await fetch(url, {
+                method: 'GET',
+                credentials: 'same-origin',
+                headers: {
+                    Accept: 'application/json',
+                    'X-Requested-With': 'XMLHttpRequest',
+                },
+            });
+            const payload = (await response.json().catch(() => null)) as {
+                ids?: Array<number | string>;
+                total?: number;
+                message?: string;
+            } | null;
+
+            if (!response.ok) {
+                throw new Error(
+                    payload?.message ?? t('exportacion_limite_filas', { max: 5000 }),
+                );
+            }
+
+            const next = new Set(
+                (payload?.ids ?? []).map((id) => String(id)).filter((id) => id !== ''),
+            );
+            selectionFiltersKeyRef.current = JSON.stringify(filters);
+            setSelection(next);
+
+            return next.size > 0;
+        } catch (error) {
+            const message =
+                error instanceof Error && error.message
+                    ? error.message
+                    : t('exportacion_limite_filas', { max: 5000 });
+            toast.error(message);
+            clearSelection();
+
+            return false;
+        } finally {
+            selectingAllRef.current = false;
+        }
+    }, [clearSelection, requestUrl, setSelection, syncRequestFilters, t]);
+
     const exportDownload = useCallback(
         (format: 'xlsx' | 'pdf') => {
             const filters = syncRequestFilters();
@@ -427,25 +506,21 @@ export default function ServerTable<T extends object = Record<string, unknown>>(
                     headerSelectRef.current = input;
                     input.addEventListener('click', (event) => event.stopPropagation());
                     input.addEventListener('change', () => {
-                        const rows = tableRef.current?.getRows('active') ?? [];
-                        const next = new Set<string>();
-                        if (input.checked) {
-                            for (const row of rows) {
-                                const id = rowIdOf(row.getData() as object);
-                                if (id) {
-                                    next.add(id);
-                                }
+                        void (async () => {
+                            if (!input.checked) {
+                                clearSelection();
+
+                                return;
                             }
-                        }
-                        selectedIdsRef.current = next;
-                        setSelectedCount(next.size);
-                        for (const row of rows) {
-                            const el = row.getElement().querySelector('input[data-mass-select]');
-                            if (el instanceof HTMLInputElement) {
-                                el.checked = input.checked;
+
+                            input.disabled = true;
+                            const ok = await selectAllMatchingQuery();
+                            input.disabled = false;
+                            if (!ok) {
+                                input.checked = false;
+                                input.indeterminate = false;
                             }
-                        }
-                        input.indeterminate = false;
+                        })();
                     });
 
                     return input;
@@ -469,6 +544,13 @@ export default function ServerTable<T extends object = Record<string, unknown>>(
                         } else {
                             next.delete(id);
                         }
+                        selectionFiltersKeyRef.current = JSON.stringify(
+                            tableFiltersForRequest(
+                                headerFiltersRef.current,
+                                advancedFiltersRef.current,
+                                advancedFilterModeRef.current,
+                            ),
+                        );
                         setSelection(next);
                     });
 
@@ -662,6 +744,8 @@ export default function ServerTable<T extends object = Record<string, unknown>>(
         rowActions,
         massActionsEnabled,
         actionsColumnSlots,
+        clearSelection,
+        selectAllMatchingQuery,
         setSelection,
         t,
         i18n.language,
@@ -774,8 +858,25 @@ export default function ServerTable<T extends object = Record<string, unknown>>(
         // Reinyecta si Tabulator recrea el footer tras paginar/filtrar.
         table.on('dataProcessed', () => {
             syncFooterTotal(ref.current, t('total_registros', { count: lastTotal }));
-            // Selección mass actions = solo página actual.
-            clearSelection();
+
+            if (selectingAllRef.current) {
+                return;
+            }
+
+            const filtersKey = JSON.stringify(syncRequestFilters());
+            if (
+                selectionFiltersKeyRef.current !== '' &&
+                selectionFiltersKeyRef.current !== filtersKey
+            ) {
+                clearSelection();
+                selectionFiltersKeyRef.current = filtersKey;
+
+                return;
+            }
+
+            selectionFiltersKeyRef.current = filtersKey;
+            syncPageCheckboxes();
+            syncHeaderSelectState();
         });
 
         return () => {
@@ -784,7 +885,18 @@ export default function ServerTable<T extends object = Record<string, unknown>>(
         };
         // Recreate on structural changes; pageSize handled via setPageSize below.
         // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [endpoint, tabulatorColumns, requestUrl, syncRequestFilters, t, i18n.language, dataColumns, clearSelection]);
+    }, [
+        endpoint,
+        tabulatorColumns,
+        requestUrl,
+        syncRequestFilters,
+        syncPageCheckboxes,
+        syncHeaderSelectState,
+        t,
+        i18n.language,
+        dataColumns,
+        clearSelection,
+    ]);
 
     useEffect(() => {
         tableRef.current?.setPageSize(pageSize);
@@ -831,13 +943,28 @@ export default function ServerTable<T extends object = Record<string, unknown>>(
 
     const runMassAction = (action: MassAction<T>): void => {
         setMassOpen(false);
-        const rows = (tableRef.current?.getRows('active') ?? [])
-            .map((row) => row.getData() as T)
-            .filter((row) => {
-                const id = rowIdOf(row);
+        const pageById = new Map<string, T>();
+        for (const row of tableRef.current?.getRows('active') ?? []) {
+            const data = row.getData() as T;
+            const id = rowIdOf(data);
+            if (id) {
+                pageById.set(id, data);
+            }
+        }
 
-                return id !== '' && selectedIdsRef.current.has(id);
-            });
+        // Toda la selección (consulta filtrada), no solo filas de la página visible.
+        const rows = [...selectedIdsRef.current].map((id) => {
+            const onPage = pageById.get(id);
+            if (onPage) {
+                return onPage;
+            }
+
+            const numeric = Number(id);
+
+            return {
+                id: Number.isFinite(numeric) && String(numeric) === id ? numeric : id,
+            } as T;
+        });
 
         if (rows.length === 0) {
             return;

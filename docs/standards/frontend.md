@@ -156,9 +156,12 @@ grid mediático 6 cols, sin ServerTable — `c2026-11-20-admin-gallery`):
 4. **Mass actions (opt-in)**: prop `massActions?: MassAction[]` — lista dinámica
    declarada por el Index. Con lista no vacía: checkbox como **primera columna**
    (no ocultable) + desplegable a la **izquierda** de «Mostrar/ocultar columnas»,
-   `disabled` si no hay filas marcadas. Selección = **página actual** (se limpia
-   al paginar/recargar datos). `confirm` reutiliza `ConfirmDialog` (mismo patrón
-   que delete de fila). Sin prop o `[]` → sin columna ni dropdown.
+   `disabled` si no hay filas marcadas. Checkbox de cabecera = **toda la consulta
+   filtrada** (`GET …/table?ids_only=1`, mismo cap que export `EXPORT_MAX_ROWS`);
+   la acción masiva envía **todos** esos ids (no solo la página visible). La
+   selección se conserva al paginar; se limpia al cambiar filtros o tras la
+   acción. `confirm` reutiliza `ConfirmDialog` (mismo patrón que delete de fila).
+   Sin prop o `[]` → sin columna ni dropdown.
    **Norma de agente:** al pedir mass actions en un Index, incluirlas y
    **preguntar qué acciones** lleva el set (no inventar).
 5. **Pie**: a la izquierda `Total: {n}` i18n (`total_registros`, campo `total` del

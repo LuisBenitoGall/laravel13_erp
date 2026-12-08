@@ -3,9 +3,10 @@
 namespace Database\Factories;
 
 use App\Domains\Admin\Enums\WorksiteStatus;
-use App\Domains\Admin\Models\CustomerProvider;
+use App\Domains\Admin\Models\Company;
 use App\Domains\Admin\Models\Worksite;
 use Illuminate\Database\Eloquent\Factories\Factory;
+use Illuminate\Support\Str;
 
 /** @extends Factory<Worksite> */
 class WorksiteFactory extends Factory
@@ -15,36 +16,28 @@ class WorksiteFactory extends Factory
     /** @return array<string, mixed> */
     public function definition(): array
     {
+        $name = 'Obra '.fake()->unique()->city();
+
         return [
-            'customer_provider_id' => CustomerProvider::factory(),
-            'provider_id' => function (array $attributes): int {
-                return (int) CustomerProvider::query()
-                    ->whereKey($attributes['customer_provider_id'])
-                    ->value('provider_id');
-            },
-            'name' => fake()->words(3, true),
+            'company_id' => Company::factory(),
+            'name' => $name,
+            'slug' => Str::slug($name).'-'.fake()->unique()->numerify('###'),
+            'billing_center' => false,
             'status' => WorksiteStatus::Active,
-            'discount_rates' => null,
-            'margin_rate' => null,
         ];
     }
 
-    /**
-     * @param  list<float|int|string>  $rates
-     */
-    public function withDiscountOverride(array $rates = [15, 5]): static
+    public function billingCenter(): static
     {
         return $this->state(fn (): array => [
-            'discount_rates' => $rates,
-            'margin_rate' => null,
+            'billing_center' => true,
         ]);
     }
 
-    public function withMarginOverride(string $rate = '18.0000'): static
+    public function inactive(): static
     {
         return $this->state(fn (): array => [
-            'discount_rates' => null,
-            'margin_rate' => $rate,
+            'status' => WorksiteStatus::Inactive,
         ]);
     }
 }

@@ -40,6 +40,7 @@ use App\Domains\Admin\Http\Controllers\UserPhoneController;
 use App\Domains\Admin\Http\Controllers\VatTypeController;
 use App\Domains\Admin\Http\Controllers\WorkplaceController;
 use App\Domains\Admin\Http\Controllers\WorksiteController;
+use App\Domains\Admin\Http\Controllers\WorksiteLocationController;
 use App\Http\Controllers\AccountController as CompanyAccountPortalController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\ProfileController;
@@ -128,6 +129,8 @@ Route::middleware(['auth', 'company', 'module:settings'])->prefix('settings')->n
     // Geografía global (Country → Province → Town); permisos `countries.*` (D3/D4/D5).
     Route::get('countries/table', [CountryController::class, 'table'])->name('countries.table');
     Route::patch('countries/{country}/status', [CountryController::class, 'updateStatus'])->name('countries.status');
+    Route::post('countries/bulk-status', [CountryController::class, 'bulkStatus'])->name('countries.bulk-status');
+    Route::post('countries/bulk-delete', [CountryController::class, 'bulkDelete'])->name('countries.bulk-delete');
     Route::resource('countries', CountryController::class)->only(['index', 'store', 'update', 'destroy']);
 
     Route::get('countries/{country}/provinces/table', [ProvinceController::class, 'table'])
@@ -138,6 +141,10 @@ Route::middleware(['auth', 'company', 'module:settings'])->prefix('settings')->n
         ->name('countries.provinces.index');
     Route::post('countries/{country}/provinces', [ProvinceController::class, 'store'])
         ->name('countries.provinces.store');
+    Route::post('countries/{country}/provinces/bulk-status', [ProvinceController::class, 'bulkStatus'])
+        ->name('countries.provinces.bulk-status');
+    Route::post('countries/{country}/provinces/bulk-delete', [ProvinceController::class, 'bulkDelete'])
+        ->name('countries.provinces.bulk-delete');
     Route::put('provinces/{province}', [ProvinceController::class, 'update'])->name('provinces.update');
     Route::patch('provinces/{province}/status', [ProvinceController::class, 'updateStatus'])->name('provinces.status');
     Route::delete('provinces/{province}', [ProvinceController::class, 'destroy'])->name('provinces.destroy');
@@ -150,6 +157,10 @@ Route::middleware(['auth', 'company', 'module:settings'])->prefix('settings')->n
         ->name('provinces.towns.index');
     Route::post('provinces/{province}/towns', [TownController::class, 'store'])
         ->name('provinces.towns.store');
+    Route::post('provinces/{province}/towns/bulk-status', [TownController::class, 'bulkStatus'])
+        ->name('provinces.towns.bulk-status');
+    Route::post('provinces/{province}/towns/bulk-delete', [TownController::class, 'bulkDelete'])
+        ->name('provinces.towns.bulk-delete');
     Route::put('towns/{town}', [TownController::class, 'update'])->name('towns.update');
     Route::patch('towns/{town}/status', [TownController::class, 'updateStatus'])->name('towns.status');
     Route::delete('towns/{town}', [TownController::class, 'destroy'])->name('towns.destroy');
@@ -255,12 +266,6 @@ Route::middleware(['auth', 'company', 'module:companies'])->prefix('companies')-
         ->parameters(['customers' => 'customerProvider'])
         ->except(['show', 'destroy']);
 
-    Route::get('customers/{customerProvider}/worksites/table', [WorksiteController::class, 'table'])
-        ->name('customers.worksites.table');
-    Route::resource('customers.worksites', WorksiteController::class)
-        ->parameters(['customers' => 'customerProvider', 'worksites' => 'worksite'])
-        ->except(['show', 'destroy']);
-
     Route::get('workplaces/table', [WorkplaceController::class, 'table'])->name('workplaces.table');
     Route::get('workplaces/geo/countries', [WorkplaceController::class, 'countryOptions'])
         ->name('workplaces.geo.countries');
@@ -274,6 +279,27 @@ Route::middleware(['auth', 'company', 'module:companies'])->prefix('companies')-
         ->whereNumber('workplace')
         ->name('workplaces.delegations.sync');
     Route::resource('workplaces', WorkplaceController::class)->except(['show']);
+
+    // Centros de coste (Worksite) de la company en sesión (≠ Workplace); permisos `worksites.*`.
+    Route::get('worksites/table', [WorksiteController::class, 'table'])->name('worksites.table');
+    Route::patch('worksites/{worksite}/status', [WorksiteController::class, 'updateStatus'])
+        ->name('worksites.status');
+
+    // Direcciones (N) del centro de coste; tab Direcciones del Edit. Authz vía `worksites.*`.
+    Route::scopeBindings()
+        ->prefix('worksites/{worksite}/locations')
+        ->name('worksites.locations.')
+        ->group(function () {
+            Route::get('table', [WorksiteLocationController::class, 'table'])->name('table');
+            Route::post('bulk-status', [WorksiteLocationController::class, 'bulkStatus'])->name('bulk-status');
+            Route::post('bulk-delete', [WorksiteLocationController::class, 'bulkDelete'])->name('bulk-delete');
+            Route::post('/', [WorksiteLocationController::class, 'store'])->name('store');
+            Route::put('{location}', [WorksiteLocationController::class, 'update'])->name('update');
+            Route::patch('{location}/status', [WorksiteLocationController::class, 'updateStatus'])->name('status');
+            Route::delete('{location}', [WorksiteLocationController::class, 'destroy'])->name('destroy');
+        });
+
+    Route::resource('worksites', WorksiteController::class)->except(['show']);
 
     // Delegaciones = Companies hijas de la matriz de sesión (≠ Mis empresas; sin company_accounts).
     Route::get('delegations/table', [DelegationController::class, 'table'])->name('delegations.table');

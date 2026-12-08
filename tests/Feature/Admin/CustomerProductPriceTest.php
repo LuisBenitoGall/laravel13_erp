@@ -114,15 +114,13 @@ it('aísla CustomerProductPrice entre providers (R-TEN-05)', function () {
     ]))->toThrow(ValidationException::class);
 });
 
-it('rechaza obra de otro CP, duplicado null y Auditable en create/update', function () {
+it('rechaza obra de otra company, duplicado null y Auditable en create/update', function () {
     $company = Company::factory()->create(['status' => CompanyStatus::Active]);
     $user = actingAgreedPriceUser($company);
     $cp = makeCp($company);
-    $otherCp = makeCp($company);
     $product = Product::factory()->create(['company_id' => $company->id]);
     $foreignWorksite = Worksite::factory()->create([
-        'customer_provider_id' => $otherCp->id,
-        'provider_id' => $company->id,
+        'company_id' => Company::factory()->create(['status' => CompanyStatus::Active])->id,
     ]);
 
     expect(fn () => app(CreateCustomerProductPrice::class)->handle($cp, [
@@ -152,16 +150,21 @@ it('rechaza obra de otro CP, duplicado null y Auditable en create/update', funct
     expect((string) $updated->price)->toBe('14.250')
         ->and($updated->updated_by)->toBe($user->id);
 
-    $ws = Worksite::factory()->create([
-        'customer_provider_id' => $cp->id,
-        'provider_id' => $company->id,
-    ]);
+    $ws = Worksite::factory()->create(['company_id' => $company->id]);
     $byWorksite = app(CreateCustomerProductPrice::class)->handle($cp, [
         'product_id' => $product->id,
         'worksite_id' => $ws->id,
         'price' => '50',
     ]);
     expect($byWorksite->worksite_id)->toBe($ws->id);
+
+    $otherCp = makeCp($company);
+    $sharedWorksite = app(CreateCustomerProductPrice::class)->handle($otherCp, [
+        'product_id' => $product->id,
+        'worksite_id' => $ws->id,
+        'price' => '51',
+    ]);
+    expect($sharedWorksite->worksite_id)->toBe($ws->id);
 
     app(DeleteCustomerProductPrice::class)->handle($byWorksite);
     expect(CustomerProductPrice::query()->whereKey($byWorksite->id)->exists())->toBeFalse()
@@ -173,10 +176,7 @@ it('permite recreate tras soft-delete del mismo alcance (null y con obra)', func
     actingAgreedPriceUser($company);
     $cp = makeCp($company);
     $product = Product::factory()->create(['company_id' => $company->id]);
-    $ws = Worksite::factory()->create([
-        'customer_provider_id' => $cp->id,
-        'provider_id' => $company->id,
-    ]);
+    $ws = Worksite::factory()->create(['company_id' => $company->id]);
     $lookup = app(LookupCustomerProductPrice::class);
     $create = app(CreateCustomerProductPrice::class);
     $delete = app(DeleteCustomerProductPrice::class);
@@ -242,10 +242,7 @@ it('LookupCustomerProductPrice prioriza obra, hace fallback y ausenta', function
     actingAgreedPriceUser($company);
     $cp = makeCp($company);
     $product = Product::factory()->create(['company_id' => $company->id]);
-    $ws = Worksite::factory()->create([
-        'customer_provider_id' => $cp->id,
-        'provider_id' => $company->id,
-    ]);
+    $ws = Worksite::factory()->create(['company_id' => $company->id]);
     $lookup = app(LookupCustomerProductPrice::class);
 
     expect($lookup->handle($cp, $product, $ws))->toBeNull();
@@ -297,17 +294,14 @@ it('moneda del pactado se lee del ProductPrice vigente', function () {
         ->and((string) $row->price)->toBe('22.000');
 });
 
-it('suite acumulativa F1+F2+F3: ficha y pactado coexisten', function () {
+it('suite acumulativa F1+F3: ficha del CP y pactado por obra coexisten', function () {
     $company = Company::factory()->create(['status' => CompanyStatus::Active]);
     actingAgreedPriceUser($company);
     $cp = makeCp($company, CustomerPricingMode::Discount);
-    $ws = Worksite::factory()->create([
-        'customer_provider_id' => $cp->id,
-        'provider_id' => $company->id,
-    ]);
+    $ws = Worksite::factory()->create(['company_id' => $company->id]);
     $product = Product::factory()->create(['company_id' => $company->id]);
 
-    $effective = app(ResolveEffectiveCustomerPricing::class)->handle($cp, $ws);
+    $effective = app(ResolveEffectiveCustomerPricing::class)->handle($cp);
     expect($effective['source'])->toBe('customer')
         ->and($effective['discount_rates'])->toBe(['10.0000']);
 

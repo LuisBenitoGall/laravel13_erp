@@ -2,11 +2,15 @@
 
 namespace App\Domains\Admin\Http\Controllers;
 
+use App\Domains\Admin\Actions\BulkDeleteTowns;
+use App\Domains\Admin\Actions\BulkUpdateTownStatus;
 use App\Domains\Admin\Actions\CreateTown;
 use App\Domains\Admin\Actions\DeleteTown;
 use App\Domains\Admin\Actions\ToggleTownStatus;
 use App\Domains\Admin\Actions\UpdateTown;
 use App\Domains\Admin\Enums\GeographyStatus;
+use App\Domains\Admin\Http\Requests\BulkDeleteTownsRequest;
+use App\Domains\Admin\Http\Requests\BulkUpdateTownStatusRequest;
 use App\Domains\Admin\Http\Requests\StoreTownRequest;
 use App\Domains\Admin\Http\Requests\ToggleTownStatusRequest;
 use App\Domains\Admin\Http\Requests\TownTableRequest;
@@ -115,5 +119,48 @@ class TownController extends Controller
 
         return to_route('admin.provinces.towns.index', $town->province_id)
             ->with('success', __('poblacion_eliminada'));
+    }
+
+    public function bulkStatus(
+        BulkUpdateTownStatusRequest $request,
+        Province $province,
+        BulkUpdateTownStatus $action,
+    ): RedirectResponse {
+        /** @var list<int> $ids */
+        $ids = array_map('intval', $request->validated('ids'));
+        $status = GeographyStatus::from($request->validated('status'));
+
+        $this->authorizeEach('update', $province, $ids);
+        $count = $action->handle($province, $ids, $status);
+
+        return back()->with(
+            'success',
+            __(
+                $status === GeographyStatus::Active ? 'poblaciones_activadas' : 'poblaciones_desactivadas',
+                ['count' => $count],
+            ),
+        );
+    }
+
+    public function bulkDelete(
+        BulkDeleteTownsRequest $request,
+        Province $province,
+        BulkDeleteTowns $action,
+    ): RedirectResponse {
+        /** @var list<int> $ids */
+        $ids = array_map('intval', $request->validated('ids'));
+
+        $this->authorizeEach('delete', $province, $ids);
+        $action->handle($province, $ids);
+
+        return back()->with('success', __('poblaciones_eliminadas'));
+    }
+
+    /** @param  list<int>  $ids */
+    private function authorizeEach(string $ability, Province $province, array $ids): void
+    {
+        foreach ($province->towns()->whereKey($ids)->get() as $town) {
+            $this->authorize($ability, $town);
+        }
     }
 }

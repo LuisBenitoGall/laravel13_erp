@@ -14,20 +14,14 @@ class WorksiteResource extends JsonResource
     {
         return [
             'id' => $this->id,
-            'customer_provider_id' => $this->customer_provider_id,
             'name' => $this->name,
+            'slug' => $this->slug,
+            'billing_center' => (bool) $this->billing_center,
             'status' => $this->status->value,
-            'discount_rates' => $this->discount_rates === null
-                ? null
-                : array_map(
-                    static fn (mixed $rate): string => (string) $rate,
-                    $this->discount_rates,
-                ),
-            'margin_rate' => $this->margin_rate !== null ? (string) $this->margin_rate : null,
             'created_at' => $this->created_at?->toIso8601String(),
             'updated_at' => $this->updated_at?->toIso8601String(),
-            'created_by' => $this->created_by,
-            'updated_by' => $this->updated_by,
+            'created_by_name' => $this->relationLoaded('creator') ? $this->creator?->name : null,
+            'updated_by_name' => $this->relationLoaded('updater') ? $this->updater?->name : null,
         ];
     }
 }

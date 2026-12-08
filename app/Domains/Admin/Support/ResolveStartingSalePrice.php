@@ -19,7 +19,7 @@ use App\Domains\Catalog\Models\Product;
  *     discount_rates?: list<string>|null,
  *     margin_rate?: string|null,
  *     agreed_price?: string|null,
- *     sheet_source?: 'customer'|'worksite'|'pvp'|null
+ *     sheet_source?: 'customer'|'pvp'|null
  * }
  * @phpstan-type StartingSalePriceResult array{
  *     resolved_price: string|null,
@@ -91,7 +91,7 @@ final class ResolveStartingSalePrice
             ];
         }
 
-        $sheet = $this->resolveSheet->handle($customerProvider, $worksite);
+        $sheet = $this->resolveSheet->handle($customerProvider);
 
         if ($sheet['mode'] === CustomerPricingMode::Discount) {
             $rates = $sheet['discount_rates'] ?? [];

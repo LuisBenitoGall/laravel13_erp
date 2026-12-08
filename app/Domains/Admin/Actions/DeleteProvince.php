@@ -8,15 +8,24 @@ use Illuminate\Validation\ValidationException;
 
 class DeleteProvince
 {
-    /** D7: se bloquea el borrado si hay poblaciones no eliminadas. */
     public function handle(Province $province): void
+    {
+        $this->ensureDeletable($province);
+
+        DB::transaction(fn () => $province->delete());
+    }
+
+    /**
+     * D7: se bloquea el borrado si hay poblaciones no eliminadas.
+     *
+     * @throws ValidationException
+     */
+    public function ensureDeletable(Province $province): void
     {
         if ($province->towns()->exists()) {
             throw ValidationException::withMessages([
                 'province' => __('provincia_con_poblaciones'),
             ]);
         }
-
-        DB::transaction(fn () => $province->delete());
     }
 }

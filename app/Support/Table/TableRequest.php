@@ -67,6 +67,7 @@ abstract class TableRequest extends FormRequest
             'filter.*.type' => ['required_with:filter', 'string'],
             'filter.*.value' => ['nullable'],
             'export' => ['sometimes', 'string', 'in:xlsx,csv,pdf'],
+            'ids_only' => ['sometimes', 'boolean'],
         ];
     }
 
@@ -90,6 +91,12 @@ abstract class TableRequest extends FormRequest
     public function wantsExport(): bool
     {
         return $this->exportFormat() !== null;
+    }
+
+    /** Solo ids de la consulta filtrada (mass select-all; mismo cap que export). */
+    public function wantsIdsOnly(): bool
+    {
+        return $this->boolean('ids_only');
     }
 
     /**

@@ -9,7 +9,6 @@ use Database\Factories\CustomerProviderFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
-use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
 /**
@@ -59,12 +58,6 @@ class CustomerProvider extends Model
     public function customer(): BelongsTo
     {
         return $this->belongsTo(Company::class, 'customer_id');
-    }
-
-    /** @return HasMany<Worksite, $this> */
-    public function worksites(): HasMany
-    {
-        return $this->hasMany(Worksite::class);
     }
 
     protected static function newFactory(): CustomerProviderFactory

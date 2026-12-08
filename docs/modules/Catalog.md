@@ -95,18 +95,20 @@ categoría/etiqueta.
 **Backlog precios de venta (roadmap):**
 - **Fase 1 (hecha en Admin):** defaults modalidad+valores en
   `CustomerProvider` (`none`|`discount`|`margin`).
-- **Fase 2 (hecha en Admin):** defaults en Worksite/CC (unset hereda;
-  valores propios sustituyen ficha cliente; reset seguro al cambiar radio
-  del cliente; helper `ResolveEffectiveCustomerPricing`).
+- **Fase 2 (retirada en `c2026-12-08-worksites-master`):** los overrides
+  de tarifa en Worksite/CC ya no existen; Worksite es maestro de la
+  Company (`company_id`) sin rates y `ResolveEffectiveCustomerPricing`
+  lee solo el `CustomerProvider`. Tarifa-por-CC = change futuro
+  (pivote/vínculo) si negocio lo retoma.
 - **Fase 3 (hecha en Admin):** precio pactado persistido/lookup
-  (`CustomerProductPrice`; producto × `CustomerProvider` × obra
-  opcional; moneda = PVP vigente; sin UI CRUD aún).
+  (`CustomerProductPrice`; producto × `CustomerProvider` × centro de
+  coste/`Worksite` opcional; moneda = PVP vigente; sin UI CRUD aún).
 - **Fase 4 (hecha en Admin):** motor `ResolveStartingSalePrice` (pactado →
   ficha efectiva → PVP; cascada % / margen sobre PVP; round 3; sin UI).
 - **Fase 5:** enganche pedido/líneas + snapshot de valores.
-- **Invariantes (contrato, sin código aquí):** ficha≠documento; cliente↔CC:
-  unset → hereda ficha cliente; con valores propios **sustituye** (no
-  concatena); **pactado pisa ficha**; **desglose solo proveedor** (cliente
+- **Invariantes (contrato, sin código aquí):** ficha≠documento; ficha
+  solo a nivel `CustomerProvider` (sin rates en `worksites`); el centro
+  de coste solo acota el pactado; **pactado pisa ficha**; **desglose solo proveedor** (cliente
   ve `resolved_price`); descuentos de pedido en cascada (F5); sin margen
   nuevo en pedido; snapshot de valores en documento.
 

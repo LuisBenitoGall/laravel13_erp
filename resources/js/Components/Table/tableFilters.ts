@@ -12,6 +12,8 @@ export type TableQuery = {
     size?: number | string;
     sort?: unknown;
     exportFormat?: 'xlsx' | 'pdf';
+    /** Mass select-all: ids de toda la consulta filtrada (sin paginar). */
+    idsOnly?: boolean;
 };
 
 export function isActiveTableFilter(filter: TableFilter): boolean {
@@ -63,6 +65,10 @@ export function buildTableEndpointUrl(
 
     if (query.exportFormat !== undefined) {
         url.searchParams.set('export', query.exportFormat);
+    }
+
+    if (query.idsOnly) {
+        url.searchParams.set('ids_only', '1');
     }
 
     if (query.page !== undefined) {

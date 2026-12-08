@@ -3,36 +3,26 @@
 namespace App\Domains\Admin\Actions;
 
 use App\Domains\Admin\Enums\WorksiteStatus;
-use App\Domains\Admin\Models\CustomerProvider;
 use App\Domains\Admin\Models\Worksite;
-use App\Domains\Admin\Support\NormalizeWorksitePricing;
+use App\Support\Strings\UniqueSlug;
 use Illuminate\Support\Facades\DB;
 
 class CreateWorksite
 {
     /**
-     * @param  array{
-     *     name: string,
-     *     status?: string|WorksiteStatus,
-     *     discount_rates?: list<float|int|string>|null,
-     *     margin_rate?: string|float|int|null
-     * }  $data
+     * @param  array{name: string, billing_center?: bool, status?: string|WorksiteStatus}  $data
      */
-    public function handle(CustomerProvider $customerProvider, array $data): Worksite
+    public function handle(array $data): Worksite
     {
-        return DB::transaction(function () use ($customerProvider, $data): Worksite {
-            $status = $data['status'] ?? WorksiteStatus::Active;
-            if (is_string($status)) {
-                $status = WorksiteStatus::from($status);
-            }
+        return DB::transaction(function () use ($data): Worksite {
+            $data['slug'] = UniqueSlug::from(
+                $data['name'],
+                fn (string $slug): bool => Worksite::query()->withTrashed()->where('slug', $slug)->exists(),
+            );
+            $data['billing_center'] = (bool) ($data['billing_center'] ?? false);
+            $data['status'] ??= WorksiteStatus::Active->value;
 
-            return Worksite::query()->create([
-                'customer_provider_id' => $customerProvider->id,
-                'provider_id' => $customerProvider->provider_id,
-                'name' => $data['name'],
-                'status' => $status,
-                ...NormalizeWorksitePricing::fields($customerProvider->pricing_mode, $data),
-            ]);
+            return Worksite::query()->create($data);
         });
     }
 }

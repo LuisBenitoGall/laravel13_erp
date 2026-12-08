@@ -90,8 +90,8 @@ empresa preferente.
   ausencia de tenancy.
 - **R-TEN-02** Todo modelo de negocio usa el trait `BelongsToCompany`, que aplica un global
   scope por la empresa activa y rellena la columna de ancla en `creating`. Por defecto la
-  columna es `company_id`; excepciones documentadas: `CustomerProvider` / `Worksite`
-  anclan en `provider_id` vía `companyIdColumn()`; `CustomerProductPrice` **no** lleva
+  columna es `company_id`; excepciones documentadas: `CustomerProvider` ancla en
+  `provider_id` vía `companyIdColumn()`; `CustomerProductPrice` **no** lleva
   columna de ancla propia (tenant vía `customer_providers.provider_id` + scope; R-TEN-05
   obligatorio; ver glosario).
 - **R-TEN-03** La empresa activa se resuelve UNA vez por request en el middleware

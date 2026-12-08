@@ -76,8 +76,7 @@ it('pactado obra gana y no aplica ficha', function () {
     actingResolveUser($company);
     $cp = makeResolveCp($company, CustomerPricingMode::Discount);
     $ws = Worksite::factory()->create([
-        'customer_provider_id' => $cp->id,
-        'provider_id' => $company->id,
+        'company_id' => $company->id,
         'status' => WorksiteStatus::Active,
     ]);
     $product = productWithPvp($company, '100.000');
@@ -131,22 +130,21 @@ it('ficha discount aplica cascada sobre PVP', function () {
         ->and($result['breakdown']['sheet_source'])->toBe('customer');
 });
 
-it('override Worksite discount sustituye lista del cliente', function () {
+it('Worksite sin pactado no altera los rates de ficha del CP', function () {
     $company = Company::factory()->create(['status' => CompanyStatus::Active]);
     actingResolveUser($company);
     $cp = makeResolveCp($company, CustomerPricingMode::Discount, ['10.0000']);
-    $ws = Worksite::factory()->withDiscountOverride(['20.0000'])->create([
-        'customer_provider_id' => $cp->id,
-        'provider_id' => $company->id,
-    ]);
+    $ws = Worksite::factory()->create(['company_id' => $company->id]);
     $product = productWithPvp($company, '100.000');
 
-    $result = app(ResolveStartingSalePrice::class)->handle($product, $cp, $ws);
+    $withWorksite = app(ResolveStartingSalePrice::class)->handle($product, $cp, $ws);
+    $withoutWorksite = app(ResolveStartingSalePrice::class)->handle($product, $cp, null);
 
-    expect($result['resolved_price'])->toBe('80.000')
-        ->and($result['origin'])->toBe(StartingSalePriceOrigin::SheetDiscount)
-        ->and($result['breakdown']['sheet_source'])->toBe('worksite')
-        ->and($result['breakdown']['discount_rates'])->toBe(['20.0000']);
+    expect($withWorksite['resolved_price'])->toBe('90.000')
+        ->and($withWorksite['origin'])->toBe(StartingSalePriceOrigin::SheetDiscount)
+        ->and($withWorksite['breakdown']['sheet_source'])->toBe('customer')
+        ->and($withWorksite['breakdown']['discount_rates'])->toBe(['10.0000'])
+        ->and($withWorksite)->toBe($withoutWorksite);
 });
 
 it('ficha margin calcula markup sobre PVP', function () {

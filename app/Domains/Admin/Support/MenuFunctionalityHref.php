@@ -16,6 +16,7 @@ final class MenuFunctionalityHref
             'delegations' => route('admin.delegations.index', absolute: false),
             'company-directory' => route('admin.company-directory.index', absolute: false),
             'workplaces' => route('admin.workplaces.index', absolute: false),
+            'worksites' => route('admin.worksites.index', absolute: false),
             'customers' => route('admin.customers.index', absolute: false),
             'company-settings' => route('admin.company-settings.index', absolute: false),
             'company-modules' => route('admin.company-modules.index', absolute: false),

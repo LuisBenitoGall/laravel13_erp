@@ -3,24 +3,28 @@
 namespace App\Domains\Admin\Models;
 
 use App\Domains\Admin\Enums\WorksiteStatus;
+use App\Models\User;
 use App\Support\Models\Concerns\Auditable;
 use App\Support\Models\Concerns\BelongsToCompany;
 use Database\Factories\WorksiteFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
 /**
- * Obra / CC del cliente comercial (slice pricing Fase 2).
+ * Centro de coste de la company en sesión (≠ Workplace). Sin tarifas en ficha:
+ * cualquier CustomerProvider con `provider_id` = `company_id` puede referenciarla.
  *
  * @property int $id
- * @property int $customer_provider_id
- * @property int $provider_id
+ * @property int $company_id
  * @property string $name
+ * @property string $slug
+ * @property bool $billing_center
  * @property WorksiteStatus $status
- * @property list<float|int|string>|null $discount_rates
- * @property string|null $margin_rate
+ * @property int|null $created_by
+ * @property int|null $updated_by
  */
 class Worksite extends Model
 {
@@ -28,38 +32,43 @@ class Worksite extends Model
     use Auditable, BelongsToCompany, HasFactory, SoftDeletes;
 
     protected $fillable = [
-        'customer_provider_id',
-        'provider_id',
+        'company_id',
         'name',
+        'slug',
+        'billing_center',
         'status',
-        'discount_rates',
-        'margin_rate',
     ];
-
-    protected function companyIdColumn(): string
-    {
-        return 'provider_id';
-    }
 
     protected function casts(): array
     {
         return [
+            'billing_center' => 'boolean',
             'status' => WorksiteStatus::class,
-            'discount_rates' => 'array',
-            'margin_rate' => 'decimal:4',
         ];
     }
 
-    /** @return BelongsTo<CustomerProvider, $this> */
-    public function customerProvider(): BelongsTo
+    /** @return BelongsTo<Company, $this> */
+    public function company(): BelongsTo
     {
-        return $this->belongsTo(CustomerProvider::class);
+        return $this->belongsTo(Company::class);
     }
 
-    /** @return BelongsTo<Company, $this> */
-    public function provider(): BelongsTo
+    /** @return HasMany<WorksiteLocation, $this> */
+    public function locations(): HasMany
     {
-        return $this->belongsTo(Company::class, 'provider_id');
+        return $this->hasMany(WorksiteLocation::class);
+    }
+
+    /** @return BelongsTo<User, $this> */
+    public function creator(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'created_by');
+    }
+
+    /** @return BelongsTo<User, $this> */
+    public function updater(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'updated_by');
     }
 
     protected static function newFactory(): WorksiteFactory

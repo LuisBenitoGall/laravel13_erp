@@ -10,7 +10,7 @@ use App\Support\Tenancy\CurrentCompany;
 use Illuminate\Validation\ValidationException;
 
 /**
- * Integridad de alcance para pactados (obra ∈ CP, producto del tenant, unicidad).
+ * Integridad de alcance para pactados (obra y producto del provider, unicidad).
  */
 final class AssertCustomerProductPriceScope
 {
@@ -37,12 +37,12 @@ final class AssertCustomerProductPriceScope
         $belongs = Worksite::query()
             ->withoutGlobalScope('company')
             ->whereKey($worksiteId)
-            ->where('customer_provider_id', $customerProvider->id)
+            ->where('company_id', $customerProvider->provider_id)
             ->exists();
 
         if (! $belongs) {
             throw ValidationException::withMessages([
-                'worksite_id' => __('precio_pactado_obra_ajena'),
+                'worksite_id' => __('precio_pactado_centro_coste_ajeno'),
             ]);
         }
     }

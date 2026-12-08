@@ -8,8 +8,19 @@ use Illuminate\Validation\ValidationException;
 
 class DeleteCountry
 {
-    /** D7: se bloquea el borrado si hay provincias no eliminadas (sin huérfanos silenciosos). */
     public function handle(Country $country): void
+    {
+        $this->ensureDeletable($country);
+
+        DB::transaction(fn () => $country->delete());
+    }
+
+    /**
+     * D7: se bloquea el borrado si hay provincias o tipos de IVA no eliminados (sin huérfanos silenciosos).
+     *
+     * @throws ValidationException
+     */
+    public function ensureDeletable(Country $country): void
     {
         if ($country->provinces()->exists()) {
             throw ValidationException::withMessages([
@@ -22,7 +33,5 @@ class DeleteCountry
                 'country' => __('pais_con_tipos_iva'),
             ]);
         }
-
-        DB::transaction(fn () => $country->delete());
     }
 }

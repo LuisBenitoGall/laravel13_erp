@@ -150,7 +150,7 @@ class WorkplaceController extends Controller
             ->with('success', __('centro_trabajo_eliminado'));
     }
 
-    /** Cascada geografía para actores con workplaces.* (sin exigir countries.view). */
+    /** Cascada geografía para actores con workplaces.* o worksites.update (sin exigir countries.view). */
     public function countryOptions(): JsonResponse
     {
         $this->authorizeGeographyCascade();
@@ -203,6 +203,8 @@ class WorkplaceController extends Controller
             $user !== null && (
                 $user->can('create', Workplace::class)
                 || $user->can('workplaces.update')
+                // Direcciones de centro de coste (WorksiteLocation) reutilizan esta cascada.
+                || $user->can('worksites.update')
                 // Delegaciones editan sedes de la hija sin workplaces.* (sesión = matriz).
                 || $user->can('createDelegation')
                 || $user->can('updateDelegation')

@@ -5,9 +5,11 @@ use App\Domains\Admin\Models\Company;
 use App\Domains\Admin\Models\Province;
 use App\Domains\Admin\Models\Role;
 use App\Domains\Admin\Models\Town;
+use App\Http\Middleware\EnsureModuleIsActive;
 use App\Models\User;
 use Database\Seeders\AdminCatalogSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Spatie\Permission\Models\Permission;
 use Spatie\Permission\PermissionRegistrar;
 
 uses(RefreshDatabase::class);
@@ -94,4 +96,65 @@ it('poblaciones: listado solo de la provincia padre y CRUD anidado', function ()
 
     expect(Town::query()->whereKey($olot->id)->exists())->toBeFalse()
         ->and(Town::withTrashed()->whereKey($olot->id)->exists())->toBeTrue();
+});
+
+it('bulk-status y bulk-delete de poblaciones aplican a las seleccionadas de la provincia', function () {
+    $province = Province::factory()->create();
+    $towns = Town::factory()->count(2)->create(['province_id' => $province->id]);
+    $ids = $towns->pluck('id')->all();
+
+    $this->post(route('admin.provinces.towns.bulk-status', $province), [
+        'ids' => $ids,
+        'status' => 'inactive',
+    ])->assertRedirect()->assertSessionHas('success', __('poblaciones_desactivadas', ['count' => 2]));
+
+    expect(Town::query()->whereKey($ids)->pluck('status')->unique()->all())
+        ->toBe([GeographyStatus::Inactive]);
+
+    $this->post(route('admin.provinces.towns.bulk-delete', $province), ['ids' => $ids])
+        ->assertRedirect()
+        ->assertSessionHas('success', __('poblaciones_eliminadas'));
+
+    expect(Town::query()->whereKey($ids)->exists())->toBeFalse()
+        ->and(Town::withTrashed()->whereKey($ids)->count())->toBe(2);
+});
+
+it('bulk de poblaciones rechaza ids de otra provincia', function () {
+    $province = Province::factory()->create();
+    $foreign = Town::factory()->create(['province_id' => Province::factory()->create()->id]);
+
+    $this->post(route('admin.provinces.towns.bulk-status', $province), [
+        'ids' => [$foreign->id],
+        'status' => 'inactive',
+    ])->assertSessionHasErrors('ids.0');
+
+    $this->post(route('admin.provinces.towns.bulk-delete', $province), ['ids' => [$foreign->id]])
+        ->assertSessionHasErrors('ids.0');
+
+    expect($foreign->refresh()->status)->toBe(GeographyStatus::Active)
+        ->and($foreign->trashed())->toBeFalse();
+});
+
+it('bulk de poblaciones sin countries.update / countries.delete responde 403', function () {
+    $province = Province::factory()->create();
+    $town = Town::factory()->create(['province_id' => $province->id]);
+
+    // `settings` es AdminOnly: se aísla el gate de módulo para ejercitar la Policy.
+    $this->withoutMiddleware(EnsureModuleIsActive::class);
+
+    $viewer = User::factory()->create();
+    setPermissionsTeamId($this->company->id);
+    Permission::findOrCreate('settings.access');
+    $viewer->givePermissionTo(['settings.access', 'countries.view']);
+    actingWithCompany($viewer, $this->company);
+
+    $this->post(route('admin.provinces.towns.bulk-status', $province), [
+        'ids' => [$town->id],
+        'status' => 'inactive',
+    ])->assertForbidden();
+    $this->post(route('admin.provinces.towns.bulk-delete', $province), ['ids' => [$town->id]])
+        ->assertForbidden();
+
+    expect($town->refresh()->status)->toBe(GeographyStatus::Active)
+        ->and($town->trashed())->toBeFalse();
 });

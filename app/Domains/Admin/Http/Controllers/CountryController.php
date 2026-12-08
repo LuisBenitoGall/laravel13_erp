@@ -2,11 +2,15 @@
 
 namespace App\Domains\Admin\Http\Controllers;
 
+use App\Domains\Admin\Actions\BulkDeleteCountries;
+use App\Domains\Admin\Actions\BulkUpdateCountryStatus;
 use App\Domains\Admin\Actions\CreateCountry;
 use App\Domains\Admin\Actions\DeleteCountry;
 use App\Domains\Admin\Actions\ToggleCountryStatus;
 use App\Domains\Admin\Actions\UpdateCountry;
 use App\Domains\Admin\Enums\GeographyStatus;
+use App\Domains\Admin\Http\Requests\BulkDeleteCountriesRequest;
+use App\Domains\Admin\Http\Requests\BulkUpdateCountryStatusRequest;
 use App\Domains\Admin\Http\Requests\CountryTableRequest;
 use App\Domains\Admin\Http\Requests\StoreCountryRequest;
 use App\Domains\Admin\Http\Requests\ToggleCountryStatusRequest;
@@ -86,5 +90,42 @@ class CountryController extends Controller
 
         return to_route('admin.countries.index')
             ->with('success', __('pais_eliminado'));
+    }
+
+    public function bulkStatus(BulkUpdateCountryStatusRequest $request, BulkUpdateCountryStatus $action): RedirectResponse
+    {
+        /** @var list<int> $ids */
+        $ids = array_map('intval', $request->validated('ids'));
+        $status = GeographyStatus::from($request->validated('status'));
+
+        $this->authorizeEach('update', $ids);
+        $count = $action->handle($ids, $status);
+
+        return back()->with(
+            'success',
+            __(
+                $status === GeographyStatus::Active ? 'paises_activados' : 'paises_desactivados',
+                ['count' => $count],
+            ),
+        );
+    }
+
+    public function bulkDelete(BulkDeleteCountriesRequest $request, BulkDeleteCountries $action): RedirectResponse
+    {
+        /** @var list<int> $ids */
+        $ids = array_map('intval', $request->validated('ids'));
+
+        $this->authorizeEach('delete', $ids);
+        $action->handle($ids);
+
+        return back()->with('success', __('paises_eliminados'));
+    }
+
+    /** @param  list<int>  $ids */
+    private function authorizeEach(string $ability, array $ids): void
+    {
+        foreach (Country::query()->whereKey($ids)->get() as $country) {
+            $this->authorize($ability, $country);
+        }
     }
 }

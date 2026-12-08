@@ -82,6 +82,10 @@ class TableBuilder
 
     public function json(): JsonResponse
     {
+        if ($this->request !== null && $this->request->wantsIdsOnly()) {
+            return $this->idsOnlyJson();
+        }
+
         $paginator = $this->paginate();
         $items = $paginator->items();
 
@@ -97,6 +101,36 @@ class TableBuilder
             'data' => $data,
             'last_page' => $paginator->lastPage(),
             'total' => $paginator->total(),
+        ]);
+    }
+
+    /**
+     * Ids de todas las filas que coinciden con filtros/sort actuales (cap export).
+     */
+    public function idsOnlyJson(): JsonResponse
+    {
+        if ($this->request === null || $this->query === null) {
+            throw new \RuntimeException('TableBuilder requires for() and request().');
+        }
+
+        $max = TableRequest::EXPORT_MAX_ROWS;
+
+        $this->applyFilters();
+        $this->applySorts();
+
+        $count = (clone $this->query)->count();
+
+        if ($count > $max) {
+            abort(422, __('exportacion_limite_filas', ['max' => $max]));
+        }
+
+        $key = $this->query->getModel()->getKeyName();
+        /** @var list<int|string> $ids */
+        $ids = $this->query->limit($max)->pluck($key)->all();
+
+        return response()->json([
+            'ids' => $ids,
+            'total' => $count,
         ]);
     }
 

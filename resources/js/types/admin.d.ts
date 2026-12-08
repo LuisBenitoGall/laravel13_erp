@@ -165,6 +165,39 @@ export type WorkplaceRow = {
     updated_at?: string | null;
 };
 
+/** `WorksiteResource`: centro de coste Company-owned (sin tarifas). */
+export type WorksiteRow = {
+    id: number;
+    name: string;
+    slug: string;
+    billing_center: boolean;
+    status: 'active' | 'inactive';
+    created_at?: string | null;
+    updated_at?: string | null;
+    created_by_name?: string | null;
+    updated_by_name?: string | null;
+};
+
+/** `WorksiteLocationResource`: dirección (N) de un centro de coste. */
+export type WorksiteLocationRow = {
+    id: number;
+    worksite_id: number;
+    address: string;
+    cp: string | null;
+    town_id: number | null;
+    town_name?: string | null;
+    province_id?: number | null;
+    province_name?: string | null;
+    country_id?: number | null;
+    country_name?: string | null;
+    /** Calle, cp + población, provincia, país (omite vacíos). */
+    address_label: string;
+    featured: boolean;
+    status: 'active' | 'inactive';
+    created_at?: string | null;
+    updated_at?: string | null;
+};
+
 export interface BankRow {
     id: number;
     name: string;

@@ -72,3 +72,25 @@ it('filtra por search whitelist', function () {
     expect($payload['total'])->toBe(1)
         ->and($payload['data'][0]['name'])->toBe('Beta');
 });
+
+it('ids_only devuelve todos los ids filtrados sin paginar', function () {
+    $request = TenantProbeTableRequest::create('/table', 'GET', [
+        'ids_only' => 1,
+        'filter' => [['field' => 'search', 'type' => 'like', 'value' => 'a']],
+    ]);
+    $request->setContainer(app())->setRedirector(app('redirect'));
+    $request->validateResolved();
+
+    $payload = app(TableBuilder::class)
+        ->for(TenantProbe::query())
+        ->searchable(['name'])
+        ->request($request)
+        ->json()
+        ->getData(true);
+
+    // Alpha, Beta, Gamma — los tres contienen «a».
+    expect($payload)->toHaveKeys(['ids', 'total'])
+        ->and($payload['total'])->toBe(3)
+        ->and($payload['ids'])->toHaveCount(3)
+        ->and($payload)->not->toHaveKey('data');
+});

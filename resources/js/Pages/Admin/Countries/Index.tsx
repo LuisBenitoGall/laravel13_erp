@@ -1,11 +1,15 @@
 import { router, useForm } from '@inertiajs/react';
 import { Map, Pencil, Plus } from 'lucide-react';
-import { FormEvent, type ReactNode, useMemo, useState } from 'react';
+import { FormEvent, type ReactNode, useCallback, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 
 import { Field, Input, Select } from '@/Components/Form';
-import ServerTable, { type ColumnDef, type RowAction } from '@/Components/Table/ServerTable';
+import ServerTable, {
+    type ColumnDef,
+    type MassAction,
+    type RowAction,
+} from '@/Components/Table/ServerTable';
 import { Button } from '@/Components/ui/button';
 import {
     Dialog,
@@ -175,6 +179,62 @@ export default function Index() {
         },
     ];
 
+    const refreshTable = useCallback((): void => {
+        setTableKey((key) => key + 1);
+    }, []);
+
+    const toastFirstError = useCallback((errors: Record<string, string>): void => {
+        const message = Object.values(errors)[0];
+        if (message) {
+            toast.error(String(message));
+        }
+    }, []);
+
+    // Mass: header select-all = consulta filtrada entera (ServerTable); acción usa todos los ids.
+    const massActions = useMemo<MassAction<CountryRow>[]>(() => {
+        const bulkStatus = (rows: CountryRow[], status: 'active' | 'inactive') => {
+            router.post(
+                '/admin/settings/countries/bulk-status',
+                { ids: rows.map((row) => row.id), status },
+                {
+                    preserveScroll: true,
+                    onSuccess: refreshTable,
+                    onError: toastFirstError,
+                },
+            );
+        };
+
+        return [
+            {
+                id: 'activate',
+                labelKey: 'activar',
+                onAction: (rows) => bulkStatus(rows, 'active'),
+            },
+            {
+                id: 'deactivate',
+                labelKey: 'desactivar',
+                onAction: (rows) => bulkStatus(rows, 'inactive'),
+            },
+            {
+                id: 'delete',
+                labelKey: 'eliminar',
+                variant: 'danger',
+                confirm: { titleKey: 'confirmar_eliminar_paises_masivo' },
+                onAction: (rows) => {
+                    router.post(
+                        '/admin/settings/countries/bulk-delete',
+                        { ids: rows.map((row) => row.id) },
+                        {
+                            preserveScroll: true,
+                            onSuccess: refreshTable,
+                            onError: toastFirstError,
+                        },
+                    );
+                },
+            },
+        ];
+    }, [refreshTable, toastFirstError]);
+
     function renderFields(
         form: typeof createForm,
         prefix: string,
@@ -256,6 +316,7 @@ export default function Index() {
                 persistKey="admin.countries"
                 exportable={false}
                 rowActions={rowActions}
+                massActions={massActions}
             />
 
             <Dialog open={createOpen} onOpenChange={setCreateOpen}>

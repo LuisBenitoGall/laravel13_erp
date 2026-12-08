@@ -168,6 +168,7 @@ class MenuBuilder
             'delegations' => __('delegaciones'),
             'company-directory' => __('directorio'),
             'workplaces' => __('centros_de_trabajo'),
+            'worksites' => __('centros_de_coste'),
             'company-settings' => __('configuracion_de_la_empresa'),
             'payment-methods' => __('metodos_de_pago'),
             'contents' => __('contenidos'),
