@@ -14,12 +14,12 @@ import {
 } from '@/Components/Form';
 import { Button } from '@/Components/ui/button';
 import type {
+    NumberingPatternLimits,
+    NumberingPatternRow,
+    NumberingPatternStatus,
     NumberingSegment,
     NumberingSegmentType,
-    ProductPatternLimits,
-    ProductPatternRow,
-    ProductPatternStatus,
-} from '@/types/catalog';
+} from '@/types/numbering';
 
 import { patternPreview } from './patternPreview';
 
@@ -33,11 +33,15 @@ type SegmentDraft = {
 type Props = {
     mode: 'create' | 'edit';
     submitUrl: string;
-    initial?: ProductPatternRow;
-    limits?: ProductPatternLimits;
+    /** Listado al que vuelve Cancelar. */
+    indexUrl: string;
+    /** `FormHelpScope` del form (p. ej. `product_patterns`). */
+    helpScope: string;
+    /** Prefijo de ids / data-testid de los controles (p. ej. `product-pattern`). */
+    idPrefix: string;
+    initial?: NumberingPatternRow;
+    limits?: NumberingPatternLimits;
 };
-
-const INDEX_URL = '/admin/products/patterns';
 
 const SEGMENT_LABEL_KEYS: Record<NumberingSegmentType, string> = {
     text: 'segmento_texto',
@@ -45,13 +49,22 @@ const SEGMENT_LABEL_KEYS: Record<NumberingSegmentType, string> = {
     year: 'anio',
 };
 
-export default function ProductPatternForm({ mode, submitUrl, initial, limits }: Props) {
+/** Builder de NumberingPattern: Create con segmentos + preview; Edit solo meta (segmentos RO). */
+export default function NumberingPatternForm({
+    mode,
+    submitUrl,
+    indexUrl,
+    helpScope,
+    idPrefix,
+    initial,
+    limits,
+}: Props) {
     const { t } = useTranslation();
     const nextUid = useRef(1);
 
     const form = useForm({
         name: initial?.name ?? '',
-        status: (initial?.status ?? 'inactive') as ProductPatternStatus,
+        status: (initial?.status ?? 'inactive') as NumberingPatternStatus,
         is_default: initial?.is_default ?? false,
         segments: (mode === 'create'
             ? [{ uid: 0, type: 'digits', value: '', width: '5' }]
@@ -142,7 +155,7 @@ export default function ProductPatternForm({ mode, submitUrl, initial, limits }:
     };
 
     return (
-        <FormHelpScope value="product_patterns">
+        <FormHelpScope value={helpScope}>
             <form
                 onSubmit={onSubmit}
                 className="space-y-4 rounded-xl border border-slate-200 bg-white p-6"
@@ -150,13 +163,13 @@ export default function ProductPatternForm({ mode, submitUrl, initial, limits }:
             >
                 <Field
                     label={t('nombre')}
-                    htmlFor="product-pattern-name"
+                    htmlFor={`${idPrefix}-name`}
                     fieldKey="name"
                     error={form.errors.name}
                     required
                 >
                     <Input
-                        id="product-pattern-name"
+                        id={`${idPrefix}-name`}
                         value={form.data.name}
                         maxLength={255}
                         onChange={(e) => form.setData('name', e.target.value)}
@@ -166,16 +179,16 @@ export default function ProductPatternForm({ mode, submitUrl, initial, limits }:
                 <div className="flex flex-wrap items-start gap-x-8 gap-y-3">
                     <Field
                         label={t('estado')}
-                        htmlFor="product-pattern-status"
+                        htmlFor={`${idPrefix}-status`}
                         fieldKey="status"
                         error={form.errors.status}
                         className="w-full md:w-[30%]"
                     >
                         <Select
-                            id="product-pattern-status"
+                            id={`${idPrefix}-status`}
                             options={statusOptions}
                             value={form.data.status}
-                            onChange={(value) => form.setData('status', value as ProductPatternStatus)}
+                            onChange={(value) => form.setData('status', value as NumberingPatternStatus)}
                             placeholder={t('elegir')}
                         />
                     </Field>
@@ -183,14 +196,14 @@ export default function ProductPatternForm({ mode, submitUrl, initial, limits }:
                     {mode === 'edit' ? (
                         <Field
                             label={t('por_defecto')}
-                            htmlFor="product-pattern-is-default"
+                            htmlFor={`${idPrefix}-is-default`}
                             fieldKey="is_default"
                             error={form.errors.is_default}
                             tipAlign="center"
                             className="w-auto"
                         >
                             <Switch
-                                id="product-pattern-is-default"
+                                id={`${idPrefix}-is-default`}
                                 className="mt-1.5"
                                 checked={form.data.is_default}
                                 onCheckedChange={(checked) => form.setData('is_default', checked)}
@@ -201,14 +214,14 @@ export default function ProductPatternForm({ mode, submitUrl, initial, limits }:
 
                 <Field
                     label={t('segmentos')}
-                    htmlFor="product-pattern-segments"
+                    htmlFor={`${idPrefix}-segments`}
                     fieldKey="segments"
                     error={errors.segments}
                     help={mode === 'edit' ? t('segmentos_inmutables') : undefined}
                     required={mode === 'create'}
                 >
                     {mode === 'create' ? (
-                        <div id="product-pattern-segments" className="space-y-2">
+                        <div id={`${idPrefix}-segments`} className="space-y-2">
                             {form.data.segments.map((segment, index) => {
                                 const valueError = errors[`segments.${index}.value`];
                                 const widthError = errors[`segments.${index}.width`];
@@ -218,7 +231,7 @@ export default function ProductPatternForm({ mode, submitUrl, initial, limits }:
                                     <div
                                         key={segment.uid}
                                         className="flex flex-wrap items-start gap-3 rounded-lg border border-slate-200 p-3"
-                                        data-testid={`product-pattern-segment-${index}`}
+                                        data-testid={`${idPrefix}-segment-${index}`}
                                     >
                                         <span className="w-20 pt-2 text-sm font-medium text-slate-700">
                                             {t(SEGMENT_LABEL_KEYS[segment.type])}
@@ -227,7 +240,7 @@ export default function ProductPatternForm({ mode, submitUrl, initial, limits }:
                                         <div className="min-w-0 flex-1 space-y-1">
                                             {segment.type === 'text' ? (
                                                 <Input
-                                                    id={`product-pattern-segment-${index}-value`}
+                                                    id={`${idPrefix}-segment-${index}-value`}
                                                     aria-label={t('valor')}
                                                     className="max-w-xs"
                                                     value={segment.value}
@@ -237,7 +250,7 @@ export default function ProductPatternForm({ mode, submitUrl, initial, limits }:
                                             ) : null}
                                             {segment.type === 'digits' ? (
                                                 <NumberInput
-                                                    id={`product-pattern-segment-${index}-width`}
+                                                    id={`${idPrefix}-segment-${index}-width`}
                                                     aria-label={t('segmento_digitos_ancho')}
                                                     inputMode="numeric"
                                                     className="w-24"
@@ -319,7 +332,7 @@ export default function ProductPatternForm({ mode, submitUrl, initial, limits }:
                             </div>
                         </div>
                     ) : (
-                        <ul id="product-pattern-segments" className="flex flex-wrap gap-2">
+                        <ul id={`${idPrefix}-segments`} className="flex flex-wrap gap-2">
                             {(initial?.segments ?? []).map((segment, index) => (
                                 <li
                                     key={index}
@@ -338,9 +351,9 @@ export default function ProductPatternForm({ mode, submitUrl, initial, limits }:
                     )}
                 </Field>
 
-                <Field label={t('vista_previa')} htmlFor="product-pattern-preview" fieldKey="preview">
+                <Field label={t('vista_previa')} htmlFor={`${idPrefix}-preview`} fieldKey="preview">
                     <output
-                        id="product-pattern-preview"
+                        id={`${idPrefix}-preview`}
                         className="block min-h-9 rounded-md border border-dashed border-slate-300 bg-slate-50 px-3 py-2 font-mono text-sm text-slate-800"
                     >
                         {preview || '—'}
@@ -348,7 +361,7 @@ export default function ProductPatternForm({ mode, submitUrl, initial, limits }:
                 </Field>
 
                 <FormActions>
-                    <Button type="button" variant="secondary" onClick={() => router.visit(INDEX_URL)}>
+                    <Button type="button" variant="secondary" onClick={() => router.visit(indexUrl)}>
                         {t('cancelar')}
                     </Button>
                     <Button type="submit" disabled={form.processing}>

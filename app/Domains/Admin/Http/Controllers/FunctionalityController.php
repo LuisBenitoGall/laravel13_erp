@@ -4,8 +4,10 @@ namespace App\Domains\Admin\Http\Controllers;
 
 use App\Domains\Admin\Actions\CreateFunctionality;
 use App\Domains\Admin\Actions\DeleteFunctionality;
+use App\Domains\Admin\Actions\ReorderModuleFunctionalities;
 use App\Domains\Admin\Actions\UpdateFunctionality;
 use App\Domains\Admin\Http\Requests\FunctionalityTableRequest;
+use App\Domains\Admin\Http\Requests\ReorderModuleFunctionalitiesRequest;
 use App\Domains\Admin\Http\Requests\StoreFunctionalityRequest;
 use App\Domains\Admin\Http\Requests\ToggleFunctionalityStatusRequest;
 use App\Domains\Admin\Http\Requests\UpdateFunctionalityRequest;
@@ -48,6 +50,17 @@ class FunctionalityController extends Controller
             'module' => $module,
             'tab' => 'functionalities',
         ])->with('success', __('funcionalidad_creada'));
+    }
+
+    /** Reordenado del módulo (modal DnD en Module Edit; JSON, sin recarga). */
+    public function moduleReorder(
+        ReorderModuleFunctionalitiesRequest $request,
+        Module $module,
+        ReorderModuleFunctionalities $action,
+    ): JsonResponse {
+        $action->handle($module, $request->orderedIds());
+
+        return response()->json(['ok' => true]);
     }
 
     public function update(

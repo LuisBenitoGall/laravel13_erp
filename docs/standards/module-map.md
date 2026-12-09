@@ -22,7 +22,7 @@ Capa 1 — Maestros        Admin (+ Support sin dominio)
 
 | Dominio | Propósito | Entidades núcleo (v1 de referencia) | Fase |
 |---|---|---|---|
-| **Admin** | Único dominio funcional Fase 0: usuarios, RBAC, módulos, menú, catálogos globales, **Company** (tenant; pivote `company_currencies` ↔ Currency), **Bank**, **Workplace**, **CustomerProvider** + **Worksite** (+ **WorksiteLocation**) + **CustomerProductPrice** + motor `ResolveStartingSalePrice` (pricing Fases 1–4), **Content** (Help/Article), shell | User, UserCompany, UserEmail, UserImage, UserDoc, Phone, Role, Module, Functionality, CompanyModules, Company, CompanyAccount, Workplace, CustomerProvider, Worksite, WorksiteLocation, CustomerProductPrice, Preference, Note, Content, Bank, Country, Currency, ExchangeRate, Unit, Account, Sector, PaymentMethod, VatType, AccountingAccountType, `*Pattern`, InvoiceSerie | 0–1 |
+| **Admin** | Único dominio funcional Fase 0: usuarios, RBAC, módulos, menú, catálogos globales, **Company** (tenant; pivote `company_currencies` ↔ Currency), **Bank**, **Workplace**, **CustomerProvider** (Clientes + Proveedores; `b2b`/`b2c`) + **Company tutelada** (`tutored_by_company_id`, `CreateTutoredCompany`) + **Worksite** (+ **WorksiteLocation**) + **CustomerProductPrice** + motor `ResolveStartingSalePrice` (pricing Fases 1–4), **Content** (Help/Article), shell | User, UserCompany, UserEmail, UserImage, UserDoc, Phone, Role, Module, Functionality, CompanyModules, Company, CompanyAccount, Workplace, CustomerProvider, Worksite, WorksiteLocation, CustomerProductPrice, Preference, Note, Content, Bank, Country, Currency, ExchangeRate, Unit, Account, Sector, PaymentMethod, VatType, AccountingAccountType, `*Pattern`, InvoiceSerie | 0–1 |
 | **Platform** | Consola del operador SaaS: tenants, planes, uso, soporte, onboarding | Tenant/Subscription, Plan | 0 |
 | **Catalog** | Productos + imágenes + documentos + maestros Family/Category/Tag (CRUD); clasificación Edit/General (Family 0..1, Categories/Tags 0..N); **unidades de producto** (pivote `product_unit` ↔ `Unit` Admin, tab Unidades); **precios Capa 0** (`ProductPrice`); pricing Fases 1–4 en Admin (ficha/obra/pactado/motor); Fase 5 (pedido) **pendiente** (Family↔Category N:N **abandonado**). Catalog → Admin = D (sin dependencia nueva) | Product (`family_id`), ProductImage, ProductDoc, ProductPrice, Family, Category, Tag; pivotes `category_product` / `product_tag` / `product_unit` | 1 |
 | **Inventory** | Multi-almacén, kardex, consolidado, reservas, lotes, nº serie, inventario | Store, Stock, StockTotal, StockReserve, Lot, SerialNumber | 2 |
@@ -42,7 +42,9 @@ Capa 1 — Maestros        Admin (+ Support sin dominio)
 `NumberingPattern` (patrones JSON por company + `doc_type`) y branding de
 documentos viven en **Admin** (configuración por empresa). Catalog (y docs
 futuros) consumen el motor; el CRUD de patrones de producto se expone bajo
-Module `products` / Functionality `product-patterns`.
+Module `products` / Functionality `product-patterns`, y los de códigos del
+vínculo comercial (`doc_type` `customer` / `provider`) bajo Module `companies` /
+Functionalities `customer-patterns` / `provider-patterns`.
 
 `Module` y `Functionality` (Admin) son la primera excepción real a R-TEN-01: catálogo
 **global**, sin `company_id`. `Module` es la unidad SaaS-activable (tres capas:

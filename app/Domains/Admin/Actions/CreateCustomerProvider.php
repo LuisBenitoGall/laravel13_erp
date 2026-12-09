@@ -2,31 +2,27 @@
 
 namespace App\Domains\Admin\Actions;
 
-use App\Domains\Admin\Enums\CustomerPricingMode;
+use App\Domains\Admin\Enums\CommercialLinkRole;
 use App\Domains\Admin\Models\CustomerProvider;
-use App\Domains\Admin\Support\NormalizeCustomerPricing;
-use Illuminate\Support\Facades\DB;
 
+/**
+ * Create cliente (la sesión vende): vincula Company existente o alta tutelada.
+ * Sin pricing: la fila nace con `pricing_mode=none`, `b2b=true`, `b2c=false`.
+ */
 class CreateCustomerProvider
 {
+    public function __construct(private readonly LinkCommercialCounterpart $link) {}
+
     /**
-     * @param  array{
-     *     customer_id: int,
-     *     pricing_mode?: string|CustomerPricingMode,
-     *     discount_rates?: list<float|int|string>|null,
-     *     margin_rate?: string|float|int|null
-     * }  $data
+     * @param  array{counterpart_id: int|null, new_company?: array{name: string, tradename?: string|null, nif: string}|null, also_inverse?: bool}  $data
      */
     public function handle(array $data): CustomerProvider
     {
-        return DB::transaction(function () use ($data): CustomerProvider {
-            $mode = NormalizeCustomerPricing::resolveMode($data['pricing_mode'] ?? null);
-
-            return CustomerProvider::query()->create([
-                'customer_id' => (int) $data['customer_id'],
-                'pricing_mode' => $mode,
-                ...NormalizeCustomerPricing::fields($mode, $data),
-            ]);
-        });
+        return $this->link->handle(
+            CommercialLinkRole::Customer,
+            $data['counterpart_id'],
+            $data['new_company'] ?? null,
+            (bool) ($data['also_inverse'] ?? false),
+        );
     }
 }

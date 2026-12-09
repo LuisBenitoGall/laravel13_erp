@@ -3,14 +3,21 @@
 namespace App\Domains\Admin\Http\Controllers;
 
 use App\Domains\Admin\Actions\CreateCustomerProvider;
+use App\Domains\Admin\Actions\DeleteCustomerProvider;
+use App\Domains\Admin\Actions\UpdateCommercialLinkCodes;
 use App\Domains\Admin\Actions\UpdateCustomerProvider;
 use App\Domains\Admin\Enums\CompanyStatus;
+use App\Domains\Admin\Enums\NumberingDocType;
 use App\Domains\Admin\Http\Requests\CustomerProviderTableRequest;
 use App\Domains\Admin\Http\Requests\StoreCustomerProviderRequest;
+use App\Domains\Admin\Http\Requests\UpdateCustomerLinkCodesRequest;
 use App\Domains\Admin\Http\Requests\UpdateCustomerProviderRequest;
+use App\Domains\Admin\Http\Resources\CommercialLinkCodesResource;
 use App\Domains\Admin\Http\Resources\CustomerProviderResource;
 use App\Domains\Admin\Models\Company;
 use App\Domains\Admin\Models\CustomerProvider;
+use App\Domains\Admin\Support\ActiveNumberingPatternOptions;
+use App\Domains\Admin\Support\CommercialLinkCounterpart;
 use App\Http\Controllers\Controller;
 use App\Support\Table\TableBuilder;
 use App\Support\Tenancy\CurrentCompany;
@@ -64,7 +71,7 @@ class CustomerProviderController extends Controller
         StoreCustomerProviderRequest $request,
         CreateCustomerProvider $action,
     ): RedirectResponse {
-        $customer = $action->handle($request->validated());
+        $customer = $action->handle($request->linkPayload());
 
         return to_route('admin.customers.edit', $customer)
             ->with('success', __('cliente_comercial_creado'));
@@ -73,13 +80,31 @@ class CustomerProviderController extends Controller
     public function edit(CustomerProvider $customerProvider): InertiaResponse
     {
         $this->authorize('update', $customerProvider);
-        $customerProvider->load('customer:id,name');
+        $customerProvider->load([
+            'customer:id,name,tradename,nif,tutored_by_company_id',
+            'customerNumberingPattern:id,name',
+            'providerNumberingPattern:id,name',
+        ]);
 
         return Inertia::render('Admin/Customers/Edit', [
             'customer' => CustomerProviderResource::make($customerProvider)->resolve(),
+            'codes' => CommercialLinkCodesResource::make($customerProvider)->resolve(),
+            'pattern_options' => $customerProvider->customer_numbering_pattern_id === null
+                && $customerProvider->legacy_customer_code === null
+                ? ActiveNumberingPatternOptions::for(NumberingDocType::Customer)
+                : [],
+            'can' => [
+                'delete' => request()->user()?->can('delete', $customerProvider) ?? false,
+                'manage_users' => CommercialLinkCounterpart::forCustomer($customerProvider)
+                    ->allowsManageUsers(request()->user()),
+            ],
         ]);
     }
 
+    /**
+     * Retenido F1 (modalidad + rates): el Edit Inertia de este slice solo muestra
+     * General RO; la UI de pricing en Edit = backlog. No retirar este endpoint.
+     */
     public function update(
         UpdateCustomerProviderRequest $request,
         CustomerProvider $customerProvider,
@@ -90,26 +115,58 @@ class CustomerProviderController extends Controller
         return back()->with('success', __('cliente_comercial_actualizado'));
     }
 
+    public function updateCodes(
+        UpdateCustomerLinkCodesRequest $request,
+        CustomerProvider $customerProvider,
+        UpdateCommercialLinkCodes $action,
+    ): RedirectResponse {
+        $action->handle($customerProvider, $request->ownSide(), $request->validated());
+
+        return back()->with('success', __('codigos_actualizados'));
+    }
+
+    public function destroy(
+        CustomerProvider $customerProvider,
+        DeleteCustomerProvider $action,
+    ): RedirectResponse {
+        $this->authorize('delete', $customerProvider);
+
+        $action->handle($customerProvider);
+
+        return to_route('admin.customers.index')
+            ->with('success', __('cliente_comercial_eliminado'));
+    }
+
     /**
+     * Companies vinculables como cliente: con NIF, no cerradas, distintas de la sesión
+     * y sin vínculo vivo previo (matrices, delegaciones y tuteladas incluidas).
+     *
      * @return list<array{value: string, label: string}>
      */
     private function customerOptions(): array
     {
         $sessionId = app(CurrentCompany::class)->id();
 
+        if ($sessionId === null) {
+            return [];
+        }
+
         $linkedIds = CustomerProvider::query()
             ->pluck('customer_id')
             ->all();
 
         return Company::query()
-            ->where('status', CompanyStatus::Active)
-            ->when($sessionId !== null, fn ($q) => $q->where('id', '!=', $sessionId))
+            ->whereIn('status', [CompanyStatus::Active, CompanyStatus::Draft])
+            ->whereNotNull('nif')
+            ->whereKeyNot($sessionId)
             ->when($linkedIds !== [], fn ($q) => $q->whereNotIn('id', $linkedIds))
             ->orderBy('name')
-            ->get(['id', 'name'])
+            ->get(['id', 'name', 'nif'])
             ->map(fn (Company $company): array => [
                 'value' => (string) $company->id,
-                'label' => $company->name,
+                'label' => $company->nif !== null && $company->nif !== ''
+                    ? "{$company->name} ({$company->nif})"
+                    : $company->name,
             ])
             ->values()
             ->all();

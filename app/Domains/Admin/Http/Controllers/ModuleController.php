@@ -12,6 +12,7 @@ use App\Domains\Admin\Http\Requests\StoreModuleRequest;
 use App\Domains\Admin\Http\Requests\ToggleModuleStatusRequest;
 use App\Domains\Admin\Http\Requests\UpdateModuleRequest;
 use App\Domains\Admin\Http\Resources\ModuleResource;
+use App\Domains\Admin\Models\Functionality;
 use App\Domains\Admin\Models\Module;
 use App\Http\Controllers\Controller;
 use App\Support\Table\ActiveFirstOrder;
@@ -97,6 +98,22 @@ class ModuleController extends Controller
 
         return Inertia::render('Admin/Modules/Edit', [
             'module' => ModuleResource::make($module)->resolve(),
+            // Orden de menú actual (sort ASC NULLS LAST, slug) para el modal de reordenado.
+            'functionalities' => $module->functionalities()
+                ->orderByRaw('`sort` is null')
+                ->orderBy('sort')
+                ->orderBy('slug')
+                ->get()
+                ->map(fn (Functionality $functionality): array => [
+                    'id' => $functionality->id,
+                    'name' => $functionality->name,
+                    'label_text' => (string) $functionality->label,
+                ])
+                ->values()
+                ->all(),
+            'can' => [
+                'reorder_functionalities' => request()->user()?->can('reorder', Functionality::class) ?? false,
+            ],
         ]);
     }
 

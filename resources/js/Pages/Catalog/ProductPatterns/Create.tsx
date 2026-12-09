@@ -1,7 +1,6 @@
+import NumberingPatternForm from '@/Components/Numbering/NumberingPatternForm';
 import AppLayout from '@/Layouts/AppLayout';
 import type { ProductPatternLimits } from '@/types/catalog';
-
-import ProductPatternForm from './components/ProductPatternForm';
 
 type Props = {
     limits: ProductPatternLimits;
@@ -18,7 +17,14 @@ export default function Create({ limits }: Props) {
             backHref="/admin/products/patterns"
             actions={[]}
         >
-            <ProductPatternForm mode="create" submitUrl="/admin/products/patterns" limits={limits} />
+            <NumberingPatternForm
+                mode="create"
+                submitUrl="/admin/products/patterns"
+                indexUrl="/admin/products/patterns"
+                helpScope="product_patterns"
+                idPrefix="product-pattern"
+                limits={limits}
+            />
         </AppLayout>
     );
 }

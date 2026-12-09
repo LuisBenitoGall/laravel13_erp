@@ -22,10 +22,17 @@ class CustomerProviderResource extends JsonResource
             $customerName = null;
         }
 
+        $customer = $this->relationLoaded('customer') ? $this->customer : null;
+
         return [
             'id' => $this->id,
             'customer_id' => $this->customer_id,
             'customer_name' => $customerName,
+            'customer_tradename' => $customer?->tradename,
+            'customer_nif' => $customer?->nif,
+            'customer_is_tutored' => $customer?->isTutored(),
+            'b2b' => $this->b2b,
+            'b2c' => $this->b2c,
             'pricing_mode' => $this->pricing_mode->value,
             'discount_rates' => array_map(
                 static fn (mixed $rate): string => (string) $rate,

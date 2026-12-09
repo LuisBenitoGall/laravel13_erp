@@ -1,4 +1,4 @@
-import type { NumberingSegment } from '@/types/catalog';
+import type { NumberingSegment } from '@/types/numbering';
 
 /**
  * Ejemplo del patrón con secuencia ficticia 1 (mismo render que

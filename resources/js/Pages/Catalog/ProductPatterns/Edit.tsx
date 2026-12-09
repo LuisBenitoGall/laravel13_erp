@@ -1,13 +1,12 @@
 import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import NumberingPatternForm from '@/Components/Numbering/NumberingPatternForm';
 import RecordSummary from '@/Components/Records/RecordSummary';
 import AppLayout from '@/Layouts/AppLayout';
 import { formatDate } from '@/lib/format';
 import { auditRecordSummaryFields } from '@/lib/recordSummary';
 import type { ProductPatternRow } from '@/types/catalog';
-
-import ProductPatternForm from './components/ProductPatternForm';
 
 type Props = {
     pattern: ProductPatternRow;
@@ -43,9 +42,12 @@ export default function Edit({ pattern }: Props) {
                     titleParams={{ name: pattern.name }}
                     fields={summaryFields}
                 />
-                <ProductPatternForm
+                <NumberingPatternForm
                     mode="edit"
                     submitUrl={`/admin/products/patterns/${pattern.id}`}
+                    indexUrl="/admin/products/patterns"
+                    helpScope="product_patterns"
+                    idPrefix="product-pattern"
                     initial={pattern}
                 />
             </div>

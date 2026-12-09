@@ -27,6 +27,12 @@ class FunctionalityPolicy
         return $user->can('functionalities.update');
     }
 
+    /** Reordenar las Functionalities de un Module (mismo permiso que editar). */
+    public function reorder(User $user): bool
+    {
+        return $user->can('functionalities.update');
+    }
+
     public function delete(User $user, Functionality $functionality): bool
     {
         return $user->can('functionalities.delete');

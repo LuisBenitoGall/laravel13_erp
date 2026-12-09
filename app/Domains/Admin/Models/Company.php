@@ -2,9 +2,11 @@
 
 namespace App\Domains\Admin\Models;
 
+use App\Domains\Admin\Enums\CompanyAccountStatus;
 use App\Domains\Admin\Enums\CompanyStatus;
 use App\Models\User;
 use App\Support\Models\Concerns\Auditable;
+use App\Support\Tenancy\CurrentCompany;
 use Database\Factories\CompanyFactory;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -27,6 +29,7 @@ use Spatie\Translatable\HasTranslations;
  * @property CompanyStatus $status
  * @property string|null $logo
  * @property int|null $parent_id
+ * @property int|null $tutored_by_company_id
  * @property array<string, string|null>|string|null $excerpt
  * @property array<string, string|null>|string|null $description
  */
@@ -49,6 +52,7 @@ class Company extends Model
         'status',
         'logo',
         'parent_id',
+        'tutored_by_company_id',
         'excerpt',
         'description',
     ];
@@ -70,6 +74,48 @@ class Company extends Model
     public function children(): HasMany
     {
         return $this->hasMany(self::class, 'parent_id');
+    }
+
+    /**
+     * Company tutora (≠ `parent`: tutela no es Delegación).
+     *
+     * @return BelongsTo<Company, $this>
+     */
+    public function tutor(): BelongsTo
+    {
+        return $this->belongsTo(self::class, 'tutored_by_company_id');
+    }
+
+    /** @return HasMany<Company, $this> */
+    public function tutoredCompanies(): HasMany
+    {
+        return $this->hasMany(self::class, 'tutored_by_company_id');
+    }
+
+    /**
+     * Tutelada ⇔ tiene tutor y carece de cuenta SaaS Active de matriz (`company_accounts`).
+     */
+    public function isTutored(): bool
+    {
+        return $this->tutored_by_company_id !== null
+            && ! CompanyAccount::query()
+                ->withoutGlobalScope('company')
+                ->where('company_id', $this->id)
+                ->where('status', CompanyAccountStatus::Active)
+                ->exists();
+    }
+
+    /**
+     * Tutelada cuyo tutor es la company de sesión (gestión de contactos desde el circuito
+     * comercial). No pasa por Gate: Super Admin tampoco gestiona tuteladas ajenas.
+     */
+    public function isTutoredByCurrentCompany(): bool
+    {
+        $companyId = app(CurrentCompany::class)->id();
+
+        return $companyId !== null
+            && (int) $this->tutored_by_company_id === $companyId
+            && $this->isTutored();
     }
 
     /** @return BelongsToMany<User, $this> */

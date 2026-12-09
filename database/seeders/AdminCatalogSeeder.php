@@ -99,6 +99,9 @@ class AdminCatalogSeeder extends Seeder
                 ['module' => 'companies', 'name' => 'Workplaces', 'slug' => 'workplaces', 'label' => ['es' => 'Centros de trabajo', 'en' => 'Workplaces', 'ca' => 'Centres de treball']],
                 ['module' => 'companies', 'name' => 'Worksites', 'slug' => 'worksites', 'label' => ['es' => 'Centros de coste', 'en' => 'Cost centers', 'ca' => 'Centres de cost']],
                 ['module' => 'companies', 'name' => 'Customers', 'slug' => 'customers', 'label' => ['es' => 'Clientes', 'en' => 'Customers', 'ca' => 'Clients']],
+                ['module' => 'companies', 'name' => 'Customer patterns', 'slug' => 'customer-patterns', 'label' => ['es' => 'Patrones de clientes', 'en' => 'Customer patterns', 'ca' => 'Patrons de clients']],
+                ['module' => 'companies', 'name' => 'Providers', 'slug' => 'providers', 'label' => ['es' => 'Proveedores', 'en' => 'Providers', 'ca' => 'Proveïdors']],
+                ['module' => 'companies', 'name' => 'Provider patterns', 'slug' => 'provider-patterns', 'label' => ['es' => 'Patrones de proveedores', 'en' => 'Provider patterns', 'ca' => 'Patrons de proveïdors']],
                 ['module' => 'companies', 'name' => 'Company settings', 'slug' => 'company-settings', 'label' => ['es' => 'Configuración de la empresa', 'en' => 'Company settings', 'ca' => 'Configuració de l\'empresa']],
                 ['module' => 'companies', 'name' => 'Company sectors', 'slug' => 'company-sectors', 'label' => ['es' => 'Sectores de empresa', 'en' => 'Company sectors', 'ca' => 'Sectors d\'empresa']],
                 ['module' => 'account', 'name' => 'Company modules', 'slug' => 'company-modules', 'label' => ['es' => 'Mis módulos', 'en' => 'My modules', 'ca' => 'Els meus mòduls']],
@@ -176,7 +179,8 @@ class AdminCatalogSeeder extends Seeder
                 ->whereIn('slug', ['dashboard', 'cuenta', 'usuarios', 'empresas', 'catalogue'])
                 ->get();
 
-            Company::query()->each(function (Company $existing) use ($user, $basicModules): void {
+            // Tuteladas (sin cuenta SaaS propia) no reciben roles tenant ni usuarios.
+            Company::query()->whereNull('tutored_by_company_id')->each(function (Company $existing) use ($user, $basicModules): void {
                 app(EnsureCompanyDefaultRoles::class)->handle($existing);
 
                 $managerCandidate = $existing->users()->first() ?? $user;

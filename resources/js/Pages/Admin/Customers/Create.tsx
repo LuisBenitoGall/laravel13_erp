@@ -1,9 +1,11 @@
 import AppLayout from '@/Layouts/AppLayout';
 
-import CustomerForm, { type CustomerOption } from './components/CustomerForm';
+import CommercialLinkCreateForm, {
+    type CommercialLinkOption,
+} from './components/CommercialLinkCreateForm';
 
 type Props = {
-    customer_options: CustomerOption[];
+    customer_options: CommercialLinkOption[];
 };
 
 export default function Create({ customer_options }: Props) {
@@ -17,11 +19,11 @@ export default function Create({ customer_options }: Props) {
             backHref="/admin/companies/customers"
             actions={[]}
         >
-            <CustomerForm
-                mode="create"
-                method="post"
+            <CommercialLinkCreateForm
+                role="customer"
+                options={customer_options}
                 submitUrl="/admin/companies/customers"
-                customerOptions={customer_options}
+                cancelHref="/admin/companies/customers"
             />
         </AppLayout>
     );

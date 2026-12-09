@@ -10,8 +10,11 @@ coste ni resolución en pedidos.
 El sistema SHALL persistir un vínculo `CustomerProvider` por tenant
 vendedor (`provider_id`) hacia una Company en rol cliente
 (`customer_id`), con como máximo una fila por par
-`(provider_id, customer_id)`. El aislamiento de tenant SHALL filtrar por
-`provider_id` (ancla BelongsToCompany con columna `provider_id`).
+`(provider_id, customer_id)` entre no eliminados. El aislamiento del
+listado **Clientes** SHALL filtrar por `provider_id` (ancla
+BelongsToCompany con columna `provider_id`). El listado **Proveedores**
+SHALL filtrar por `customer_id` = sesión (fuera del scope de “mis
+ventas”).
 
 #### Scenario: Alta vínculo
 - **WHEN** un actor autorizado crea un cliente comercial eligiendo una
@@ -26,6 +29,86 @@ vendedor (`provider_id`) hacia una Company en rol cliente
 #### Scenario: Tenant
 - **WHEN** se lista o edita clientes comerciales
 - **THEN** solo se ven filas del `provider_id` de sesión
+
+#### Scenario: Tenant proveedores
+- **WHEN** se lista proveedores comerciales
+- **THEN** solo se ven filas del `customer_id` de sesión
+
+### Requirement: Create cliente en dos columnas sin pricing UI
+El Create de cliente SHALL ofrecer dos columnas con separador
+vertical: selección de Company existente e alta mínima (razón social,
+nombre comercial, NIF), mutuamente excluyentes (XOR). SHALL NOT
+mostrar modalidad de precio ni rates en Create. El alta de fila SHALL
+persistir `pricing_mode` default `none` y `b2b=true`/`b2c=false`.
+
+#### Scenario: Vincular existente
+- **WHEN** un actor elige una Company del selector y guarda
+- **THEN** se crea el vínculo cliente y se redirige al Edit
+
+#### Scenario: Alta nueva
+- **WHEN** un actor rellena el alta mínima y guarda
+- **THEN** se crea Company tutelada, vínculo cliente, y redirect Edit
+
+#### Scenario: XOR
+- **WHEN** hay Company seleccionada
+- **THEN** el formulario de alta está bloqueado
+- **WHEN** el actor edita el alta
+- **THEN** el selector no es usable en paralelo
+
+#### Scenario: Create sin modalidad
+- **WHEN** un actor abre Create cliente
+- **THEN** no ve radios de modalidad de precio
+
+### Requirement: Checkbox también como proveedor
+En Create cliente, un checkbox desmarcado por defecto SHALL, si se
+marca, crear además la fila CP inversa (sesión como customer).
+
+#### Scenario: Solo cliente
+- **WHEN** checkbox desmarcado
+- **THEN** solo existe provider=sesión, customer=contraparte
+
+#### Scenario: Dual
+- **WHEN** checkbox marcado
+- **THEN** existen ambas filas de sentido
+
+### Requirement: Edit cliente con tab General
+El Edit de cliente SHALL usar layout con tabs. SHALL incluir el tab
+General (sin exigir UI de pricing en ese tab) y el tab Usuarios (véase
+capability `commercial-link-users`).
+
+#### Scenario: Post-create
+- **WHEN** Create cliente termina OK
+- **THEN** el actor ve Edit con tab General
+
+#### Scenario: Tab Usuarios disponible
+- **WHEN** el actor abre Edit de un vínculo cliente
+- **THEN** puede seleccionar el tab Usuarios
+
+### Requirement: Códigos en Edit cliente (tab General)
+El Edit de cliente (sesión = `provider_id` de la fila) SHALL permitir
+gestionar **solo** el lado customer_* en el tab General según
+`commercial-link-codes` (selector de patrón XOR legacy; código emitido
+RO con reset). SHALL NOT tener tab «Códigos» ni exponer/editar el lado
+provider_*. Authz: `customers.update`.
+
+#### Scenario: Emisión lado propio
+- **WHEN** el actor elige un patrón Active de cliente y el lado customer
+  está vacío
+- **THEN** al guardar se asignan `customer_code` y
+  `customer_numbering_pattern_id`
+
+#### Scenario: Sin código de proveedor en ficha cliente
+- **WHEN** el actor abre Edit cliente
+- **THEN** no se muestra ni se acepta mutación del lado provider_*
+
+### Requirement: Flags b2b y b2c en el vínculo
+Cada fila `customer_providers` SHALL persistir booleanos `b2b` y
+`b2c` referidos al cliente de la fila. En altas de este circuito
+empresa–empresa SHALL quedar `b2b=true` y `b2c=false`.
+
+#### Scenario: Defaults circuito B2B
+- **WHEN** se crea un vínculo desde Create cliente o proveedor
+- **THEN** la fila tiene b2b true y b2c false
 
 ### Requirement: Excepción de ancla tenant en CustomerProvider
 En `customer_providers`, el perímetro de tenant SHALL anclarse en

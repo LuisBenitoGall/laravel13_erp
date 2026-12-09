@@ -10,8 +10,10 @@ y, más adelante, documentos).
 El sistema SHALL persistir patrones de numeración por `company_id` y
 `doc_type` (string), con nombre, slug, segmentos JSON, status
 Active/Inactive, flag de patrón por defecto, soft deletes y auditoría.
-SHALL NOT usar `serialize()` PHP (R-BD-04). SHALL NOT crear una tabla
-por tipo de documento.
+Los valores de `doc_type` admitidos en el contrato del motor SHALL
+incluir al menos `product`, `customer` y `provider`. SHALL NOT usar
+`serialize()` PHP (R-BD-04). SHALL NOT crear una tabla por tipo de
+documento.
 
 #### Scenario: Aislamiento por company
 - **WHEN** un actor de la company A lista patrones
@@ -21,6 +23,11 @@ por tipo de documento.
 - **WHEN** se marca un patrón como por defecto para un `doc_type`
 - **THEN** los demás patrones activos de esa company y `doc_type` dejan
   de ser por defecto
+
+#### Scenario: doc_type customer y provider
+- **WHEN** se crea un patrón con `doc_type` customer o provider
+- **THEN** el motor lo acepta y emite secuencias independientes del
+  doc_type product
 
 ### Requirement: Segmentos JSON con dígitos obligatorios
 Los segmentos SHALL ser un array JSON ordenado de objetos con `type` en

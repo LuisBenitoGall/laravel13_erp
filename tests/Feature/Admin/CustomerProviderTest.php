@@ -128,17 +128,23 @@ it('vínculo bilateral ACME↔TRUFAX solo ve la fila donde es provider', functio
     expect(CustomerProvider::query()->pluck('id')->all())->toBe([$trufaxAsProvider->id]);
 });
 
-it('crea cliente none y modos discount/margin con clean al cambiar', function () {
+it('crea cliente none (b2b) y modos discount/margin con clean al cambiar', function () {
     $company = Company::factory()->create(['status' => CompanyStatus::Active]);
     $user = actingCustomerUser($company);
     $customer = Company::factory()->create(['status' => CompanyStatus::Active, 'name' => 'Cliente Alpha']);
 
     $this->post(route('admin.customers.store'), [
         'customer_id' => $customer->id,
+        // Create ya no admite pricing: se ignora y la fila nace en none.
+        'pricing_mode' => CustomerPricingMode::Margin->value,
+        'margin_rate' => '50',
     ])->assertRedirect();
 
     $row = CustomerProvider::query()->where('customer_id', $customer->id)->firstOrFail();
     expect($row->pricing_mode)->toBe(CustomerPricingMode::None)
+        ->and($row->margin_rate)->toBeNull()
+        ->and($row->b2b)->toBeTrue()
+        ->and($row->b2c)->toBeFalse()
         ->and($row->provider_id)->toBe($company->id)
         ->and($row->created_by)->toBe($user->id);
 
@@ -176,43 +182,47 @@ it('crea cliente none y modos discount/margin con clean al cambiar', function ()
         ->and($row->margin_rate)->toBeNull();
 });
 
-it('rechaza lista vacía en discount, margen ausente, self y duplicado', function () {
+it('update rechaza lista vacía en discount y margen ausente (backend; sin UI en Edit)', function () {
     $company = Company::factory()->create(['status' => CompanyStatus::Active]);
     actingCustomerUser($company);
-    $customer = Company::factory()->create(['status' => CompanyStatus::Active]);
+    $row = CustomerProvider::factory()->create([
+        'provider_id' => $company->id,
+        'customer_id' => Company::factory()->create(['status' => CompanyStatus::Active])->id,
+    ]);
 
-    $this->from(route('admin.customers.create'))
-        ->post(route('admin.customers.store'), [
-            'customer_id' => $customer->id,
+    $this->from(route('admin.customers.edit', $row))
+        ->put(route('admin.customers.update', $row), [
             'pricing_mode' => CustomerPricingMode::Discount->value,
             'discount_rates' => [],
         ])
         ->assertSessionHasErrors('discount_rates');
 
-    $this->from(route('admin.customers.create'))
-        ->post(route('admin.customers.store'), [
-            'customer_id' => $customer->id,
+    $this->from(route('admin.customers.edit', $row))
+        ->put(route('admin.customers.update', $row), [
             'pricing_mode' => CustomerPricingMode::Margin->value,
         ])
         ->assertSessionHasErrors('margin_rate');
+});
+
+it('rechaza self, duplicado y selección sin empresa en Create cliente', function () {
+    $company = Company::factory()->create(['status' => CompanyStatus::Active]);
+    actingCustomerUser($company);
+    $customer = Company::factory()->create(['status' => CompanyStatus::Active]);
 
     $this->from(route('admin.customers.create'))
-        ->post(route('admin.customers.store'), [
-            'customer_id' => $company->id,
-            'pricing_mode' => CustomerPricingMode::None->value,
-        ])
+        ->post(route('admin.customers.store'), ['customer_id' => $company->id])
         ->assertSessionHasErrors('customer_id');
 
+    $this->from(route('admin.customers.create'))
+        ->post(route('admin.customers.store'), [])
+        ->assertSessionHasErrors(['name', 'nif']);
+
     app(CreateCustomerProvider::class)->handle([
-        'customer_id' => $customer->id,
-        'pricing_mode' => CustomerPricingMode::None,
+        'counterpart_id' => $customer->id,
     ]);
 
     $this->from(route('admin.customers.create'))
-        ->post(route('admin.customers.store'), [
-            'customer_id' => $customer->id,
-            'pricing_mode' => CustomerPricingMode::None->value,
-        ])
+        ->post(route('admin.customers.store'), ['customer_id' => $customer->id])
         ->assertSessionHasErrors('customer_id');
 });
 
@@ -287,7 +297,7 @@ it('table JSON popula customer_name vía join', function () {
         ->assertJsonFragment(['customer_name' => 'Cliente Tabla Join']);
 });
 
-it('Index/Create/Edit exponen UI y source form-layout', function () {
+it('Index/Create/Edit exponen UI (Edit shell solo General) y source XOR sin pricing', function () {
     $company = Company::factory()->create(['status' => CompanyStatus::Active]);
     actingCustomerUser($company);
     $customer = Company::factory()->create(['status' => CompanyStatus::Active]);
@@ -300,31 +310,46 @@ it('Index/Create/Edit exponen UI y source form-layout', function () {
         ->assertOk()
         ->assertInertia(fn (Assert $page) => $page->component('Admin/Customers/Index'));
 
-    $this->get(route('admin.customers.create'))
-        ->assertOk()
-        ->assertInertia(fn (Assert $page) => $page
-            ->component('Admin/Customers/Create')
-            ->has('customer_options'));
+    $other = Company::factory()->create(['status' => CompanyStatus::Active]);
+
+    $response = $this->get(route('admin.customers.create'))->assertOk();
+    $response->assertInertia(fn (Assert $page) => $page
+        ->component('Admin/Customers/Create')
+        ->has('customer_options'));
+
+    /** @var list<array{value?: string}> $options */
+    $options = $response->original->getData()['page']['props']['customer_options'];
+    $values = collect($options)->pluck('value')->map(fn ($v) => (string) $v);
+
+    expect($values)->toContain((string) $other->id)
+        ->and($values)->not->toContain((string) $company->id);
+
+    expect((string) file_get_contents(resource_path('js/Pages/Admin/Customers/components/CommercialLinkCreateForm.tsx')))
+        ->toContain('vinculo_create_intro_cliente')
+        ->toContain('vinculo_create_intro_proveedor')
+        ->toContain('commercial-link-intro');
 
     $this->get(route('admin.customers.edit', $row))
         ->assertOk()
         ->assertInertia(fn (Assert $page) => $page
             ->component('Admin/Customers/Edit')
-            ->where('customer.pricing_mode', 'discount')
-            ->where('customer.discount_rates.0', '10')
             ->where('customer.customer_id', $customer->id)
-            ->where('customer.customer_name', $customer->name));
+            ->where('customer.customer_name', $customer->name)
+            ->where('customer.customer_nif', $customer->nif)
+            ->where('customer.b2b', true)
+            ->where('customer.b2c', false)
+            ->where('can.delete', true));
 
-    $form = (string) file_get_contents(resource_path('js/Pages/Admin/Customers/components/CustomerForm.tsx'));
-    $numberInput = (string) file_get_contents(resource_path('js/Components/Form/NumberInput.tsx'));
-    expect($form)->toContain('RadioGroup')
-        ->and($form)->toContain('InputGroup')
-        ->and($form)->toContain('NumberInput')
-        ->and($form)->toContain('max-w-xl')
-        ->and($form)->toContain('cliente_modalidad_precio')
+    $form = (string) file_get_contents(resource_path('js/Pages/Admin/Customers/components/CommercialLinkCreateForm.tsx'));
+    $edit = (string) file_get_contents(resource_path('js/Pages/Admin/Customers/Edit.tsx'));
+
+    expect($form)->toContain('md:grid-cols-[1fr_auto_1fr]')
+        ->and($form)->toContain('vinculo_tambien_proveedor')
+        ->and($form)->toContain('vinculo_tambien_cliente')
         ->and($form)->toContain('customer_id')
-        ->and($form)->toContain('customer_name')
-        ->and($form)->not->toContain('customer_company_id')
-        ->and($form)->not->toContain('Descuento')
-        ->and($numberInput)->toContain('text-right');
+        ->and($form)->not->toContain('RadioGroup')
+        ->and($form)->not->toContain('cliente_modalidad_precio')
+        ->and($edit)->toContain('RecordEditLayout')
+        ->and($edit)->toContain("id: 'general'")
+        ->and($edit)->not->toContain("id: 'pricing'");
 });

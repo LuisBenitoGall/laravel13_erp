@@ -1,3 +1,5 @@
+import type { NumberingPatternLimits, NumberingPatternRow, NumberingPatternStatus } from './numbering';
+
 export type ProductType = 'physical' | 'service';
 export type ProductStatus = 'active' | 'inactive';
 export type FamilyStatus = 'active' | 'inactive';
@@ -64,33 +66,13 @@ export interface TagRow {
     updated_at?: string | null;
 }
 
-export type ProductPatternStatus = 'active' | 'inactive';
+export type { NumberingSegment, NumberingSegmentType } from './numbering';
 
-export type NumberingSegmentType = 'text' | 'digits' | 'year';
+export type ProductPatternStatus = NumberingPatternStatus;
 
-export interface NumberingSegment {
-    type: NumberingSegmentType;
-    value?: string;
-    width?: number;
-}
+export type ProductPatternRow = NumberingPatternRow;
 
-export interface ProductPatternRow {
-    id: number;
-    name: string;
-    slug: string;
-    segments: NumberingSegment[];
-    preview: string;
-    is_default: boolean;
-    status: ProductPatternStatus;
-    created_at?: string | null;
-    updated_at?: string | null;
-}
-
-export interface ProductPatternLimits {
-    max_segments: number;
-    max_text_length: number;
-    max_digits_width: number;
-}
+export type ProductPatternLimits = NumberingPatternLimits;
 
 export interface ProductImageItem {
     id: number;

@@ -56,7 +56,7 @@ class RealignMenuCatalog
             'accounting-account-types',
             'company-module-authorizations',
         ],
-        'companies' => ['companies', 'delegations', 'company-directory', 'workplaces', 'worksites', 'customers', 'company-settings', 'company-sectors'],
+        'companies' => ['companies', 'delegations', 'company-directory', 'workplaces', 'worksites', 'customers', 'customer-patterns', 'providers', 'provider-patterns', 'company-settings', 'company-sectors'],
         'users' => ['company-users', 'all-users', 'company-roles'],
         'account' => ['company-modules', 'profile'],
         'rrhh' => ['contract-types', 'employees', 'calendars', 'day-types'],
@@ -80,6 +80,8 @@ class RealignMenuCatalog
             $this->ensureWorkplaces($modules['companies']);
             $this->ensureDelegations($modules['companies']);
             $this->ensureCustomers($modules['companies']);
+            $this->ensureProviders($modules['companies']);
+            $this->ensureCommercialPatterns($modules['companies']);
             $this->ensureWorksites($modules['companies']);
             $this->ensureCompanySettings($modules['companies']);
             $this->ensureExchangeRates($modules['settings']);
@@ -92,6 +94,7 @@ class RealignMenuCatalog
             $this->reassignFunctionalities($modules);
             $this->applyModuleSort($modules);
             $this->applySettingsFunctionalitySort();
+            $this->applyCompaniesFunctionalitySort();
             $this->applyHrFunctionalitySort();
             $this->applyProductsFunctionalitySort();
             $this->migrateAccessPermissions();
@@ -451,6 +454,79 @@ class RealignMenuCatalog
         ]);
     }
 
+    private function ensureProviders(Module $empresas): void
+    {
+        $label = [
+            'es' => 'Proveedores',
+            'en' => 'Providers',
+            'ca' => 'Proveïdors',
+        ];
+        $existing = Functionality::withTrashed()->where('slug', 'providers')->first();
+
+        if ($existing !== null) {
+            if ($existing->trashed()) {
+                $existing->restore();
+            }
+
+            $existing->forceFill([
+                'module_id' => $empresas->id,
+                'label' => $label,
+                'status' => FunctionalityStatus::Active,
+            ])->save();
+
+            return;
+        }
+
+        $this->createFunctionality->handle([
+            'module_id' => $empresas->id,
+            'name' => 'Providers',
+            'slug' => 'providers',
+            'label' => $label,
+            'status' => FunctionalityStatus::Active->value,
+        ]);
+    }
+
+    /** Patrones de códigos del vínculo comercial (`customer-patterns` / `provider-patterns`). */
+    private function ensureCommercialPatterns(Module $empresas): void
+    {
+        $definitions = [
+            'customer-patterns' => [
+                'name' => 'Customer patterns',
+                'label' => ['es' => 'Patrones de clientes', 'en' => 'Customer patterns', 'ca' => 'Patrons de clients'],
+            ],
+            'provider-patterns' => [
+                'name' => 'Provider patterns',
+                'label' => ['es' => 'Patrones de proveedores', 'en' => 'Provider patterns', 'ca' => 'Patrons de proveïdors'],
+            ],
+        ];
+
+        foreach ($definitions as $slug => $definition) {
+            $existing = Functionality::withTrashed()->where('slug', $slug)->first();
+
+            if ($existing !== null) {
+                if ($existing->trashed()) {
+                    $existing->restore();
+                }
+
+                $existing->forceFill([
+                    'module_id' => $empresas->id,
+                    'label' => $definition['label'],
+                    'status' => FunctionalityStatus::Active,
+                ])->save();
+
+                continue;
+            }
+
+            $this->createFunctionality->handle([
+                'module_id' => $empresas->id,
+                'name' => $definition['name'],
+                'slug' => $slug,
+                'label' => $definition['label'],
+                'status' => FunctionalityStatus::Active->value,
+            ]);
+        }
+    }
+
     private function ensureWorksites(Module $empresas): void
     {
         $existing = Functionality::withTrashed()->where('slug', 'worksites')->first();
@@ -747,29 +823,89 @@ class RealignMenuCatalog
 
     private function applySettingsFunctionalitySort(): void
     {
-        foreach (self::FUNCTIONALITY_MAP['settings'] as $index => $slug) {
-            Functionality::withTrashed()
-                ->where('slug', $slug)
-                ->update(['sort' => ($index + 1) * 10]);
-        }
+        $this->fillMissingFunctionalitySort(self::FUNCTIONALITY_MAP['settings']);
+    }
+
+    /** Orden Empresas: … worksites, customers, customer-patterns, providers, provider-patterns, company-settings … */
+    private function applyCompaniesFunctionalitySort(): void
+    {
+        $this->fillMissingFunctionalitySort(self::FUNCTIONALITY_MAP['companies']);
     }
 
     private function applyHrFunctionalitySort(): void
     {
-        foreach (self::FUNCTIONALITY_MAP['rrhh'] as $index => $slug) {
-            Functionality::withTrashed()
-                ->where('slug', $slug)
-                ->update(['sort' => ($index + 1) * 10]);
-        }
+        $this->fillMissingFunctionalitySort(self::FUNCTIONALITY_MAP['rrhh']);
     }
 
     private function applyProductsFunctionalitySort(): void
     {
-        foreach (self::FUNCTIONALITY_MAP['products'] as $index => $slug) {
-            Functionality::withTrashed()
-                ->where('slug', $slug)
-                ->update(['sort' => ($index + 1) * 10]);
+        $this->fillMissingFunctionalitySort(self::FUNCTIONALITY_MAP['products']);
+    }
+
+    /**
+     * Provisión de `sort` solo donde es NULL: el orden manual (reordenado desde Module
+     * Edit) prevalece sobre el mapa canónico. Una fila NULL recibe `(index+1)*10` si cabe
+     * entre su predecesora del mapa y la siguiente sucesora del mapa con `sort`; si no,
+     * el hueco intermedio, sin tocar los `sort` existentes.
+     *
+     * @param  list<string>  $slugs
+     */
+    private function fillMissingFunctionalitySort(array $slugs): void
+    {
+        $previousSort = null;
+
+        foreach ($slugs as $index => $slug) {
+            $functionality = Functionality::withTrashed()->where('slug', $slug)->first();
+
+            if ($functionality === null) {
+                continue;
+            }
+
+            if ($functionality->sort === null) {
+                $sort = $this->sortAfter(
+                    $functionality,
+                    array_slice($slugs, $index + 1),
+                    $previousSort,
+                    ($index + 1) * 10,
+                );
+
+                Functionality::withTrashed()->whereKey($functionality->id)->update(['sort' => $sort]);
+                $previousSort = $sort;
+
+                continue;
+            }
+
+            $previousSort = (int) $functionality->sort;
         }
+    }
+
+    /**
+     * @param  list<string>  $successorSlugs
+     */
+    private function sortAfter(Functionality $functionality, array $successorSlugs, ?int $previousSort, int $canonicalSort): int
+    {
+        if ($previousSort === null) {
+            return $canonicalSort;
+        }
+
+        $nextSort = Functionality::withTrashed()
+            ->where('module_id', $functionality->module_id)
+            ->whereIn('slug', $successorSlugs)
+            ->where('sort', '>', $previousSort)
+            ->min('sort');
+
+        if ($canonicalSort > $previousSort && ($nextSort === null || $canonicalSort < (int) $nextSort)) {
+            return $canonicalSort;
+        }
+
+        if ($nextSort === null) {
+            return $previousSort + 10;
+        }
+
+        $gap = (int) $nextSort - $previousSort;
+
+        // Sin hueco entero: empata con la predecesora (desempate por slug en el menú).
+        return $gap >= 2 ? $previousSort + intdiv($gap, 2) : $previousSort;
     }
 
     /**

@@ -200,6 +200,20 @@ class AppServiceProvider extends ServiceProvider
                 ->firstOrFail();
         });
 
+        Route::bind('customerPattern', function (string $value): NumberingPattern {
+            return NumberingPattern::query()
+                ->ofDocType(NumberingDocType::Customer)
+                ->whereKey($value)
+                ->firstOrFail();
+        });
+
+        Route::bind('providerPattern', function (string $value): NumberingPattern {
+            return NumberingPattern::query()
+                ->ofDocType(NumberingDocType::Provider)
+                ->whereKey($value)
+                ->firstOrFail();
+        });
+
         Route::bind('companyRole', function (string $value): Role {
             $companyId = app(CurrentCompany::class)->id();
             abort_if($companyId === null, 404);

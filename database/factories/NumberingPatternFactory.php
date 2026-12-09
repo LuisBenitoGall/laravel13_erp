@@ -48,6 +48,13 @@ class NumberingPatternFactory extends Factory
         ]);
     }
 
+    public function ofDocType(NumberingDocType $docType): static
+    {
+        return $this->state(fn (): array => [
+            'doc_type' => $docType,
+        ]);
+    }
+
     public function default(): static
     {
         return $this->state(fn (): array => [

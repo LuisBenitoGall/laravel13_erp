@@ -195,6 +195,35 @@ it('sin patrón explícito usa el patrón por defecto Active del doc_type', func
         ->and($number->patternId)->toBe($default->id);
 });
 
+it('emite customer y provider con contadores independientes de product', function () {
+    $segments = [['type' => 'text', 'value' => 'X'], ['type' => 'digits', 'width' => 3]];
+    $product = NumberingPattern::factory()->for($this->company)->withSegments($segments)->create();
+    $customer = NumberingPattern::factory()->for($this->company)
+        ->ofDocType(NumberingDocType::Customer)->withSegments($segments)->create();
+    $provider = NumberingPattern::factory()->for($this->company)
+        ->ofDocType(NumberingDocType::Provider)->withSegments($segments)->create();
+
+    $service = app(NumberingService::class);
+    $service->next(NumberingDocType::Product, $product->id);
+    $service->next(NumberingDocType::Product, $product->id);
+
+    $customerNumber = $service->next(NumberingDocType::Customer, $customer->id);
+    $providerNumber = $service->next(NumberingDocType::Provider, $provider->id);
+
+    expect($customerNumber->formatted)->toBe('X001')
+        ->and($customerNumber->docType)->toBe('customer')
+        ->and($providerNumber->formatted)->toBe('X001')
+        ->and($providerNumber->docType)->toBe('provider')
+        ->and(NumberingDocType::Customer->functionalitySlug())->toBe('customer-patterns')
+        ->and(NumberingDocType::Provider->functionalitySlug())->toBe('provider-patterns');
+});
+
+it('rechaza un patrón customer pedido como provider', function () {
+    $customer = NumberingPattern::factory()->for($this->company)->ofDocType(NumberingDocType::Customer)->create();
+
+    app(NumberingService::class)->next(NumberingDocType::Provider, $customer->id);
+})->throws(RuntimeException::class);
+
 it('rechaza patrones inactivos, de otra company o de otro doc_type', function (Closure $makePattern) {
     $pattern = $makePattern($this->company);
 

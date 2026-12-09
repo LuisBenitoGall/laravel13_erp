@@ -4,6 +4,7 @@ use App\Domains\Admin\Http\Controllers\AccountController;
 use App\Domains\Admin\Http\Controllers\AccountingAccountTypeController;
 use App\Domains\Admin\Http\Controllers\AllUserController;
 use App\Domains\Admin\Http\Controllers\BankController;
+use App\Domains\Admin\Http\Controllers\CommercialLinkUserController;
 use App\Domains\Admin\Http\Controllers\CompanyController;
 use App\Domains\Admin\Http\Controllers\CompanyDirectoryController;
 use App\Domains\Admin\Http\Controllers\CompanyMemberController;
@@ -15,6 +16,7 @@ use App\Domains\Admin\Http\Controllers\CompanyUserController;
 use App\Domains\Admin\Http\Controllers\ContentController;
 use App\Domains\Admin\Http\Controllers\CountryController;
 use App\Domains\Admin\Http\Controllers\CurrencyController;
+use App\Domains\Admin\Http\Controllers\CustomerPatternController;
 use App\Domains\Admin\Http\Controllers\CustomerProviderController;
 use App\Domains\Admin\Http\Controllers\DelegationController;
 use App\Domains\Admin\Http\Controllers\ExchangeRateController;
@@ -26,6 +28,8 @@ use App\Domains\Admin\Http\Controllers\PaymentMethodController;
 use App\Domains\Admin\Http\Controllers\PermissionController;
 use App\Domains\Admin\Http\Controllers\PlatformRoleController;
 use App\Domains\Admin\Http\Controllers\PreferenceController;
+use App\Domains\Admin\Http\Controllers\ProviderController;
+use App\Domains\Admin\Http\Controllers\ProviderPatternController;
 use App\Domains\Admin\Http\Controllers\ProvinceController;
 use App\Domains\Admin\Http\Controllers\SectorController;
 use App\Domains\Admin\Http\Controllers\TableFilterPresetController;
@@ -62,6 +66,8 @@ Route::middleware(['auth', 'company'])->prefix('settings')->name('admin.')->grou
         ->name('modules.functionalities.table');
     Route::post('modules/{module}/functionalities', [FunctionalityController::class, 'moduleStore'])
         ->name('modules.functionalities.store');
+    Route::put('modules/{module}/functionalities/reorder', [FunctionalityController::class, 'moduleReorder'])
+        ->name('modules.functionalities.reorder');
     Route::resource('modules', ModuleController::class)->except(['show']);
 
     // Mutaciones usadas desde Module Edit (CRUD anidado); fuera de module:settings como el catálogo.
@@ -262,9 +268,67 @@ Route::middleware(['auth', 'company', 'module:companies'])->prefix('companies')-
         ->name('company-settings.dismiss-modal');
 
     Route::get('customers/table', [CustomerProviderController::class, 'table'])->name('customers.table');
+
+    // Tab Usuarios del vínculo: contactos de la Company contraparte (R-TEN-10; llave customers.update).
+    Route::prefix('customers/{customerProvider}/users')
+        ->name('customers.users.')
+        ->group(function () {
+            Route::get('table', [CommercialLinkUserController::class, 'tableForCustomer'])->name('table');
+            Route::post('/', [CommercialLinkUserController::class, 'storeForCustomer'])->name('store');
+            Route::put('{user}', [CommercialLinkUserController::class, 'updateForCustomer'])
+                ->whereNumber('user')
+                ->name('update');
+            Route::delete('{user}', [CommercialLinkUserController::class, 'destroyForCustomer'])
+                ->whereNumber('user')
+                ->name('destroy');
+        });
+
     Route::resource('customers', CustomerProviderController::class)
         ->parameters(['customers' => 'customerProvider'])
-        ->except(['show', 'destroy']);
+        ->except(['show']);
+
+    // Códigos del vínculo: solo mitad propia customer_*; mitad ajena prohibida; llave customers.update.
+    Route::put('customers/{customerProvider}/codes', [CustomerProviderController::class, 'updateCodes'])
+        ->name('customers.codes.update');
+
+    // Patrones de códigos de cliente (NumberingPattern doc_type=customer).
+    Route::get('customer-patterns/table', [CustomerPatternController::class, 'table'])->name('customer-patterns.table');
+    Route::resource('customer-patterns', CustomerPatternController::class)
+        ->parameters(['customer-patterns' => 'customerPattern'])
+        ->except(['show']);
+
+    // Mis proveedores: filas con `customer_id` = sesión (sin binding implícito: scope provider_id).
+    Route::get('providers/table', [ProviderController::class, 'table'])->name('providers.table');
+
+    // Tab Usuarios del vínculo: contactos de la Company contraparte (R-TEN-10; llave providers.update).
+    Route::prefix('providers/{provider}/users')
+        ->name('providers.users.')
+        ->whereNumber('provider')
+        ->group(function () {
+            Route::get('table', [CommercialLinkUserController::class, 'tableForProvider'])->name('table');
+            Route::post('/', [CommercialLinkUserController::class, 'storeForProvider'])->name('store');
+            Route::put('{user}', [CommercialLinkUserController::class, 'updateForProvider'])
+                ->whereNumber('user')
+                ->name('update');
+            Route::delete('{user}', [CommercialLinkUserController::class, 'destroyForProvider'])
+                ->whereNumber('user')
+                ->name('destroy');
+        });
+
+    Route::resource('providers', ProviderController::class)
+        ->whereNumber('provider')
+        ->only(['index', 'create', 'store', 'edit', 'destroy']);
+
+    // Códigos del vínculo: solo mitad propia provider_*; mitad ajena prohibida; llave providers.update.
+    Route::put('providers/{provider}/codes', [ProviderController::class, 'updateCodes'])
+        ->whereNumber('provider')
+        ->name('providers.codes.update');
+
+    // Patrones de códigos de proveedor (NumberingPattern doc_type=provider).
+    Route::get('provider-patterns/table', [ProviderPatternController::class, 'table'])->name('provider-patterns.table');
+    Route::resource('provider-patterns', ProviderPatternController::class)
+        ->parameters(['provider-patterns' => 'providerPattern'])
+        ->except(['show']);
 
     Route::get('workplaces/table', [WorkplaceController::class, 'table'])->name('workplaces.table');
     Route::get('workplaces/geo/countries', [WorkplaceController::class, 'countryOptions'])

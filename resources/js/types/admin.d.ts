@@ -198,6 +198,34 @@ export type WorksiteLocationRow = {
     updated_at?: string | null;
 };
 
+/** `CommercialLinkUserResource`: contacto de la Company contraparte (tab Usuarios Cliente/Proveedor). */
+export type CommercialLinkUserRow = {
+    id: number;
+    name: string;
+    surname: string | null;
+    full_name: string;
+    position: string | null;
+    email: string;
+    /** Todos los teléfonos del User (principal primero), separados por coma. */
+    phones: string;
+};
+
+/** Mitad de códigos de un vínculo `customer_providers` (`CommercialLinkCodesResource`). */
+export type CommercialLinkCodeSideData = {
+    code: string | null;
+    legacy_code: string | null;
+    /** Con FK de patrón: código emitido, RO. */
+    emitted: boolean;
+    /** Solo si el patrón es de la company de sesión. */
+    pattern_name: string | null;
+    effective_code: string;
+};
+
+export type CommercialLinkCodes = {
+    customer: CommercialLinkCodeSideData;
+    provider: CommercialLinkCodeSideData;
+};
+
 export interface BankRow {
     id: number;
     name: string;

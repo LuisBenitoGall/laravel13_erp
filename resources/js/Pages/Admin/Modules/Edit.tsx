@@ -1,5 +1,5 @@
 import { router, useForm, usePage } from '@inertiajs/react';
-import { Pencil, Plus } from 'lucide-react';
+import { ArrowUpDown, Pencil, Plus } from 'lucide-react';
 import { FormEvent, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
@@ -22,6 +22,10 @@ import { cn } from '@/lib/utils';
 import AppLayout from '@/Layouts/AppLayout';
 import type { FunctionalityRow } from '@/types/admin';
 import type { I18nSharedProps } from '@/types/i18n';
+
+import FunctionalitiesReorderDialog, {
+    type ReorderableFunctionality,
+} from './components/FunctionalitiesReorderDialog';
 
 type LocaleMap = Record<string, string>;
 
@@ -71,7 +75,15 @@ function tabFromPageUrl(url: string): EditTab {
     return new URLSearchParams(query).get('tab') === 'functionalities' ? 'functionalities' : 'module';
 }
 
-export default function Edit({ module }: { module: ModuleRecord }) {
+export default function Edit({
+    module,
+    functionalities,
+    can,
+}: {
+    module: ModuleRecord;
+    functionalities: ReorderableFunctionality[];
+    can: { reorder_functionalities: boolean };
+}) {
     const { t, i18n } = useTranslation();
     const page = usePage<I18nSharedProps>();
     const { supportedLocales, defaultLocale } = page.props;
@@ -83,6 +95,7 @@ export default function Edit({ module }: { module: ModuleRecord }) {
     const [createOpen, setCreateOpen] = useState(false);
     const [editOpen, setEditOpen] = useState(false);
     const [editingId, setEditingId] = useState<number | null>(null);
+    const [reorderOpen, setReorderOpen] = useState(false);
 
     if (page.url !== prevPageUrl) {
         setPrevPageUrl(page.url);
@@ -252,6 +265,16 @@ export default function Edit({ module }: { module: ModuleRecord }) {
                     icon: Plus,
                     onClick: openCreateModal,
                 },
+                ...(can.reorder_functionalities
+                    ? [
+                          {
+                              type: 'button' as const,
+                              labelKey: 'funcionalidades_ordenar',
+                              icon: ArrowUpDown,
+                              onClick: () => setReorderOpen(true),
+                          },
+                      ]
+                    : []),
                 ...(isShellModule
                     ? []
                     : [
@@ -521,6 +544,14 @@ export default function Edit({ module }: { module: ModuleRecord }) {
                     </form>
                 </DialogContent>
             </Dialog>
+
+            <FunctionalitiesReorderDialog
+                moduleId={module.id}
+                functionalities={functionalities}
+                open={reorderOpen}
+                onOpenChange={setReorderOpen}
+                onSaved={refreshFunctionalitiesTable}
+            />
         </AppLayout>
     );
 }

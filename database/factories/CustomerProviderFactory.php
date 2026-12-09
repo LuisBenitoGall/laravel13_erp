@@ -18,6 +18,8 @@ class CustomerProviderFactory extends Factory
         return [
             'provider_id' => Company::factory(),
             'customer_id' => Company::factory(),
+            'b2b' => true,
+            'b2c' => false,
             'pricing_mode' => CustomerPricingMode::None,
             'discount_rates' => [],
             'margin_rate' => null,
