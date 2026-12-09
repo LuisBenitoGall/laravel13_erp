@@ -41,6 +41,22 @@ proveedor.
 - **WHEN** el actor abre Edit de un vínculo proveedor
 - **THEN** puede seleccionar el tab Usuarios
 
+### Requirement: Tab Centros de trabajo en Edit proveedor
+El Edit de proveedor SHALL incluir el tab Centros de trabajo (véase
+`commercial-link-workplaces`).
+
+#### Scenario: Tab disponible
+- **WHEN** el actor abre Edit de un vínculo proveedor
+- **THEN** puede seleccionar el tab Centros de trabajo
+
+### Requirement: Tab Centros de coste en Edit proveedor
+El Edit de proveedor SHALL incluir el tab Centros de coste (véase
+`commercial-link-worksites`).
+
+#### Scenario: Tab disponible
+- **WHEN** el actor abre Edit de un vínculo proveedor
+- **THEN** puede seleccionar el tab Centros de coste
+
 ### Requirement: Códigos en Edit proveedor (tab General)
 El Edit de proveedor (sesión = `customer_id` de la fila) SHALL permitir
 gestionar **solo** el lado provider_* en el tab General según

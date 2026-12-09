@@ -17,10 +17,26 @@ type Props = {
     submitUrl: string;
     method?: 'post' | 'put';
     initial?: Partial<Pick<WorksiteRow, 'name' | 'billing_center' | 'status'>>;
+    /** `modal` = tab CP; create fuerza Active (sin switch status). */
+    variant?: 'page' | 'modal';
+    forceActiveOnCreate?: boolean;
+    onCancel?: () => void;
+    onSuccess?: () => void;
 };
 
-export default function WorksiteForm({ mode, submitUrl, method = 'post', initial }: Props) {
+export default function WorksiteForm({
+    mode,
+    submitUrl,
+    method = 'post',
+    initial,
+    variant = 'page',
+    forceActiveOnCreate = false,
+    onCancel,
+    onSuccess,
+}: Props) {
     const { t } = useTranslation();
+    const isModal = variant === 'modal';
+    const hideStatusOnCreate = mode === 'create' && (forceActiveOnCreate || isModal);
 
     const form = useForm<WorksiteFormData>({
         name: initial?.name ?? '',
@@ -30,10 +46,21 @@ export default function WorksiteForm({ mode, submitUrl, method = 'post', initial
 
     const onSubmit = (event: FormEvent) => {
         event.preventDefault();
+        const options = {
+            preserveScroll: true,
+            preserveState: isModal,
+            onSuccess: () => onSuccess?.(),
+        };
+        if (hideStatusOnCreate) {
+            form.transform((data) => ({
+                name: data.name,
+                billing_center: data.billing_center,
+            }));
+        }
         if (method === 'put') {
-            form.put(submitUrl, { preserveScroll: true });
+            form.put(submitUrl, options);
         } else {
-            form.post(submitUrl);
+            form.post(submitUrl, options);
         }
     };
 
@@ -41,7 +68,11 @@ export default function WorksiteForm({ mode, submitUrl, method = 'post', initial
         <FormHelpScope value="worksites">
             <form
                 onSubmit={onSubmit}
-                className="space-y-4 rounded-xl border border-slate-200 bg-white p-6"
+                className={
+                    isModal
+                        ? 'space-y-4'
+                        : 'space-y-4 rounded-xl border border-slate-200 bg-white p-6'
+                }
                 data-mode={mode}
             >
                 <Field
@@ -61,24 +92,26 @@ export default function WorksiteForm({ mode, submitUrl, method = 'post', initial
                 </Field>
 
                 <div className="flex flex-row flex-wrap items-start gap-x-8 gap-y-3">
-                    <Field
-                        label={t('activo')}
-                        htmlFor="worksite-status"
-                        fieldKey="status"
-                        error={form.errors.status}
-                        tipAlign="center"
-                        className="w-auto"
-                    >
-                        <Switch
-                            id="worksite-status"
-                            className="mt-1.5"
-                            checked={form.data.status === 'active'}
-                            disabled={form.processing}
-                            onCheckedChange={(checked) =>
-                                form.setData('status', checked ? 'active' : 'inactive')
-                            }
-                        />
-                    </Field>
+                    {!hideStatusOnCreate ? (
+                        <Field
+                            label={t('activo')}
+                            htmlFor="worksite-status"
+                            fieldKey="status"
+                            error={form.errors.status}
+                            tipAlign="center"
+                            className="w-auto"
+                        >
+                            <Switch
+                                id="worksite-status"
+                                className="mt-1.5"
+                                checked={form.data.status === 'active'}
+                                disabled={form.processing}
+                                onCheckedChange={(checked) =>
+                                    form.setData('status', checked ? 'active' : 'inactive')
+                                }
+                            />
+                        </Field>
+                    ) : null}
                     <Field
                         label={t('centro_facturacion')}
                         htmlFor="worksite-billing-center"
@@ -101,7 +134,13 @@ export default function WorksiteForm({ mode, submitUrl, method = 'post', initial
                     <Button
                         type="button"
                         variant="secondary"
-                        onClick={() => router.visit('/admin/companies/worksites')}
+                        onClick={() => {
+                            if (onCancel) {
+                                onCancel();
+                                return;
+                            }
+                            router.visit('/admin/companies/worksites');
+                        }}
                     >
                         {t('cancelar')}
                     </Button>

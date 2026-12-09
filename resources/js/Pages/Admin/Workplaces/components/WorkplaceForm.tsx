@@ -25,6 +25,10 @@ type Props = {
     defaultFeatured?: boolean;
     /** Tras crear, redirect al hub (p. ej. `/admin/companies/company-settings`). */
     returnTo?: string | null;
+    /** `modal` = sin card, cancel/onSuccess para Dialog del tab CP. */
+    variant?: 'page' | 'modal';
+    onCancel?: () => void;
+    onSuccess?: () => void;
     initial?: Partial<{
         name: string;
         address: string | null;
@@ -56,8 +60,12 @@ export default function WorkplaceForm({
     countries,
     defaultFeatured = true,
     returnTo = null,
+    variant = 'page',
+    onCancel,
+    onSuccess,
     initial,
 }: Props) {
+    const isModal = variant === 'modal';
     const { t } = useTranslation();
     const [countryId, setCountryId] = useState(initial?.country_id ? String(initial.country_id) : '');
     const [provinceId, setProvinceId] = useState(
@@ -152,20 +160,29 @@ export default function WorkplaceForm({
             town_id: form.data.town_id ? Number(form.data.town_id) : null,
             featured: form.data.featured,
             status: form.data.status,
-            ...(mode === 'create' && returnTo ? { return_to: returnTo } : {}),
+            ...(mode === 'create' && returnTo && !isModal ? { return_to: returnTo } : {}),
+        };
+        const options = {
+            preserveScroll: true,
+            preserveState: isModal,
+            onSuccess: () => onSuccess?.(),
         };
         form.transform(() => payload);
         if (method === 'put') {
-            form.put(submitUrl, { preserveScroll: true });
+            form.put(submitUrl, options);
         } else {
-            form.post(submitUrl);
+            form.post(submitUrl, options);
         }
     };
 
     return (
         <form
             onSubmit={onSubmit}
-            className="space-y-4 rounded-xl border border-slate-200 bg-white p-6"
+            className={
+                isModal
+                    ? 'space-y-4'
+                    : 'space-y-4 rounded-xl border border-slate-200 bg-white p-6'
+            }
             data-mode={mode}
         >
             <Field label={t('nombre')} htmlFor="workplace-name" error={form.errors.name} required>
@@ -268,7 +285,13 @@ export default function WorkplaceForm({
                 <Button
                     type="button"
                     variant="secondary"
-                    onClick={() => router.visit('/admin/companies/workplaces')}
+                    onClick={() => {
+                        if (onCancel) {
+                            onCancel();
+                            return;
+                        }
+                        router.visit('/admin/companies/workplaces');
+                    }}
                 >
                     {t('cancelar')}
                 </Button>

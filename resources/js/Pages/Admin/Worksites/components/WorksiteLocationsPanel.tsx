@@ -14,23 +14,28 @@ import { patchJson } from '@/lib/http';
 import type { WorksiteLocationRow } from '@/types/admin';
 
 type Props = {
-    worksiteId: number;
+    /** Nested URL base …/locations (sesión o CP). */
+    baseUrl: string;
+    persistKey?: string;
     /** Cambia para forzar recarga del ServerTable (alta/edición desde el modal). */
     refreshKey: number;
     onRefresh: () => void;
     onEdit: (row: WorksiteLocationRow) => void;
-    canDelete: boolean;
+    /** Toggle / edit / mass status. Default true (Edit sesión). */
+    canManage?: boolean;
+    canDelete?: boolean;
 };
 
 export default function WorksiteLocationsPanel({
-    worksiteId,
+    baseUrl,
+    persistKey = 'admin.worksites.locations',
     refreshKey,
     onRefresh,
     onEdit,
-    canDelete,
+    canManage = true,
+    canDelete = true,
 }: Props) {
     const { t, i18n } = useTranslation();
-    const baseUrl = `/admin/companies/worksites/${worksiteId}/locations`;
 
     const toastFirstError = useCallback((errors: Record<string, string>): void => {
         const message = Object.values(errors)[0];
@@ -68,7 +73,7 @@ export default function WorksiteLocationsPanel({
     // useCallback: identidad estable; si rowActions cambia, ServerTable recrea Tabulator.
     const rowActions = useCallback(
         (row: WorksiteLocationRow): Array<RowAction<WorksiteLocationRow> | false> => [
-            {
+            canManage && {
                 id: 'toggle-status',
                 kind: 'toggle',
                 labelKey: row.status === 'active' ? 'desactivar' : 'activar',
@@ -85,7 +90,7 @@ export default function WorksiteLocationsPanel({
                     return { status: result.status as WorksiteLocationRow['status'] };
                 },
             },
-            {
+            canManage && {
                 id: 'edit',
                 icon: Pencil,
                 labelKey: 'editar',
@@ -106,10 +111,14 @@ export default function WorksiteLocationsPanel({
                 },
             },
         ],
-        [baseUrl, canDelete, onEdit, onRefresh, toastFirstError],
+        [baseUrl, canDelete, canManage, onEdit, onRefresh, toastFirstError],
     );
 
     const massActions = useMemo<MassAction<WorksiteLocationRow>[]>(() => {
+        if (!canManage) {
+            return [];
+        }
+
         const bulkStatus = (rows: WorksiteLocationRow[], status: WorksiteLocationRow['status']) => {
             router.post(
                 `${baseUrl}/bulk-status`,
@@ -157,14 +166,14 @@ export default function WorksiteLocationsPanel({
                   ]
                 : []),
         ];
-    }, [baseUrl, canDelete, onRefresh, toastFirstError]);
+    }, [baseUrl, canDelete, canManage, onRefresh, toastFirstError]);
 
     return (
         <ServerTable<WorksiteLocationRow>
             key={refreshKey}
-            endpoint={`/admin/companies/worksites/${worksiteId}/locations/table`}
+            endpoint={`${baseUrl}/table`}
             columns={columns}
-            persistKey="admin.worksites.locations"
+            persistKey={persistKey}
             exportable={false}
             rowActions={rowActions}
             massActions={massActions}

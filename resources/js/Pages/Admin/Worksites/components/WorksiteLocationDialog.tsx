@@ -28,7 +28,8 @@ type LocationFormData = {
 };
 
 type Props = {
-    worksiteId: number;
+    /** Nested URL base …/locations (sesión o CP). */
+    baseUrl: string;
     open: boolean;
     onOpenChange: (open: boolean) => void;
     /** null = alta; fila = edición (mismo modal). */
@@ -46,7 +47,7 @@ function toOptions(rows: GeoOption[]) {
 }
 
 export default function WorksiteLocationDialog({
-    worksiteId,
+    baseUrl,
     open,
     onOpenChange,
     location,
@@ -168,9 +169,9 @@ export default function WorksiteLocationDialog({
         };
 
         if (isEdit) {
-            form.put(`/admin/companies/worksites/${worksiteId}/locations/${location.id}`, options);
+            form.put(`${baseUrl}/${location.id}`, options);
         } else {
-            form.post(`/admin/companies/worksites/${worksiteId}/locations`, options);
+            form.post(baseUrl, options);
         }
     };
 

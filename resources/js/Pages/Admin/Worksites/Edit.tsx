@@ -121,7 +121,7 @@ export default function Edit({ worksite, location_default_featured, can }: Props
                         labelKey: 'direcciones',
                         panel: (
                             <WorksiteLocationsPanel
-                                worksiteId={worksite.id}
+                                baseUrl={`/admin/companies/worksites/${worksite.id}/locations`}
                                 refreshKey={tableKey}
                                 onRefresh={refreshLocations}
                                 onEdit={openLocationDialog}
@@ -135,7 +135,7 @@ export default function Edit({ worksite, location_default_featured, can }: Props
             {dialog.session > 0 ? (
                 <WorksiteLocationDialog
                     key={dialog.session}
-                    worksiteId={worksite.id}
+                    baseUrl={`/admin/companies/worksites/${worksite.id}/locations`}
                     open={dialog.open}
                     onOpenChange={(open) => setDialog((current) => ({ ...current, open }))}
                     location={dialog.location}

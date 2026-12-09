@@ -84,6 +84,22 @@ capability `commercial-link-users`).
 - **WHEN** el actor abre Edit de un vínculo cliente
 - **THEN** puede seleccionar el tab Usuarios
 
+### Requirement: Tab Centros de trabajo en Edit cliente
+El Edit de cliente SHALL incluir el tab Centros de trabajo (véase
+`commercial-link-workplaces`).
+
+#### Scenario: Tab disponible
+- **WHEN** el actor abre Edit de un vínculo cliente
+- **THEN** puede seleccionar el tab Centros de trabajo
+
+### Requirement: Tab Centros de coste en Edit cliente
+El Edit de cliente SHALL incluir el tab Centros de coste (véase
+`commercial-link-worksites`).
+
+#### Scenario: Tab disponible
+- **WHEN** el actor abre Edit de un vínculo cliente
+- **THEN** puede seleccionar el tab Centros de coste
+
 ### Requirement: Códigos en Edit cliente (tab General)
 El Edit de cliente (sesión = `provider_id` de la fila) SHALL permitir
 gestionar **solo** el lado customer_* en el tab General según

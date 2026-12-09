@@ -15,6 +15,7 @@ class UpdateWorksiteLocation
 
             if (array_key_exists('featured', $data) && (bool) $data['featured'] === true) {
                 WorksiteLocation::query()
+                    ->withoutGlobalScope('company')
                     ->where('worksite_id', $location->worksite_id)
                     ->where('featured', true)
                     ->whereKeyNot($location->id)

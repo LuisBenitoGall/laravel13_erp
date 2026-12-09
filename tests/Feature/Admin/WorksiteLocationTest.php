@@ -390,6 +390,23 @@ it('cascada geo Workplace accesible con solo worksites.update (D4)', function ()
         ->assertJsonFragment(['name' => 'Alcalá']);
 });
 
+it('cascada geo Workplace accesible con solo worksites.create (alta abierta CP)', function () {
+    $company = Company::factory()->create(['status' => CompanyStatus::Active]);
+    $town = geoTown();
+    $province = $town->province;
+
+    actingWorksiteLocationUser($company, ['worksites.view', 'worksites.viewAny', 'worksites.create']);
+    $this->getJson(route('admin.workplaces.geo.countries'))
+        ->assertOk()
+        ->assertJsonFragment(['name' => 'España']);
+    $this->getJson(route('admin.workplaces.geo.provinces', $province->country_id))
+        ->assertOk()
+        ->assertJsonFragment(['name' => 'Madrid']);
+    $this->getJson(route('admin.workplaces.geo.towns', $province))
+        ->assertOk()
+        ->assertJsonFragment(['name' => 'Alcalá']);
+});
+
 it('Edit Worksite: tab Direcciones sin placeholder, CTAs de barra y Eliminar CC redirige al Index', function () {
     $company = Company::factory()->create(['status' => CompanyStatus::Active]);
     actingWorksiteLocationUser($company);
@@ -411,7 +428,8 @@ it('Edit Worksite: tab Direcciones sin placeholder, CTAs de barra y Eliminar CC 
         ->and($edit)->toContain("type: 'delete'")
         ->and($panel)->toContain('ServerTable')
         ->and($panel)->toContain('massActions')
-        ->and($panel)->toContain('/locations/table');
+        ->and($panel)->toContain('${baseUrl}/table')
+        ->and($panel)->toContain('baseUrl');
 
     $this->from(route('admin.worksites.edit', $worksite))
         ->delete(route('admin.worksites.destroy', $worksite))

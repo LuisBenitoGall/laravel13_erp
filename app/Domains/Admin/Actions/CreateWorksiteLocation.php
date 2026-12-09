@@ -17,7 +17,10 @@ class CreateWorksiteLocation
     public function handle(Worksite $worksite, array $data): WorksiteLocation
     {
         return DB::transaction(function () use ($worksite, $data): WorksiteLocation {
-            $isFirst = $worksite->locations()->doesntExist();
+            // Sin scope de sesión: tab CP / tutelada (company_id = padre ≠ CurrentCompany).
+            $siblings = fn () => $worksite->locations()->withoutGlobalScope('company');
+
+            $isFirst = $siblings()->doesntExist();
 
             $data['status'] ??= WorksiteLocationStatus::Active->value;
             $data['featured'] = $isFirst
@@ -25,13 +28,13 @@ class CreateWorksiteLocation
                 : (bool) ($data['featured'] ?? false);
 
             if ($data['featured']) {
-                $worksite->locations()->where('featured', true)->update(['featured' => false]);
+                $siblings()->where('featured', true)->update(['featured' => false]);
             }
 
             $data['company_id'] = $worksite->company_id;
 
             /** @var WorksiteLocation $location */
-            $location = $worksite->locations()->create($data);
+            $location = $siblings()->create($data);
 
             return $location;
         });

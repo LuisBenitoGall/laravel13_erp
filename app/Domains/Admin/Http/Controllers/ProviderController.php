@@ -101,6 +101,12 @@ class ProviderController extends Controller
                 'delete' => request()->user()?->can('deleteAsCustomer', $row) ?? false,
                 'manage_users' => CommercialLinkCounterpart::forProvider($row->id)
                     ->allowsManageUsers(request()->user()),
+                'manage_workplaces' => CommercialLinkCounterpart::forProvider($row->id)
+                    ->allowsManageWorkplaces(request()->user()),
+                'create_worksites' => CommercialLinkCounterpart::forProvider($row->id)
+                    ->allowsCreateWorksites(request()->user()),
+                'manage_worksites' => CommercialLinkCounterpart::forProvider($row->id)
+                    ->allowsManageWorksites(request()->user()),
             ],
         ]);
     }

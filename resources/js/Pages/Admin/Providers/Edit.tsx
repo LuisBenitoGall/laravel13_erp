@@ -13,7 +13,19 @@ import { auditRecordSummaryFields } from '@/lib/recordSummary';
 import CommercialLinkGeneral from '@/Pages/Admin/Customers/components/CommercialLinkGeneral';
 import CommercialLinkUserDialog from '@/Pages/Admin/Customers/components/CommercialLinkUserDialog';
 import CommercialLinkUsersPanel from '@/Pages/Admin/Customers/components/CommercialLinkUsersPanel';
-import type { CommercialLinkCodes, CommercialLinkUserRow } from '@/types/admin';
+import CommercialLinkWorkplaceDialog from '@/Pages/Admin/Customers/components/CommercialLinkWorkplaceDialog';
+import CommercialLinkWorkplacesPanel from '@/Pages/Admin/Customers/components/CommercialLinkWorkplacesPanel';
+import CommercialLinkWorksiteDialog from '@/Pages/Admin/Customers/components/CommercialLinkWorksiteDialog';
+import CommercialLinkWorksitesTab from '@/Pages/Admin/Customers/components/CommercialLinkWorksitesTab';
+import type { WorkplaceRow } from '@/Pages/Admin/Workplaces/Index';
+import type { CommercialLinkCodes, CommercialLinkUserRow, WorksiteRow } from '@/types/admin';
+
+type WorkplaceDialogRow = WorkplaceRow & {
+    address?: string | null;
+    country_id?: number | null;
+    province_id?: number | null;
+    town_id?: number | null;
+};
 
 type Props = {
     provider: {
@@ -30,25 +42,56 @@ type Props = {
     };
     codes: CommercialLinkCodes;
     pattern_options: SelectOption[];
-    can: { delete: boolean; manage_users: boolean };
+    can: {
+        delete: boolean;
+        manage_users: boolean;
+        manage_workplaces: boolean;
+        create_worksites: boolean;
+        manage_worksites: boolean;
+    };
 };
 
 type ContactDialogState = {
-    /** Remonta el modal en cada apertura para reiniciar el form. */
     session: number;
     open: boolean;
     contact: CommercialLinkUserRow | null;
 };
 
+type WorkplaceDialogState = {
+    session: number;
+    open: boolean;
+    workplace: WorkplaceDialogRow | null;
+};
+
+type WorksiteDialogState = {
+    session: number;
+    open: boolean;
+    worksite: WorksiteRow | null;
+};
+
 export default function Edit({ provider, codes, pattern_options = [], can }: Props) {
     const { i18n } = useTranslation();
     const usersUrl = `/admin/companies/providers/${provider.id}/users`;
+    const workplacesUrl = `/admin/companies/providers/${provider.id}/workplaces`;
+    const worksitesUrl = `/admin/companies/providers/${provider.id}/worksites`;
     const [activeTab, setActiveTab] = useState('general');
     const [usersTableKey, setUsersTableKey] = useState(0);
+    const [workplacesTableKey, setWorkplacesTableKey] = useState(0);
+    const [worksitesTableKey, setWorksitesTableKey] = useState(0);
     const [dialog, setDialog] = useState<ContactDialogState>({
         session: 0,
         open: false,
         contact: null,
+    });
+    const [workplaceDialog, setWorkplaceDialog] = useState<WorkplaceDialogState>({
+        session: 0,
+        open: false,
+        workplace: null,
+    });
+    const [worksiteDialog, setWorksiteDialog] = useState<WorksiteDialogState>({
+        session: 0,
+        open: false,
+        worksite: null,
     });
 
     const summaryFields = useMemo(
@@ -64,8 +107,32 @@ export default function Edit({ provider, codes, pattern_options = [], can }: Pro
         setUsersTableKey((key) => key + 1);
     }, []);
 
+    const refreshWorkplaces = useCallback(() => {
+        setWorkplacesTableKey((key) => key + 1);
+    }, []);
+
+    const refreshWorksites = useCallback(() => {
+        setWorksitesTableKey((key) => key + 1);
+    }, []);
+
     const openContactDialog = useCallback((contact: CommercialLinkUserRow | null) => {
         setDialog((current) => ({ session: current.session + 1, open: true, contact }));
+    }, []);
+
+    const openWorkplaceDialog = useCallback((workplace: WorkplaceDialogRow | null) => {
+        setWorkplaceDialog((current) => ({
+            session: current.session + 1,
+            open: true,
+            workplace,
+        }));
+    }, []);
+
+    const openWorksiteDialog = useCallback((worksite: WorksiteRow | null) => {
+        setWorksiteDialog((current) => ({
+            session: current.session + 1,
+            open: true,
+            worksite,
+        }));
     }, []);
 
     const actions: ViewAction[] = [
@@ -76,6 +143,26 @@ export default function Edit({ provider, codes, pattern_options = [], can }: Pro
                       labelKey: 'usuario_nuevo',
                       icon: Plus,
                       onClick: () => openContactDialog(null),
+                  },
+              ]
+            : []),
+        ...(can.manage_workplaces
+            ? [
+                  {
+                      type: 'button' as const,
+                      labelKey: 'nuevo_centro_trabajo',
+                      icon: Plus,
+                      onClick: () => openWorkplaceDialog(null),
+                  },
+              ]
+            : []),
+        ...(can.create_worksites
+            ? [
+                  {
+                      type: 'button' as const,
+                      labelKey: 'nuevo_centro_coste',
+                      icon: Plus,
+                      onClick: () => openWorksiteDialog(null),
                   },
               ]
             : []),
@@ -131,6 +218,35 @@ export default function Edit({ provider, codes, pattern_options = [], can }: Pro
                         ),
                     },
                     {
+                        id: 'workplaces',
+                        labelKey: 'centros_de_trabajo',
+                        panel: (
+                            <CommercialLinkWorkplacesPanel
+                                baseUrl={workplacesUrl}
+                                persistKey={`admin.providers.${provider.id}.workplaces`}
+                                refreshKey={workplacesTableKey}
+                                onRefresh={refreshWorkplaces}
+                                onEdit={openWorkplaceDialog}
+                                canManage={can.manage_workplaces}
+                            />
+                        ),
+                    },
+                    {
+                        id: 'worksites',
+                        labelKey: 'centros_de_coste',
+                        panel: (
+                            <CommercialLinkWorksitesTab
+                                baseUrl={worksitesUrl}
+                                persistKey={`admin.providers.${provider.id}.worksites`}
+                                refreshKey={worksitesTableKey}
+                                onRefresh={refreshWorksites}
+                                onEditWorksite={openWorksiteDialog}
+                                canCreate={can.create_worksites}
+                                canManage={can.manage_worksites}
+                            />
+                        ),
+                    },
+                    {
                         id: 'users',
                         labelKey: 'usuarios',
                         panel: (
@@ -155,6 +271,30 @@ export default function Edit({ provider, codes, pattern_options = [], can }: Pro
                     onOpenChange={(open) => setDialog((current) => ({ ...current, open }))}
                     contact={dialog.contact}
                     onSaved={refreshUsers}
+                />
+            ) : null}
+
+            {workplaceDialog.session > 0 ? (
+                <CommercialLinkWorkplaceDialog
+                    key={workplaceDialog.session}
+                    baseUrl={workplacesUrl}
+                    open={workplaceDialog.open}
+                    onOpenChange={(open) =>
+                        setWorkplaceDialog((current) => ({ ...current, open }))
+                    }
+                    workplace={workplaceDialog.workplace}
+                    onSaved={refreshWorkplaces}
+                />
+            ) : null}
+
+            {worksiteDialog.session > 0 ? (
+                <CommercialLinkWorksiteDialog
+                    key={worksiteDialog.session}
+                    baseUrl={worksitesUrl}
+                    open={worksiteDialog.open}
+                    onOpenChange={(open) => setWorksiteDialog((current) => ({ ...current, open }))}
+                    worksite={worksiteDialog.worksite}
+                    onSaved={refreshWorksites}
                 />
             ) : null}
         </AppLayout>

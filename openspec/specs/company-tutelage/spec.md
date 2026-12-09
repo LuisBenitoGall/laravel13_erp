@@ -45,3 +45,47 @@ El detach del pivote SHALL NOT borrar el User.
 #### Scenario: Detach conserva User
 - **WHEN** la tutora desvincula el contacto
 - **THEN** el User sigue existiendo sin ese pivote
+
+### Requirement: Tutora gestiona sedes de la tutelada
+La company tutora SHALL poder crear, editar, activar/desactivar y
+eliminar Workplaces con `company_id` = Company tutelada desde la ficha
+comercial del vínculo (Cliente o Proveedor), con los permisos
+`workplaces` correspondientes. SHALL NOT exigir que esas sedes vivan en
+la matriz tutora.
+
+#### Scenario: Alta sede tutelada
+- **WHEN** la tutora crea un centro de trabajo desde el tab CP de la
+  tutelada
+- **THEN** existe un Workplace con `company_id` = tutelada
+
+### Requirement: Tutela y centros de coste de la tutelada
+Sobre Worksites con `company_id` = Company tutelada, desde la ficha
+comercial del vínculo: cualquier actor autorizado del circuito MAY
+crear (siempre Active); la company tutora SHALL poder editar,
+activar/desactivar y eliminar con los permisos `worksites` de la
+acción. SHALL NOT exigir que esos CC vivan en la matriz tutora.
+
+#### Scenario: Tercero da de alta CC tutelada
+- **WHEN** un actor no tutora con permisos crea un centro de coste
+  desde el tab CP de la tutelada
+- **THEN** existe un Worksite Active con `company_id` = tutelada
+
+#### Scenario: Solo tutora ciclo de vida
+- **WHEN** un actor no tutora intenta editar o eliminar un CC de la
+  tutelada
+- **THEN** la operación falla (403)
+
+### Requirement: Tutela y direcciones de CC de la tutelada
+Sobre `WorksiteLocation` de Worksites con `company_id` = Company
+tutelada, desde la ficha comercial: cualquier actor autorizado del
+circuito MAY crear; la tutora SHALL poder editar, activar/desactivar
+y eliminar con los permisos `worksites` de la acción.
+
+#### Scenario: Tercero da de alta location tutelada
+- **WHEN** un actor no tutora con permisos crea una dirección desde
+  el drill-down de un CC de la tutelada
+- **THEN** existe la location con `company_id` = tutelada
+
+#### Scenario: Solo tutora ciclo de vida location
+- **WHEN** un actor no tutora intenta editar o eliminar esa location
+- **THEN** la operación falla (403)

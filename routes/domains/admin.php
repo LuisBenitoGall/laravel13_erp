@@ -5,6 +5,9 @@ use App\Domains\Admin\Http\Controllers\AccountingAccountTypeController;
 use App\Domains\Admin\Http\Controllers\AllUserController;
 use App\Domains\Admin\Http\Controllers\BankController;
 use App\Domains\Admin\Http\Controllers\CommercialLinkUserController;
+use App\Domains\Admin\Http\Controllers\CommercialLinkWorkplaceController;
+use App\Domains\Admin\Http\Controllers\CommercialLinkWorksiteController;
+use App\Domains\Admin\Http\Controllers\CommercialLinkWorksiteLocationController;
 use App\Domains\Admin\Http\Controllers\CompanyController;
 use App\Domains\Admin\Http\Controllers\CompanyDirectoryController;
 use App\Domains\Admin\Http\Controllers\CompanyMemberController;
@@ -283,6 +286,60 @@ Route::middleware(['auth', 'company', 'module:companies'])->prefix('companies')-
                 ->name('destroy');
         });
 
+    // Tab Centros de trabajo: sedes company_id = contraparte (R-TEN-10; D2 authz).
+    Route::prefix('customers/{customerProvider}/workplaces')
+        ->name('customers.workplaces.')
+        ->group(function () {
+            Route::get('table', [CommercialLinkWorkplaceController::class, 'tableForCustomer'])->name('table');
+            Route::post('/', [CommercialLinkWorkplaceController::class, 'storeForCustomer'])->name('store');
+            Route::put('{workplace}', [CommercialLinkWorkplaceController::class, 'updateForCustomer'])
+                ->whereNumber('workplace')
+                ->name('update');
+            Route::patch('{workplace}/status', [CommercialLinkWorkplaceController::class, 'updateStatusForCustomer'])
+                ->whereNumber('workplace')
+                ->name('status');
+            Route::delete('{workplace}', [CommercialLinkWorkplaceController::class, 'destroyForCustomer'])
+                ->whereNumber('workplace')
+                ->name('destroy');
+        });
+
+    // Tab Centros de coste: worksites company_id = contraparte (R-TEN-10; D2 authz asimétrica).
+    Route::prefix('customers/{customerProvider}/worksites')
+        ->name('customers.worksites.')
+        ->group(function () {
+            Route::get('table', [CommercialLinkWorksiteController::class, 'tableForCustomer'])->name('table');
+            Route::post('/', [CommercialLinkWorksiteController::class, 'storeForCustomer'])->name('store');
+            Route::put('{worksite}', [CommercialLinkWorksiteController::class, 'updateForCustomer'])
+                ->whereNumber('worksite')
+                ->name('update');
+            Route::patch('{worksite}/status', [CommercialLinkWorksiteController::class, 'updateStatusForCustomer'])
+                ->whereNumber('worksite')
+                ->name('status');
+            Route::delete('{worksite}', [CommercialLinkWorksiteController::class, 'destroyForCustomer'])
+                ->whereNumber('worksite')
+                ->name('destroy');
+
+            // Drill-down Direcciones del CC (R-TEN-10; D2 create abierto / lifecycle tutora).
+            Route::prefix('{worksite}/locations')
+                ->name('locations.')
+                ->whereNumber('worksite')
+                ->group(function () {
+                    Route::get('table', [CommercialLinkWorksiteLocationController::class, 'tableForCustomer'])->name('table');
+                    Route::post('bulk-status', [CommercialLinkWorksiteLocationController::class, 'bulkStatusForCustomer'])->name('bulk-status');
+                    Route::post('bulk-delete', [CommercialLinkWorksiteLocationController::class, 'bulkDeleteForCustomer'])->name('bulk-delete');
+                    Route::post('/', [CommercialLinkWorksiteLocationController::class, 'storeForCustomer'])->name('store');
+                    Route::put('{location}', [CommercialLinkWorksiteLocationController::class, 'updateForCustomer'])
+                        ->whereNumber('location')
+                        ->name('update');
+                    Route::patch('{location}/status', [CommercialLinkWorksiteLocationController::class, 'updateStatusForCustomer'])
+                        ->whereNumber('location')
+                        ->name('status');
+                    Route::delete('{location}', [CommercialLinkWorksiteLocationController::class, 'destroyForCustomer'])
+                        ->whereNumber('location')
+                        ->name('destroy');
+                });
+        });
+
     Route::resource('customers', CustomerProviderController::class)
         ->parameters(['customers' => 'customerProvider'])
         ->except(['show']);
@@ -313,6 +370,62 @@ Route::middleware(['auth', 'company', 'module:companies'])->prefix('companies')-
             Route::delete('{user}', [CommercialLinkUserController::class, 'destroyForProvider'])
                 ->whereNumber('user')
                 ->name('destroy');
+        });
+
+    // Tab Centros de trabajo: sedes company_id = contraparte (R-TEN-10; D2 authz).
+    Route::prefix('providers/{provider}/workplaces')
+        ->name('providers.workplaces.')
+        ->whereNumber('provider')
+        ->group(function () {
+            Route::get('table', [CommercialLinkWorkplaceController::class, 'tableForProvider'])->name('table');
+            Route::post('/', [CommercialLinkWorkplaceController::class, 'storeForProvider'])->name('store');
+            Route::put('{workplace}', [CommercialLinkWorkplaceController::class, 'updateForProvider'])
+                ->whereNumber('workplace')
+                ->name('update');
+            Route::patch('{workplace}/status', [CommercialLinkWorkplaceController::class, 'updateStatusForProvider'])
+                ->whereNumber('workplace')
+                ->name('status');
+            Route::delete('{workplace}', [CommercialLinkWorkplaceController::class, 'destroyForProvider'])
+                ->whereNumber('workplace')
+                ->name('destroy');
+        });
+
+    // Tab Centros de coste: worksites company_id = contraparte (R-TEN-10; D2 authz asimétrica).
+    Route::prefix('providers/{provider}/worksites')
+        ->name('providers.worksites.')
+        ->whereNumber('provider')
+        ->group(function () {
+            Route::get('table', [CommercialLinkWorksiteController::class, 'tableForProvider'])->name('table');
+            Route::post('/', [CommercialLinkWorksiteController::class, 'storeForProvider'])->name('store');
+            Route::put('{worksite}', [CommercialLinkWorksiteController::class, 'updateForProvider'])
+                ->whereNumber('worksite')
+                ->name('update');
+            Route::patch('{worksite}/status', [CommercialLinkWorksiteController::class, 'updateStatusForProvider'])
+                ->whereNumber('worksite')
+                ->name('status');
+            Route::delete('{worksite}', [CommercialLinkWorksiteController::class, 'destroyForProvider'])
+                ->whereNumber('worksite')
+                ->name('destroy');
+
+            // Drill-down Direcciones del CC (R-TEN-10; D2 create abierto / lifecycle tutora).
+            Route::prefix('{worksite}/locations')
+                ->name('locations.')
+                ->whereNumber('worksite')
+                ->group(function () {
+                    Route::get('table', [CommercialLinkWorksiteLocationController::class, 'tableForProvider'])->name('table');
+                    Route::post('bulk-status', [CommercialLinkWorksiteLocationController::class, 'bulkStatusForProvider'])->name('bulk-status');
+                    Route::post('bulk-delete', [CommercialLinkWorksiteLocationController::class, 'bulkDeleteForProvider'])->name('bulk-delete');
+                    Route::post('/', [CommercialLinkWorksiteLocationController::class, 'storeForProvider'])->name('store');
+                    Route::put('{location}', [CommercialLinkWorksiteLocationController::class, 'updateForProvider'])
+                        ->whereNumber('location')
+                        ->name('update');
+                    Route::patch('{location}/status', [CommercialLinkWorksiteLocationController::class, 'updateStatusForProvider'])
+                        ->whereNumber('location')
+                        ->name('status');
+                    Route::delete('{location}', [CommercialLinkWorksiteLocationController::class, 'destroyForProvider'])
+                        ->whereNumber('location')
+                        ->name('destroy');
+                });
         });
 
     Route::resource('providers', ProviderController::class)

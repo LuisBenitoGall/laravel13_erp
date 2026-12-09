@@ -19,7 +19,10 @@ class BulkUpdateWorksiteLocationStatus
     public function handle(Worksite $worksite, array $ids, WorksiteLocationStatus $status): int
     {
         return (int) DB::transaction(function () use ($worksite, $ids, $status): int {
-            $locations = $worksite->locations()->whereKey($ids)->get();
+            $locations = $worksite->locations()
+                ->withoutGlobalScope('company')
+                ->whereKey($ids)
+                ->get();
 
             foreach ($locations as $location) {
                 $this->toggle->handle($location, $status);
