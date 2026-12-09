@@ -16,8 +16,6 @@ class WorksiteLocationResource extends JsonResource
         $province = $town?->province;
         $country = $province?->country;
 
-        $locality = trim(($this->cp ?? '').' '.($town->name ?? ''));
-
         return [
             'id' => $this->id,
             'worksite_id' => $this->worksite_id,
@@ -29,10 +27,6 @@ class WorksiteLocationResource extends JsonResource
             'province_name' => $province?->name,
             'country_id' => $country?->id,
             'country_name' => $country?->name,
-            'address_label' => implode(', ', array_filter(
-                [$this->address, $locality, $province?->name, $country?->name],
-                fn (?string $part): bool => $part !== null && $part !== '',
-            )),
             'featured' => (bool) $this->featured,
             'status' => $this->status->value,
             'created_at' => $this->created_at?->toIso8601String(),

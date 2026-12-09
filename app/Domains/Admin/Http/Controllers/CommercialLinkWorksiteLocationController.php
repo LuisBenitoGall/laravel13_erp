@@ -19,10 +19,10 @@ use App\Domains\Admin\Http\Resources\WorksiteLocationResource;
 use App\Domains\Admin\Models\CustomerProvider;
 use App\Domains\Admin\Models\WorksiteLocation;
 use App\Domains\Admin\Support\CommercialLinkCounterpart;
+use App\Domains\Admin\Support\WorksiteLocationTableFilters;
 use App\Http\Controllers\Controller;
 use App\Support\Table\ActiveFirstOrder;
 use App\Support\Table\TableBuilder;
-use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 
@@ -256,22 +256,11 @@ class CommercialLinkWorksiteLocationController extends Controller
             ActiveFirstOrder::apply($query, WorksiteLocationStatus::Active, 'address');
         }
 
-        return $table->for($query)
-            ->searchable(['address', 'cp'])
-            ->request($request)
-            ->filterUsing('address_label', function (Builder $builder, string $type, mixed $value): void {
-                $term = trim((string) $value);
-
-                if ($term === '') {
-                    return;
-                }
-
-                $builder->where(function (Builder $q) use ($term): void {
-                    $q->where('address', 'like', "%{$term}%")
-                        ->orWhere('cp', 'like', "%{$term}%")
-                        ->orWhereHas('town', fn (Builder $town) => $town->where('name', 'like', "%{$term}%"));
-                });
-            })
+        return WorksiteLocationTableFilters::apply(
+            $table->for($query)
+                ->searchable(['address', 'cp'])
+                ->request($request),
+        )
             ->through(WorksiteLocationResource::class)
             ->json();
     }

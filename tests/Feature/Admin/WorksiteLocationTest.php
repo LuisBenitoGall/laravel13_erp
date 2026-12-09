@@ -185,7 +185,7 @@ it('valida address requerido, town_id existente y status del enum', function () 
     expect(WorksiteLocation::query()->count())->toBe(0);
 });
 
-it('table JSON del CC con address_label (calle, cp, población, provincia, país) solo de ese worksite', function () {
+it('table JSON del CC con campos sueltos (calle, cp, población, provincia, país) solo de ese worksite', function () {
     $company = Company::factory()->create(['status' => CompanyStatus::Active]);
     actingWorksiteLocationUser($company);
     $worksite = Worksite::factory()->create(['company_id' => $company->id]);
@@ -204,23 +204,36 @@ it('table JSON del CC con address_label (calle, cp, población, provincia, país
         ->assertOk()
         ->assertJsonPath('total', 1)
         ->assertJsonPath('data.0.id', $location->id)
-        ->assertJsonPath('data.0.address_label', 'Calle Mayor 1, 28801 Alcalá, Madrid, España')
+        ->assertJsonPath('data.0.address', 'Calle Mayor 1')
+        ->assertJsonPath('data.0.cp', '28801')
         ->assertJsonPath('data.0.town_name', 'Alcalá')
+        ->assertJsonPath('data.0.province_name', 'Madrid')
         ->assertJsonPath('data.0.province_id', $town->province_id)
         ->assertJsonPath('data.0.country_name', 'España')
         ->assertJsonPath('data.0.featured', true)
         ->assertJsonPath('data.0.status', 'active')
-        ->assertJsonMissing(['address' => 'Ajena del hermano']);
+        ->assertJsonMissing(['address' => 'Ajena del hermano'])
+        ->assertJsonMissingPath('data.0.address_label');
 
     $this->getJson(route('admin.worksites.locations.table', [
         $worksite,
-        'filter' => [['field' => 'address_label', 'type' => 'like', 'value' => 'Alcal']],
+        'filter' => [['field' => 'town_name', 'type' => 'like', 'value' => 'Alcal']],
     ]))->assertOk()->assertJsonPath('total', 1);
 
     $this->getJson(route('admin.worksites.locations.table', [
         $worksite,
-        'filter' => [['field' => 'address_label', 'type' => 'like', 'value' => 'Inexistente']],
+        'filter' => [['field' => 'town_name', 'type' => 'like', 'value' => 'Inexistente']],
     ]))->assertOk()->assertJsonPath('total', 0);
+
+    $this->getJson(route('admin.worksites.locations.table', [
+        $worksite,
+        'filter' => [['field' => 'address', 'type' => 'like', 'value' => 'Mayor']],
+    ]))->assertOk()->assertJsonPath('total', 1);
+
+    $this->getJson(route('admin.worksites.locations.table', [
+        $worksite,
+        'filter' => [['field' => 'cp', 'type' => 'like', 'value' => '288']],
+    ]))->assertOk()->assertJsonPath('total', 1);
 });
 
 it('toggle de estado de fila devuelve el nuevo status', function () {
@@ -429,7 +442,13 @@ it('Edit Worksite: tab Direcciones sin placeholder, CTAs de barra y Eliminar CC 
         ->and($panel)->toContain('ServerTable')
         ->and($panel)->toContain('massActions')
         ->and($panel)->toContain('${baseUrl}/table')
-        ->and($panel)->toContain('baseUrl');
+        ->and($panel)->toContain('baseUrl')
+        ->and($panel)->toContain("field: 'address'")
+        ->and($panel)->toContain("field: 'cp'")
+        ->and($panel)->toContain("field: 'town_name'")
+        ->and($panel)->toContain("field: 'province_name'")
+        ->and($panel)->toContain("field: 'country_name'")
+        ->and($panel)->not->toContain('address_label');
 
     $this->from(route('admin.worksites.edit', $worksite))
         ->delete(route('admin.worksites.destroy', $worksite))

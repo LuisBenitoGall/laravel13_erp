@@ -190,8 +190,6 @@ export type WorksiteLocationRow = {
     province_name?: string | null;
     country_id?: number | null;
     country_name?: string | null;
-    /** Calle, cp + población, provincia, país (omite vacíos). */
-    address_label: string;
     featured: boolean;
     status: 'active' | 'inactive';
     created_at?: string | null;

@@ -48,9 +48,32 @@ export default function WorksiteLocationsPanel({
         () => [
             {
                 title: t('direccion'),
-                field: 'address_label',
-                widthGrow: 3,
-                headerSort: false,
+                field: 'address',
+                widthGrow: 2,
+                headerFilterKind: 'string',
+            },
+            {
+                title: t('cp'),
+                field: 'cp',
+                width: 90,
+                headerFilterKind: 'string',
+            },
+            {
+                title: t('poblacion'),
+                field: 'town_name',
+                widthGrow: 1,
+                headerFilterKind: 'string',
+            },
+            {
+                title: t('provincia'),
+                field: 'province_name',
+                widthGrow: 1,
+                headerFilterKind: 'string',
+            },
+            {
+                title: t('pais'),
+                field: 'country_name',
+                widthGrow: 1,
                 headerFilterKind: 'string',
             },
             {
@@ -63,7 +86,7 @@ export default function WorksiteLocationsPanel({
             {
                 title: t('principal'),
                 field: 'featured',
-                width: 130,
+                width: 110,
                 formatter: (cell) => (cell.getValue() ? t('si') : ''),
             },
         ],

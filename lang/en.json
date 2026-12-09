@@ -154,6 +154,7 @@
     "codigo_manual": "Manual code",
     "codigo_patron_ajeno": "You cannot issue the other company's code from a pattern.",
     "codigo_postal": "Postal code",
+    "cp": "CP",
     "codigo_proveedor": "Provider code",
     "codigo_supervisor": "Supervisor code",
     "codigo_xor_legacy": "Enter either the new code or the legacy code, not both.",

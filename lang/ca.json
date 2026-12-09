@@ -154,6 +154,7 @@
     "codigo_manual": "Codi manual",
     "codigo_patron_ajeno": "No pots emetre amb patró el codi de l'altra empresa.",
     "codigo_postal": "Codi postal",
+    "cp": "CP",
     "codigo_proveedor": "Codi de proveïdor",
     "codigo_supervisor": "Codi supervisor",
     "codigo_xor_legacy": "Informa el codi nou o el llegat, no tots dos.",

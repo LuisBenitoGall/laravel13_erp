@@ -96,12 +96,19 @@ it('misma company contraparte en cliente y proveedor muestra las mismas location
         ->assertOk()
         ->assertJsonCount(1, 'data')
         ->assertJsonPath('data.0.id', $location->id)
-        ->assertJsonPath('data.0.address', 'Calle Compartida 1');
+        ->assertJsonPath('data.0.address', 'Calle Compartida 1')
+        ->assertJsonMissingPath('data.0.address_label');
 
     $this->getJson(route('admin.providers.worksites.locations.table', [$asProvider->id, $worksite->id]))
         ->assertOk()
         ->assertJsonCount(1, 'data')
         ->assertJsonPath('data.0.id', $location->id);
+
+    $this->getJson(route('admin.customers.worksites.locations.table', [
+        $asCustomer,
+        $worksite->id,
+        'filter' => [['field' => 'address', 'type' => 'like', 'value' => 'Compartida']],
+    ]))->assertOk()->assertJsonCount(1, 'data');
 });
 
 it('403 en el table nested de locations sin worksites.view', function () {

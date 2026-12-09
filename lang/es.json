@@ -154,6 +154,7 @@
     "codigo_manual": "Código manual",
     "codigo_patron_ajeno": "No puedes emitir con patrón el código de la otra empresa.",
     "codigo_postal": "Código postal",
+    "cp": "CP",
     "codigo_proveedor": "Código de proveedor",
     "codigo_supervisor": "Código supervisor",
     "codigo_xor_legacy": "Informa el código nuevo o el legado, no ambos.",
