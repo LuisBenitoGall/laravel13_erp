@@ -6,9 +6,12 @@ use App\Domains\Admin\Enums\ModuleLevel;
 use App\Domains\Admin\Enums\ModuleStatus;
 use App\Domains\Admin\Enums\WorkplaceStatus;
 use App\Domains\Admin\Models\Company;
+use App\Domains\Admin\Models\Country;
 use App\Domains\Admin\Models\CustomerProvider;
 use App\Domains\Admin\Models\Module;
+use App\Domains\Admin\Models\Province;
 use App\Domains\Admin\Models\Role;
+use App\Domains\Admin\Models\Town;
 use App\Domains\Admin\Models\Workplace;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -366,4 +369,61 @@ it('tutor hace PATCH status nested y persiste; tercero 403', function () {
     ])->assertForbidden();
 
     expect(rawWorkplace($foreignSede->id)->status)->toBe(WorkplaceStatus::Active);
+});
+
+it('tab CP: table JSON con filtros geo (población / address) y columnas sueltas', function () {
+    $counterpart = Company::factory()->create(['status' => CompanyStatus::Active]);
+    $link = CustomerProvider::factory()->create([
+        'provider_id' => $this->acme->id,
+        'customer_id' => $counterpart->id,
+    ]);
+
+    $country = Country::factory()->create(['name' => 'España']);
+    $province = Province::factory()->create(['country_id' => $country->id, 'name' => 'Madrid']);
+    $town = Town::factory()->create(['province_id' => $province->id, 'name' => 'Alcalá']);
+
+    $match = Workplace::factory()->create([
+        'company_id' => $counterpart->id,
+        'name' => 'Sede filtrable',
+        'address' => 'Calle Mayor 1',
+        'cp' => '28801',
+        'town_id' => $town->id,
+    ]);
+    Workplace::factory()->create([
+        'company_id' => $counterpart->id,
+        'name' => 'Sin geo',
+        'address' => 'Polígono',
+        'cp' => '28080',
+        'town_id' => null,
+    ]);
+
+    actingLinkWorkplacesActor($this->acme, [
+        'customers.view', 'workplaces.view',
+    ]);
+
+    $this->getJson(route('admin.customers.workplaces.table', [
+        $link,
+        'filter' => [['field' => 'town_name', 'type' => 'like', 'value' => 'Alcal']],
+    ]))
+        ->assertOk()
+        ->assertJsonPath('total', 1)
+        ->assertJsonPath('data.0.id', $match->id)
+        ->assertJsonPath('data.0.address', 'Calle Mayor 1')
+        ->assertJsonPath('data.0.town_name', 'Alcalá')
+        ->assertJsonPath('data.0.province_name', 'Madrid')
+        ->assertJsonPath('data.0.country_name', 'España');
+
+    $this->getJson(route('admin.customers.workplaces.table', [
+        $link,
+        'filter' => [['field' => 'address', 'type' => 'like', 'value' => 'Mayor']],
+    ]))->assertOk()->assertJsonPath('total', 1);
+
+    $panel = file_get_contents(resource_path(
+        'js/Pages/Admin/Customers/components/CommercialLinkWorkplacesPanel.tsx',
+    ));
+    expect($panel)->toContain("field: 'address'")
+        ->and($panel)->toContain("field: 'province_name'")
+        ->and($panel)->toContain("field: 'country_name'")
+        ->and($panel)->toContain("t('cp')")
+        ->and($panel)->not->toContain("t('codigo_postal')");
 });

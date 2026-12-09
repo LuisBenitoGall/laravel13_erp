@@ -38,15 +38,33 @@ export default function CommercialLinkWorkplacesPanel({
                 headerFilterKind: 'string',
             },
             {
+                title: t('direccion'),
+                field: 'address',
+                widthGrow: 2,
+                headerFilterKind: 'string',
+            },
+            {
+                title: t('cp'),
+                field: 'cp',
+                width: 90,
+                headerFilterKind: 'string',
+            },
+            {
                 title: t('poblacion'),
                 field: 'town_name',
                 widthGrow: 1,
                 headerFilterKind: 'string',
             },
             {
-                title: t('codigo_postal'),
-                field: 'cp',
-                width: 110,
+                title: t('provincia'),
+                field: 'province_name',
+                widthGrow: 1,
+                headerFilterKind: 'string',
+            },
+            {
+                title: t('pais'),
+                field: 'country_name',
+                widthGrow: 1,
                 headerFilterKind: 'string',
             },
             {

@@ -4,7 +4,9 @@ use App\Domains\Admin\Enums\ModuleLevel;
 use App\Domains\Admin\Enums\ModuleStatus;
 use App\Domains\Admin\Enums\WorkplaceStatus;
 use App\Domains\Admin\Models\Company;
+use App\Domains\Admin\Models\Country;
 use App\Domains\Admin\Models\Module;
+use App\Domains\Admin\Models\Province;
 use App\Domains\Admin\Models\Role;
 use App\Domains\Admin\Models\Town;
 use App\Domains\Admin\Models\Workplace;
@@ -29,14 +31,14 @@ beforeEach(function () {
  */
 function actingWorkplaceUser(Company $company, array $extra = []): User
 {
-    if (! Module::query()->where('slug', 'empresas')->exists()) {
+    if (! Module::query()->where('slug', 'companies')->exists()) {
         Module::factory()->create([
-            'slug' => 'empresas',
+            'slug' => 'companies',
             'level' => ModuleLevel::Basic,
             'status' => ModuleStatus::Active,
         ]);
     }
-    enableModuleForCompany($company, 'empresas');
+    enableModuleForCompany($company, 'companies');
 
     $user = User::factory()->create(['status' => true]);
     actingWithCompany($user, $company);
@@ -62,6 +64,14 @@ function actingWorkplaceUser(Company $company, array $extra = []): User
     return $user;
 }
 
+function workplaceGeoTown(): Town
+{
+    $country = Country::factory()->create(['name' => 'España']);
+    $province = Province::factory()->create(['country_id' => $country->id, 'name' => 'Madrid']);
+
+    return Town::factory()->create(['province_id' => $province->id, 'name' => 'Alcalá']);
+}
+
 it('menu Empresas incluye Centros de trabajo', function () {
     $this->seed(AdminCatalogSeeder::class);
 
@@ -71,7 +81,7 @@ it('menu Empresas incluye Centros de trabajo', function () {
     actingWithCompany($user, $company);
 
     $menu = app(MenuBuilder::class)->forUser($user);
-    $empresas = collect($menu)->firstWhere('slug', 'empresas');
+    $empresas = collect($menu)->firstWhere('slug', 'companies');
     $slugs = collect($empresas['functionalities'] ?? [])->pluck('slug')->all();
     $item = collect($empresas['functionalities'] ?? [])->firstWhere('slug', 'workplaces');
 
@@ -179,14 +189,14 @@ it('valida name required y cp max', function () {
 
 it('sin workplaces.view responde 403', function () {
     $company = Company::factory()->create();
-    if (! Module::query()->where('slug', 'empresas')->exists()) {
+    if (! Module::query()->where('slug', 'companies')->exists()) {
         Module::factory()->create([
-            'slug' => 'empresas',
+            'slug' => 'companies',
             'level' => ModuleLevel::Basic,
             'status' => ModuleStatus::Active,
         ]);
     }
-    enableModuleForCompany($company, 'empresas');
+    enableModuleForCompany($company, 'companies');
 
     $user = User::factory()->create(['status' => true]);
     actingWithCompany($user, $company);
@@ -234,12 +244,19 @@ it('UI Create Edit no incluyen campos NonGoal v1', function () {
     $index = file_get_contents(resource_path('js/Pages/Admin/Workplaces/Index.tsx'));
 
     expect($index)->toContain('ServerTable')
+        ->and($index)->toContain("field: 'address'")
+        ->and($index)->toContain("field: 'cp'")
+        ->and($index)->toContain("field: 'town_name'")
+        ->and($index)->toContain("field: 'province_name'")
+        ->and($index)->toContain("field: 'country_name'")
+        ->and($index)->toContain("t('cp')")
+        ->and($index)->not->toContain("t('codigo_postal')")
         ->and($create)->toContain('WorkplaceForm')
-        ->and($create)->toContain('backHref="/admin/companies/workplaces"')
+        ->and($create)->toContain('/admin/companies/workplaces')
         ->and($edit)->toContain('WorkplaceForm')
         ->and($edit)->toContain('RecordSummary')
         ->and($edit)->toContain('edicion_centro_trabajo')
-        ->and($edit)->toContain('backHref="/admin/companies/workplaces"')
+        ->and($edit)->toContain('/admin/companies/workplaces')
         ->and($form)->toContain('FormActions')
         ->and($form)->toContain("t('principal')")
         ->and($form)->toContain("t('direccion')")
@@ -252,4 +269,53 @@ it('UI Create Edit no incluyen campos NonGoal v1', function () {
         ->and($form)->not->toContain('email')
         ->and($form)->not->toContain('phone')
         ->and($form)->not->toContain('description');
+});
+
+it('table JSON con address/geo y filtros like por población, address y cp', function () {
+    $company = Company::factory()->create();
+    actingWorkplaceUser($company);
+    $town = workplaceGeoTown();
+
+    $match = Workplace::factory()->create([
+        'company_id' => $company->id,
+        'name' => 'Sede Alcalá',
+        'address' => 'Calle Mayor 1',
+        'cp' => '28801',
+        'town_id' => $town->id,
+    ]);
+    Workplace::factory()->create([
+        'company_id' => $company->id,
+        'name' => 'Otra sede',
+        'address' => 'Polígono Sur',
+        'cp' => '28080',
+        'town_id' => null,
+    ]);
+
+    $this->getJson(route('admin.workplaces.table'))
+        ->assertOk()
+        ->assertJsonPath('total', 2);
+
+    $this->getJson(route('admin.workplaces.table', [
+        'filter' => [['field' => 'town_name', 'type' => 'like', 'value' => 'Alcal']],
+    ]))
+        ->assertOk()
+        ->assertJsonPath('total', 1)
+        ->assertJsonPath('data.0.id', $match->id)
+        ->assertJsonPath('data.0.address', 'Calle Mayor 1')
+        ->assertJsonPath('data.0.cp', '28801')
+        ->assertJsonPath('data.0.town_name', 'Alcalá')
+        ->assertJsonPath('data.0.province_name', 'Madrid')
+        ->assertJsonPath('data.0.country_name', 'España');
+
+    $this->getJson(route('admin.workplaces.table', [
+        'filter' => [['field' => 'town_name', 'type' => 'like', 'value' => 'Inexistente']],
+    ]))->assertOk()->assertJsonPath('total', 0);
+
+    $this->getJson(route('admin.workplaces.table', [
+        'filter' => [['field' => 'address', 'type' => 'like', 'value' => 'Mayor']],
+    ]))->assertOk()->assertJsonPath('total', 1);
+
+    $this->getJson(route('admin.workplaces.table', [
+        'filter' => [['field' => 'cp', 'type' => 'like', 'value' => '288']],
+    ]))->assertOk()->assertJsonPath('total', 1);
 });

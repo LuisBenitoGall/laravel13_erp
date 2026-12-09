@@ -20,6 +20,7 @@ use App\Domains\Admin\Models\Country;
 use App\Domains\Admin\Models\Province;
 use App\Domains\Admin\Models\Town;
 use App\Domains\Admin\Models\Workplace;
+use App\Domains\Admin\Support\WorkplaceTableFilters;
 use App\Http\Controllers\Controller;
 use App\Support\Table\ActiveFirstOrder;
 use App\Support\Table\TableBuilder;
@@ -49,9 +50,11 @@ class WorkplaceController extends Controller
             ActiveFirstOrder::apply($query, WorkplaceStatus::Active, 'name');
         }
 
-        return $table->for($query)
-            ->searchable(['name', 'cp', 'address'])
-            ->request($request)
+        return WorkplaceTableFilters::apply(
+            $table->for($query)
+                ->searchable(['name', 'cp', 'address'])
+                ->request($request),
+        )
             ->through(WorkplaceResource::class)
             ->json();
     }
