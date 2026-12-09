@@ -47,6 +47,7 @@ type Props = {
     destroyUrl: (id: number) => string;
     markPrimaryUrl: (id: number) => string;
     canManage: boolean;
+    onMutated?: () => void;
 };
 
 const emptyForm = (): PhoneFormData => ({
@@ -76,6 +77,7 @@ export default function ContactsPhonesPanel({
     destroyUrl,
     markPrimaryUrl,
     canManage,
+    onMutated,
 }: Props) {
     const { t } = useTranslation();
     const [modalOpen, setModalOpen] = useState(false);
@@ -127,7 +129,10 @@ export default function ContactsPhonesPanel({
         e.preventDefault();
         const options = {
             preserveScroll: true,
-            onSuccess: () => closeModal(),
+            onSuccess: () => {
+                closeModal();
+                onMutated?.();
+            },
         };
 
         if (editing !== null) {
@@ -150,14 +155,20 @@ export default function ContactsPhonesPanel({
         if (phone.is_primary) {
             return;
         }
-        router.post(markPrimaryUrl(phone.id), {}, { preserveScroll: true });
+        router.post(markPrimaryUrl(phone.id), {}, {
+            preserveScroll: true,
+            onSuccess: () => onMutated?.(),
+        });
     }
 
     function confirmDelete() {
         if (pendingDelete === null) {
             return;
         }
-        router.delete(destroyUrl(pendingDelete.id), { preserveScroll: true });
+        router.delete(destroyUrl(pendingDelete.id), {
+            preserveScroll: true,
+            onSuccess: () => onMutated?.(),
+        });
         setPendingDelete(null);
     }
 

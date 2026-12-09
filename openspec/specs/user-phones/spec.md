@@ -38,7 +38,9 @@ informativo.
 ### Requirement: Alta y edición de teléfono por modal
 El sistema SHALL permitir crear y editar vía modal: e164 obligatorio; ext,
 tipo (`mobile`|`landline`|`fax`|`other`), etiqueta, notas; toggles WhatsApp
-y Primario. Authz: self o `company-users.update` + perímetro.
+y Primario. Authz: self, `company-users.update` + perímetro de
+CurrentCompany, **o** tutora del vínculo comercial según
+`commercial-link-user-contacts`.
 
 #### Scenario: Alta válida
 - **WHEN** un actor autorizado envía datos válidos no duplicados
@@ -51,6 +53,11 @@ y Primario. Authz: self o `company-users.update` + perímetro.
 #### Scenario: Ajeno sin permiso o fuera de perímetro
 - **WHEN** un actor no autorizado fuerza store/update/destroy
 - **THEN** recibe 403 o rechazo de perímetro
+
+#### Scenario: Tutora alta vía ficha CP
+- **WHEN** la tutora crea un teléfono del contacto desde el modal edit
+  comercial
+- **THEN** se persiste sin exigir membresía del User en CurrentCompany
 
 ### Requirement: Primario único por owner
 Al marcar un teléfono como primario (modal o acción estrella), el sistema

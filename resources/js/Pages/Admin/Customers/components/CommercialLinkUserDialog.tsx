@@ -1,6 +1,7 @@
 import { useForm } from '@inertiajs/react';
-import { type FormEvent } from 'react';
+import { type FormEvent, useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { toast } from 'sonner';
 
 import { Field, FormHelpScope, Input } from '@/Components/Form';
 import { Button } from '@/Components/ui/button';
@@ -11,6 +12,9 @@ import {
     DialogHeader,
     DialogTitle,
 } from '@/Components/ui/dialog';
+import { getJson } from '@/lib/http';
+import ContactsEmailsPanel, { type UserEmailItem } from '@/Pages/Users/components/ContactsEmailsPanel';
+import type { UserPhoneItem } from '@/Pages/Users/components/ContactsPhonesPanel';
 import type { CommercialLinkUserRow } from '@/types/admin';
 
 type ContactFormData = {
@@ -20,17 +24,27 @@ type ContactFormData = {
     position: string;
 };
 
+type ContactShowPayload = {
+    id: number;
+    name: string;
+    surname: string | null;
+    email: string;
+    position: string | null;
+    emails: UserEmailItem[];
+    phones: UserPhoneItem[];
+};
+
 type Props = {
     /** `/admin/companies/customers/{id}/users` o `/admin/companies/providers/{id}/users`. */
     baseUrl: string;
     open: boolean;
     onOpenChange: (open: boolean) => void;
-    /** null = alta; fila = edición (email solo lectura). */
+    /** null = alta; fila = edición (email solo lectura + contactos). */
     contact: CommercialLinkUserRow | null;
     onSaved: () => void;
 };
 
-/** Alta / edición mínima de un contacto de la contraparte tutelada (sin rol ni credenciales). */
+/** Alta / edición de un contacto de la contraparte tutelada (sin rol ni credenciales). */
 export default function CommercialLinkUserDialog({
     baseUrl,
     open,
@@ -40,6 +54,9 @@ export default function CommercialLinkUserDialog({
 }: Props) {
     const { t } = useTranslation();
     const isEdit = contact !== null;
+    const [contactsLoading, setContactsLoading] = useState(false);
+    const [emails, setEmails] = useState<UserEmailItem[]>([]);
+    const [phones, setPhones] = useState<UserPhoneItem[]>([]);
 
     const form = useForm<ContactFormData>({
         name: contact?.name ?? '',
@@ -47,6 +64,48 @@ export default function CommercialLinkUserDialog({
         email: contact?.email ?? '',
         position: contact?.position ?? '',
     });
+
+    const loadContacts = useCallback(async () => {
+        if (contact === null) {
+            return;
+        }
+
+        setContactsLoading(true);
+        try {
+            const data = await getJson<ContactShowPayload>(`${baseUrl}/${contact.id}`);
+            setEmails(data.emails);
+            setPhones(data.phones);
+            form.setData({
+                name: data.name,
+                surname: data.surname ?? '',
+                email: data.email,
+                position: data.position ?? '',
+            });
+        } catch {
+            setEmails([]);
+            setPhones([]);
+            toast.error(t('error_carga'));
+        } finally {
+            setContactsLoading(false);
+        }
+        // form.setData is stable enough; omit form from deps to avoid loops.
+        // eslint-disable-next-line react-hooks/exhaustive-deps -- identity load on open/contact
+    }, [baseUrl, contact, t]);
+
+    useEffect(() => {
+        if (!open || !isEdit) {
+            setEmails([]);
+            setPhones([]);
+            return;
+        }
+
+        void loadContacts();
+    }, [open, isEdit, loadContacts]);
+
+    const onContactsMutated = useCallback(() => {
+        void loadContacts();
+        onSaved();
+    }, [loadContacts, onSaved]);
 
     const onSubmit = (event: FormEvent) => {
         event.preventDefault();
@@ -80,7 +139,13 @@ export default function CommercialLinkUserDialog({
 
     return (
         <Dialog open={open} onOpenChange={onOpenChange}>
-            <DialogContent className="sm:max-w-2xl">
+            <DialogContent
+                className={
+                    isEdit
+                        ? 'max-h-[90vh] max-w-4xl overflow-y-auto sm:max-w-4xl'
+                        : 'sm:max-w-2xl'
+                }
+            >
                 <DialogHeader>
                     <DialogTitle>{t(isEdit ? 'editar_usuario' : 'usuario_nuevo')}</DialogTitle>
                 </DialogHeader>
@@ -154,6 +219,33 @@ export default function CommercialLinkUserDialog({
                                 onChange={(e) => form.setData('position', e.target.value)}
                             />
                         </Field>
+
+                        {isEdit && contact ? (
+                            <div className="border-t border-slate-200 pt-4" data-testid="commercial-link-user-contacts">
+                                {contactsLoading ? (
+                                    <p className="text-sm text-slate-500">{t('cargando')}</p>
+                                ) : (
+                                    <ContactsEmailsPanel
+                                        emails={emails}
+                                        phones={phones}
+                                        canManage
+                                        storeUrl={`${baseUrl}/${contact.id}/emails`}
+                                        destroyUrl={(id) => `${baseUrl}/${contact.id}/emails/${id}`}
+                                        phonesStoreUrl={`${baseUrl}/${contact.id}/phones`}
+                                        phonesUpdateUrl={(id) =>
+                                            `${baseUrl}/${contact.id}/phones/${id}`
+                                        }
+                                        phonesDestroyUrl={(id) =>
+                                            `${baseUrl}/${contact.id}/phones/${id}`
+                                        }
+                                        phonesMarkPrimaryUrl={(id) =>
+                                            `${baseUrl}/${contact.id}/phones/${id}/mark-primary`
+                                        }
+                                        onMutated={onContactsMutated}
+                                    />
+                                )}
+                            </div>
+                        ) : null}
 
                         <DialogFooter>
                             <Button

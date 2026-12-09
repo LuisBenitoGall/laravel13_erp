@@ -33,6 +33,8 @@ type Props = {
     phonesDestroyUrl: (id: number) => string;
     phonesMarkPrimaryUrl: (id: number) => string;
     canManage: boolean;
+    /** Tras mutar emails/phones (p. ej. refetch show del modal CP). */
+    onMutated?: () => void;
 };
 
 export default function ContactsEmailsPanel({
@@ -45,6 +47,7 @@ export default function ContactsEmailsPanel({
     phonesDestroyUrl,
     phonesMarkPrimaryUrl,
     canManage,
+    onMutated,
 }: Props) {
     const { t } = useTranslation();
     const [createOpen, setCreateOpen] = useState(false);
@@ -62,6 +65,7 @@ export default function ContactsEmailsPanel({
             onSuccess: () => {
                 form.reset();
                 setCreateOpen(false);
+                onMutated?.();
             },
         });
     }
@@ -81,6 +85,7 @@ export default function ContactsEmailsPanel({
         }
         router.delete(destroyUrl(pendingDelete.id), {
             preserveScroll: true,
+            onSuccess: () => onMutated?.(),
         });
         setPendingDelete(null);
     }
@@ -154,6 +159,7 @@ export default function ContactsEmailsPanel({
                 destroyUrl={phonesDestroyUrl}
                 markPrimaryUrl={phonesMarkPrimaryUrl}
                 canManage={canManage}
+                onMutated={onMutated}
             />
 
             <Dialog

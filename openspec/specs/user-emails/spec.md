@@ -26,8 +26,9 @@ por la capability `user-phones` (ya no es placeholder vacío de este spec).
 ### Requirement: Alta de email adicional por modal
 El sistema SHALL permitir añadir un email adicional vía modal con email
 obligatorio (formato email) y observaciones opcionales. El email SHALL ser
-único en `user_emails` y distinto del email principal del user. Authz: self o
-`company-users.update` + perímetro.
+único en `user_emails` y distinto del email principal del user. Authz: self,
+`company-users.update` + perímetro de CurrentCompany, **o** tutora del
+vínculo comercial según `commercial-link-user-contacts`.
 
 #### Scenario: Alta válida
 - **WHEN** un actor autorizado envía email válido no duplicado ni igual al
@@ -38,6 +39,11 @@ obligatorio (formato email) y observaciones opcionales. El email SHALL ser
 - **WHEN** el email ya existe en `user_emails` o coincide con `users.email`
   del mismo user
 - **THEN** la operación se rechaza con error de validación
+
+#### Scenario: Tutora alta vía ficha CP
+- **WHEN** la tutora crea un email adicional del contacto desde el modal
+  edit comercial
+- **THEN** se persiste sin exigir membresía del User en CurrentCompany
 
 ### Requirement: Eliminar email adicional
 El sistema SHALL permitir eliminar un email adicional (con confirmación).

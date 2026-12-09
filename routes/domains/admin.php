@@ -4,6 +4,7 @@ use App\Domains\Admin\Http\Controllers\AccountController;
 use App\Domains\Admin\Http\Controllers\AccountingAccountTypeController;
 use App\Domains\Admin\Http\Controllers\AllUserController;
 use App\Domains\Admin\Http\Controllers\BankController;
+use App\Domains\Admin\Http\Controllers\CommercialLinkUserContactController;
 use App\Domains\Admin\Http\Controllers\CommercialLinkUserController;
 use App\Domains\Admin\Http\Controllers\CommercialLinkWorkplaceController;
 use App\Domains\Admin\Http\Controllers\CommercialLinkWorksiteController;
@@ -278,12 +279,35 @@ Route::middleware(['auth', 'company', 'module:companies'])->prefix('companies')-
         ->group(function () {
             Route::get('table', [CommercialLinkUserController::class, 'tableForCustomer'])->name('table');
             Route::post('/', [CommercialLinkUserController::class, 'storeForCustomer'])->name('store');
+            Route::get('{user}', [CommercialLinkUserContactController::class, 'showForCustomer'])
+                ->whereNumber('user')
+                ->name('show');
             Route::put('{user}', [CommercialLinkUserController::class, 'updateForCustomer'])
                 ->whereNumber('user')
                 ->name('update');
             Route::delete('{user}', [CommercialLinkUserController::class, 'destroyForCustomer'])
                 ->whereNumber('user')
                 ->name('destroy');
+
+            // Emails/phones del contacto tutelado (≠ company-users; R-TEN-10).
+            Route::post('{user}/emails', [CommercialLinkUserContactController::class, 'storeEmailForCustomer'])
+                ->whereNumber('user')
+                ->name('emails.store');
+            Route::delete('{user}/emails/{userEmail}', [CommercialLinkUserContactController::class, 'destroyEmailForCustomer'])
+                ->whereNumber(['user', 'userEmail'])
+                ->name('emails.destroy');
+            Route::post('{user}/phones', [CommercialLinkUserContactController::class, 'storePhoneForCustomer'])
+                ->whereNumber('user')
+                ->name('phones.store');
+            Route::put('{user}/phones/{phone}', [CommercialLinkUserContactController::class, 'updatePhoneForCustomer'])
+                ->whereNumber(['user', 'phone'])
+                ->name('phones.update');
+            Route::delete('{user}/phones/{phone}', [CommercialLinkUserContactController::class, 'destroyPhoneForCustomer'])
+                ->whereNumber(['user', 'phone'])
+                ->name('phones.destroy');
+            Route::post('{user}/phones/{phone}/mark-primary', [CommercialLinkUserContactController::class, 'markPrimaryPhoneForCustomer'])
+                ->whereNumber(['user', 'phone'])
+                ->name('phones.mark-primary');
         });
 
     // Tab Centros de trabajo: sedes company_id = contraparte (R-TEN-10; D2 authz).
@@ -364,12 +388,34 @@ Route::middleware(['auth', 'company', 'module:companies'])->prefix('companies')-
         ->group(function () {
             Route::get('table', [CommercialLinkUserController::class, 'tableForProvider'])->name('table');
             Route::post('/', [CommercialLinkUserController::class, 'storeForProvider'])->name('store');
+            Route::get('{user}', [CommercialLinkUserContactController::class, 'showForProvider'])
+                ->whereNumber('user')
+                ->name('show');
             Route::put('{user}', [CommercialLinkUserController::class, 'updateForProvider'])
                 ->whereNumber('user')
                 ->name('update');
             Route::delete('{user}', [CommercialLinkUserController::class, 'destroyForProvider'])
                 ->whereNumber('user')
                 ->name('destroy');
+
+            Route::post('{user}/emails', [CommercialLinkUserContactController::class, 'storeEmailForProvider'])
+                ->whereNumber('user')
+                ->name('emails.store');
+            Route::delete('{user}/emails/{userEmail}', [CommercialLinkUserContactController::class, 'destroyEmailForProvider'])
+                ->whereNumber(['user', 'userEmail'])
+                ->name('emails.destroy');
+            Route::post('{user}/phones', [CommercialLinkUserContactController::class, 'storePhoneForProvider'])
+                ->whereNumber('user')
+                ->name('phones.store');
+            Route::put('{user}/phones/{phone}', [CommercialLinkUserContactController::class, 'updatePhoneForProvider'])
+                ->whereNumber(['user', 'phone'])
+                ->name('phones.update');
+            Route::delete('{user}/phones/{phone}', [CommercialLinkUserContactController::class, 'destroyPhoneForProvider'])
+                ->whereNumber(['user', 'phone'])
+                ->name('phones.destroy');
+            Route::post('{user}/phones/{phone}/mark-primary', [CommercialLinkUserContactController::class, 'markPrimaryPhoneForProvider'])
+                ->whereNumber(['user', 'phone'])
+                ->name('phones.mark-primary');
         });
 
     // Tab Centros de trabajo: sedes company_id = contraparte (R-TEN-10; D2 authz).
