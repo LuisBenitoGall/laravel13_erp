@@ -165,7 +165,7 @@ export type WorkplaceRow = {
     updated_at?: string | null;
 };
 
-/** `WorksiteResource`: centro de coste Company-owned (sin tarifas). */
+/** `WorksiteResource`: centro de coste Company-owned (sin rates en fila). */
 export type WorksiteRow = {
     id: number;
     name: string;

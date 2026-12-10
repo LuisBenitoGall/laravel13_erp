@@ -96,23 +96,11 @@ Tras esto: nueva sesión **25-architecture-review** (re-auditoría)
 
 ---
 
-## Pendiente — siguiente apply (UI tab Tarifas)
+## Pendiente — UI tab Tarifas cliente → brief dedicado
 
-Anotado en explore 2026-12-10 (Luis): el tab Tarifas en Edit cliente
-(`CustomerTariffsPanel`) no sigue el patrón de acciones del ERP.
+Anotado en explore 2026-12-10 (Luis); **no aplicado** en el apply
+R-TEN-07. Alcance absorbido por:
 
-Incluir en el **próximo** apply de este change (o micro-change de
-pulido si ya se archivó):
+`docs/prompts/c2026-12-10-tariffs-assignment-ui.md`
 
-1. **Sin texto en acciones de fila.** No `Quitar` / `Marcar por
-   defecto` como botones con label.
-2. **Eliminar** = icono `Trash2` (`Button` ghost `icon-sm`) +
-   `ConfirmDialog` (como `CommercialLinkCodesForm`,
-   `ProductImagesPanel`, etc.).
-3. **Por defecto** = icono `Star` (relleno ámbar si ya es default;
-   ghost para marcar) — espejo featured de imágenes producto.
-4. El alta (Select + Asignar) puede seguir con texto; es submit de
-   formulario, no acción de fila.
-
-Referencia visual / código: `ProductImagesPanel` (Star + Trash2 +
-ConfirmDialog).
+(Star/Trash2 + ConfirmDialog en `CustomerTariffsPanel`; más UX CC).

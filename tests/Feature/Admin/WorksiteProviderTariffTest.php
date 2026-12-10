@@ -288,9 +288,27 @@ it('Edit Worksite expone assigned_tariffs; Providers sin showTariffs', function 
 
     $providersEdit = File::get(resource_path('js/Pages/Admin/Providers/Edit.tsx'));
     $customersEdit = File::get(resource_path('js/Pages/Admin/Customers/Edit.tsx'));
+    $customerTariffsPanel = File::get(resource_path('js/Pages/Admin/Customers/components/CustomerTariffsPanel.tsx'));
+    $worksiteTariffsDialog = File::get(resource_path('js/Pages/Admin/Worksites/components/WorksiteTariffsDialog.tsx'));
+    $worksitesTab = File::get(resource_path('js/Pages/Admin/Customers/components/CommercialLinkWorksitesTab.tsx'));
+    $worksiteTariffsPanel = File::get(resource_path('js/Pages/Admin/Worksites/components/WorksiteTariffsPanel.tsx'));
+    $tariffPoolHook = File::get(resource_path('js/Pages/Admin/Worksites/hooks/useWorksiteTariffPool.ts'));
 
     expect($providersEdit)->not->toContain('showTariffs')
-        ->and($customersEdit)->toContain('showTariffs');
+        ->and($customersEdit)->toContain('showTariffs')
+        ->and($customerTariffsPanel)->toContain('ConfirmDialog')
+        ->and($customerTariffsPanel)->toContain('Star')
+        ->and($customerTariffsPanel)->toContain('Trash2')
+        ->and($customerTariffsPanel)->not->toContain(">{t('quitar')}")
+        ->and($customerTariffsPanel)->not->toContain(">{t('marcar_por_defecto')}")
+        ->and($worksiteTariffsDialog)->toContain('ConfirmDialog')
+        ->and($worksiteTariffsDialog)->toContain('marcar_por_defecto')
+        ->and($worksiteTariffsDialog)->toContain('<table')
+        ->and($worksitesTab)->toContain('WorksiteTariffsDialog')
+        ->and($worksitesTab)->not->toContain('WorksiteTariffsPanel')
+        ->and($worksiteTariffsPanel)->toContain('useWorksiteTariffPool')
+        ->and($worksiteTariffsDialog)->toContain('useWorksiteTariffPool')
+        ->and($tariffPoolHook)->toContain('getJson');
 });
 
 it('403 sin worksites.update al mutar pool', function () {

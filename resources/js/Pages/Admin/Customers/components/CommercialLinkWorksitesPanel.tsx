@@ -1,5 +1,5 @@
 import { router } from '@inertiajs/react';
-import { MapPin, Pencil } from 'lucide-react';
+import { BadgePercent, MapPin, Pencil } from 'lucide-react';
 import { useCallback, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
@@ -15,7 +15,9 @@ type Props = {
     onRefresh: () => void;
     onEdit: (row: WorksiteRow) => void;
     onOpenLocations: (row: WorksiteRow) => void;
+    onOpenTariffs?: (row: WorksiteRow) => void;
     canManage: boolean;
+    showTariffs?: boolean;
 };
 
 /** Tab Centros de coste: Worksites de la Company contraparte del vínculo CP. */
@@ -26,7 +28,9 @@ export default function CommercialLinkWorksitesPanel({
     onRefresh,
     onEdit,
     onOpenLocations,
+    onOpenTariffs,
     canManage,
+    showTariffs = false,
 }: Props) {
     const { t } = useTranslation();
 
@@ -41,7 +45,7 @@ export default function CommercialLinkWorksitesPanel({
             {
                 title: t('centro_facturacion'),
                 field: 'billing_center',
-                width: 170,
+                width: 150,
                 headerFilterKind: 'select',
                 headerFilterValues: {
                     true: t('si'),
@@ -52,7 +56,7 @@ export default function CommercialLinkWorksitesPanel({
             {
                 title: t('estado'),
                 field: 'status',
-                width: 120,
+                width: 110,
                 headerFilterKind: 'select',
                 headerFilterValues: {
                     active: t('activo'),
@@ -72,6 +76,14 @@ export default function CommercialLinkWorksitesPanel({
                 labelKey: 'direcciones',
                 onClick: (current) => onOpenLocations(current),
             },
+            showTariffs && canManage && onOpenTariffs
+                ? {
+                      id: 'tariffs',
+                      icon: BadgePercent,
+                      labelKey: 'tarifas',
+                      onClick: (current) => onOpenTariffs(current),
+                  }
+                : false,
             canManage && {
                 id: 'toggle-status',
                 kind: 'toggle',
@@ -112,8 +124,11 @@ export default function CommercialLinkWorksitesPanel({
                 },
             },
         ],
-        [baseUrl, canManage, onEdit, onOpenLocations, onRefresh],
+        [baseUrl, canManage, onEdit, onOpenLocations, onOpenTariffs, onRefresh, showTariffs],
     );
+
+    // 1 toggle + botones (Direcciones [+ Tarifas] + Editar + Eliminar).
+    const actionsColumnSlots = canManage ? (showTariffs ? 5 : 4) : 1;
 
     return (
         <div data-testid="commercial-link-worksites">
@@ -123,6 +138,7 @@ export default function CommercialLinkWorksitesPanel({
                 persistKey={persistKey}
                 columns={columns}
                 rowActions={rowActions}
+                actionsColumnSlots={actionsColumnSlots}
             />
         </div>
     );

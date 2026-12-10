@@ -180,6 +180,7 @@
     "confirmar_desvincular_usuario": "Vols desvincular aquest usuari de l'empresa?",
     "confirmar_eliminar": "Confirmar l'eliminació?",
     "confirmar_quitar_tarifa": "Treure aquesta tarifa del centre de cost?",
+    "confirmar_quitar_tarifa_cliente": "Treure aquesta tarifa del client?",
     "confirmar_eliminar_direcciones_masivo": "Eliminar les adreces seleccionades?",
     "confirmar_eliminar_masivo": "Eliminar els usuaris seleccionats d’aquesta empresa?",
     "confirmar_eliminar_paises_masivo": "Eliminar els països seleccionats?",

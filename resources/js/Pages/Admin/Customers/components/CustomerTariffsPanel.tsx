@@ -1,10 +1,13 @@
 import { router, useForm } from '@inertiajs/react';
-import { FormEvent, useMemo } from 'react';
+import { Star, Trash2 } from 'lucide-react';
+import { FormEvent, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 
+import ConfirmDialog from '@/Components/Feedback/ConfirmDialog';
 import { Field, FormActions, Select, type SelectOption } from '@/Components/Form';
 import { Button } from '@/Components/ui/button';
+import { cn } from '@/lib/utils';
 import type { CustomerProviderTariffRow } from '@/types/admin';
 
 type Props = {
@@ -22,6 +25,7 @@ export default function CustomerTariffsPanel({
 }: Props) {
     const { t } = useTranslation();
     const form = useForm({ tariff_id: '' });
+    const [pendingDelete, setPendingDelete] = useState<CustomerProviderTariffRow | null>(null);
 
     const options = useMemo(() => tariffOptions, [tariffOptions]);
 
@@ -43,13 +47,13 @@ export default function CustomerTariffsPanel({
         });
     };
 
-    const setDefault = (assignmentId: number) => {
-        if (!canManage) {
+    const setDefault = (row: CustomerProviderTariffRow) => {
+        if (!canManage || row.is_default) {
             return;
         }
 
         router.put(
-            `${baseUrl}/${assignmentId}`,
+            `${baseUrl}/${row.id}`,
             { is_default: true },
             {
                 preserveScroll: true,
@@ -63,12 +67,15 @@ export default function CustomerTariffsPanel({
         );
     };
 
-    const detach = (assignmentId: number) => {
-        if (!canManage) {
+    const confirmDetach = () => {
+        if (!canManage || pendingDelete === null) {
             return;
         }
 
-        router.delete(`${baseUrl}/${assignmentId}`, {
+        const id = pendingDelete.id;
+        setPendingDelete(null);
+
+        router.delete(`${baseUrl}/${id}`, {
             preserveScroll: true,
             onError: (errors) => {
                 const message = Object.values(errors)[0];
@@ -115,14 +122,7 @@ export default function CustomerTariffsPanel({
                             className="flex flex-wrap items-center justify-between gap-3 px-4 py-3"
                         >
                             <div className="min-w-0">
-                                <p className="font-medium text-slate-900">
-                                    {row.tariff_name}
-                                    {row.is_default ? (
-                                        <span className="ml-2 text-xs font-normal text-amber-700">
-                                            {t('por_defecto')}
-                                        </span>
-                                    ) : null}
-                                </p>
+                                <p className="font-medium text-slate-900">{row.tariff_name}</p>
                                 <p className="text-sm text-slate-600">
                                     {row.discount_rate !== null && row.discount_rate !== undefined
                                         ? `${row.discount_rate} %`
@@ -130,22 +130,31 @@ export default function CustomerTariffsPanel({
                                 </p>
                             </div>
                             {canManage ? (
-                                <div className="flex flex-wrap gap-2">
-                                    {!row.is_default ? (
-                                        <Button
-                                            type="button"
-                                            variant="secondary"
-                                            onClick={() => setDefault(row.id)}
-                                        >
-                                            {t('marcar_por_defecto')}
-                                        </Button>
-                                    ) : null}
+                                <div className="flex gap-1">
                                     <Button
                                         type="button"
-                                        variant="destructive"
-                                        onClick={() => detach(row.id)}
+                                        variant="ghost"
+                                        size="icon-sm"
+                                        disabled={row.is_default}
+                                        title={t('marcar_por_defecto')}
+                                        onClick={() => setDefault(row)}
                                     >
-                                        {t('quitar')}
+                                        <Star
+                                            className={cn(
+                                                'h-4 w-4',
+                                                row.is_default && 'fill-amber-400 text-amber-500',
+                                            )}
+                                        />
+                                    </Button>
+                                    <Button
+                                        type="button"
+                                        variant="ghost"
+                                        size="icon-sm"
+                                        className="text-red-700 hover:text-red-800"
+                                        title={t('quitar')}
+                                        onClick={() => setPendingDelete(row)}
+                                    >
+                                        <Trash2 className="h-4 w-4" />
                                     </Button>
                                 </div>
                             ) : null}
@@ -153,6 +162,18 @@ export default function CustomerTariffsPanel({
                     ))}
                 </ul>
             )}
+
+            <ConfirmDialog
+                open={pendingDelete !== null}
+                onOpenChange={(open) => {
+                    if (!open) {
+                        setPendingDelete(null);
+                    }
+                }}
+                title={t('confirmar_quitar_tarifa_cliente')}
+                confirmLabel={t('quitar')}
+                onConfirm={confirmDetach}
+            />
         </div>
     );
 }

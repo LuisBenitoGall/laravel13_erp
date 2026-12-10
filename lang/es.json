@@ -180,6 +180,7 @@
     "confirmar_desvincular_usuario": "¿Desvincular este usuario de la empresa?",
     "confirmar_eliminar": "¿Confirmar eliminación?",
     "confirmar_quitar_tarifa": "¿Quitar esta tarifa del centro de coste?",
+    "confirmar_quitar_tarifa_cliente": "¿Quitar esta tarifa del cliente?",
     "confirmar_eliminar_direcciones_masivo": "¿Eliminar las direcciones seleccionadas?",
     "confirmar_eliminar_masivo": "¿Eliminar los usuarios seleccionados de esta empresa?",
     "confirmar_eliminar_paises_masivo": "¿Eliminar los países seleccionados?",

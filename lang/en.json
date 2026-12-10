@@ -180,6 +180,7 @@
     "confirmar_desvincular_usuario": "Unlink this user from the company?",
     "confirmar_eliminar": "Confirm deletion?",
     "confirmar_quitar_tarifa": "Remove this tariff from the cost center?",
+    "confirmar_quitar_tarifa_cliente": "Remove this tariff from the customer?",
     "confirmar_eliminar_direcciones_masivo": "Delete the selected addresses?",
     "confirmar_eliminar_masivo": "Remove the selected users from this company?",
     "confirmar_eliminar_paises_masivo": "Delete the selected countries?",

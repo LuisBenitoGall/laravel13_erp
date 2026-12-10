@@ -59,6 +59,12 @@ class Worksite extends Model
         return $this->hasMany(WorksiteLocation::class);
     }
 
+    /** @return HasMany<WorksiteProviderTariff, $this> */
+    public function providerTariffs(): HasMany
+    {
+        return $this->hasMany(WorksiteProviderTariff::class);
+    }
+
     /** @return BelongsTo<User, $this> */
     public function creator(): BelongsTo
     {

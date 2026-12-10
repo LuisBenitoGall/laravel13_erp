@@ -96,12 +96,14 @@ php artisan test --compact tests/Feature/Admin/WorksiteProviderTariffTest.php te
 Pint dirty (`vendor/bin/pint --dirty --format agent`) + PHPStan en
 PHP tocado (si los hay).
 
-## Fuera de alcance
+## Fuera de alcance (de este apply Pest/docs)
 
-- Override pedido, márgenes, pulido UI tab Tarifas del CP.
+- Override pedido, márgenes.
 - Reabrir design / specs / archive / E2E 40.
 - `migrate:fresh` u otros resets de BD local.
 - Cambiar authz salvo bug demostrado por el nuevo Pest.
+- **UI** (sacar tarifas del drill-down Direcciones; modal desde
+  acciones; pulido panel cliente) → brief dedicado abajo.
 
 ## Gate de salida
 
@@ -115,3 +117,13 @@ PHP tocado (si los hay).
 
 Tras esto: nueva sesión **25-architecture-review** (re-auditoría)
 → 30-testing.
+
+---
+
+## Pendiente — UI tarifas CC + cliente → brief dedicado
+
+Explore 2026-12-10 (Luis): tarifas CC **no** van con Direcciones;
+acción en fila de la lista CC → modal. Pulido tab Tarifas cliente
+también pendiente.
+
+Brief: `docs/prompts/c2026-12-10-tariffs-assignment-ui.md`
