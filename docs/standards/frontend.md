@@ -203,7 +203,7 @@ módulo, comprobar aquí. Al añadir uno nuevo: fila en esta tabla + template si
 | `Form/MediaPicker` | Diálogo reutilizable de selección de `MediaAsset` (`open`/`onOpenChange`/`onSelect`; shape `{id,name,alt,url}`); búsqueda + infinite scroll vía `GET admin/gallery/picker`. Consumidor actual: `Form/Wysiwyg` con `enableGalleryInsert` (Article). Sin acoplarse a TipTap/Content. |
 | `Account/AccountCatalogGrid` | Grid de cards seleccionables de Accounts Active (`accounts`, `value`/`onChange`, `disabled?`). Consumidor actual: `Admin/Account/Renew`; previsto No Admin alta empresa. Sin cobro ni acoplamiento a TipTap. |
 | `Form/FormHelpScope` | Context `value` = slug del form (ej. `companies`). Una vez por formulario; Fields hijos auto-derivan anclas. |
-| `HelpTip` | Icono info ámbar + Popover; lee `help_tips[code]` (Help Active globales). Null si code ausente/Inactive. Consumo: derive vía `FormHelpScope`+Field, `helpCode`, o `<HelpTip code="…" />` suelto. Ritual tip nuevo: Content Help Active con code `{scope}.{field}` (+ `contents:export-help`); sin PR front si Field ya tiene identidad |
+| `HelpTip` | Icono info ámbar + Popover; lee `help_tips[code]` (Help Active globales). Null si code ausente/Inactive. **Campos:** derive vía `FormHelpScope`+Field (`{scope}.{fieldKey}`), `helpCode`, o `<HelpTip code="…" />` suelto. **Cabecera de vista:** `PageBreadcrumb` deriva `{functionality}.{index\|create\|edit}` (p. ej. `tariffs.index`) desde `optionHref` + `suboptionKey` (`dashboard`→`index`; clave con `editar`→`edit`; con `nuevo`/`nueva`/`crear`→`create`); override opcional `breadcrumb.helpCode`. Sin Content Active → sin icono. Ritual tip de página: Content Help Active con ese code (+ `contents:export-help`); sin JSX en Index/Create/Edit. Ritual tip de campo: code `{scope}.{field}` |
 | `Form/FormActions` | Guardar/cancelar **dentro del form** (R-FE-09: siempre `justify-end`; Cancelar→Guardar). ≠ `ViewActionBar` |
 | `Records/RecordEditLayout` | Esqueleto Edit: slot `summary` (p. ej. `RecordSummary`) + tablist registrable `{ id, labelKey, visible?, panel }` + panel activo; controlado u uncontrolled. Primera referencia: `Users/Edit` |
 | `Records/RecordSummary` | Ficha edit/show (card blanca): `titleKey` + badge `identifier` + `fields[]` (`labelKey`/`value`/`tone`); helper `auditRecordSummaryFields` en `lib/recordSummary`. **Título Edit:** param canónico `titleParams.name`; en i18n marcar con `<name>{{name}}</name>` — el componente subraya solo esa parte vía `Trans` (`underline underline-offset-2`). Sin `name` (o vacío) → título plano. Opt-in por page (no AppLayout). Sin totales ni lápiz inline |
@@ -227,7 +227,7 @@ módulo, comprobar aquí. Al añadir uno nuevo: fila en esta tabla + template si
 | `CompanySwitcher` / `WorksiteSwitcher` | Selector empresa (`Topbar/CompanySwitcher`); obra pendiente |
 | `AppTopbar` | Chrome bloque 1: collapse izq.; locale→avatar der. |
 | Aside rail | Colapso md+ = mini-aside iconos + flyout Popover; persistencia `erp.aside.collapsed`; móvil off-canvas |
-| `PageBreadcrumb` | Bloque 2 bajo topbar: `option` (Link i18n) + `suboption` (texto); Index → `dashboard` |
+| `PageBreadcrumb` | Bloque 2 bajo topbar: `option` (Link i18n) + `suboption` (texto) + HelpTip de página a la derecha del subtítulo (gap); Index → `dashboard`. Derive: `lib/resolvePageHelpCode` (`helpCode?` override). Páginas sin breadcrumb no obtienen tip automático |
 
 ## 5. Patrones de página
 

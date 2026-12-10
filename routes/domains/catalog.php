@@ -6,7 +6,9 @@ use App\Domains\Catalog\Http\Controllers\ProductController;
 use App\Domains\Catalog\Http\Controllers\ProductDocController;
 use App\Domains\Catalog\Http\Controllers\ProductImageController;
 use App\Domains\Catalog\Http\Controllers\ProductPatternController;
+use App\Domains\Catalog\Http\Controllers\ProfitMarginController;
 use App\Domains\Catalog\Http\Controllers\TagController;
+use App\Domains\Catalog\Http\Controllers\TariffController;
 use Illuminate\Support\Facades\Route;
 
 // Catalog — Module Optional `products` (V-21). URI final = /admin/products/*
@@ -40,6 +42,24 @@ Route::middleware(['auth', 'company', 'module:products'])
         Route::get('tags/{tag}/edit', [TagController::class, 'edit'])->name('tags.edit');
         Route::put('tags/{tag}', [TagController::class, 'update'])->name('tags.update');
         Route::delete('tags/{tag}', [TagController::class, 'destroy'])->name('tags.destroy');
+
+        Route::get('tariffs/table', [TariffController::class, 'table'])->name('tariffs.table');
+        Route::get('tariffs', [TariffController::class, 'index'])->name('tariffs.index');
+        Route::get('tariffs/create', [TariffController::class, 'create'])->name('tariffs.create');
+        Route::post('tariffs', [TariffController::class, 'store'])->name('tariffs.store');
+        Route::get('tariffs/{tariff}/edit', [TariffController::class, 'edit'])->name('tariffs.edit');
+        Route::put('tariffs/{tariff}', [TariffController::class, 'update'])->name('tariffs.update');
+        Route::patch('tariffs/{tariff}/status', [TariffController::class, 'updateStatus'])->name('tariffs.status');
+        Route::delete('tariffs/{tariff}', [TariffController::class, 'destroy'])->name('tariffs.destroy');
+
+        Route::get('profit-margins/table', [ProfitMarginController::class, 'table'])->name('profit-margins.table');
+        Route::get('profit-margins', [ProfitMarginController::class, 'index'])->name('profit-margins.index');
+        Route::get('profit-margins/create', [ProfitMarginController::class, 'create'])->name('profit-margins.create');
+        Route::post('profit-margins', [ProfitMarginController::class, 'store'])->name('profit-margins.store');
+        Route::get('profit-margins/{profit_margin}/edit', [ProfitMarginController::class, 'edit'])->name('profit-margins.edit');
+        Route::put('profit-margins/{profit_margin}', [ProfitMarginController::class, 'update'])->name('profit-margins.update');
+        Route::patch('profit-margins/{profit_margin}/status', [ProfitMarginController::class, 'updateStatus'])->name('profit-margins.status');
+        Route::delete('profit-margins/{profit_margin}', [ProfitMarginController::class, 'destroy'])->name('profit-margins.destroy');
 
         Route::get('patterns/table', [ProductPatternController::class, 'table'])->name('patterns.table');
         Route::get('patterns', [ProductPatternController::class, 'index'])->name('patterns.index');

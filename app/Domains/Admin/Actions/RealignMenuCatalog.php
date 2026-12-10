@@ -60,7 +60,7 @@ class RealignMenuCatalog
         'users' => ['company-users', 'all-users', 'company-roles'],
         'account' => ['company-modules', 'profile'],
         'rrhh' => ['contract-types', 'employees', 'calendars', 'day-types'],
-        'products' => ['catalogue', 'families', 'categories', 'tags', 'product-patterns'],
+        'products' => ['catalogue', 'families', 'categories', 'tags', 'tariffs', 'profit-margins', 'product-patterns'],
     ];
 
     public function __construct(
@@ -940,7 +940,8 @@ class RealignMenuCatalog
 
     /**
      * Functionalities bajo Module Optional `products`: `catalogue` (Artículos),
-     * `families`, `categories`, `tags` y `product-patterns` (Artículos patrones).
+     * `families`, `categories`, `tags`, `tariffs`, `profit-margins` y
+     * `product-patterns` (Artículos patrones).
      */
     private function ensureProductsFunctionalities(Module $products): void
     {
@@ -1069,6 +1070,57 @@ class RealignMenuCatalog
             ]);
         }
 
+        $tariffs = Functionality::withTrashed()->where('slug', 'tariffs')->first();
+
+        if ($tariffs !== null) {
+            if ($tariffs->trashed()) {
+                $tariffs->restore();
+            }
+
+            $tariffs->forceFill([
+                'module_id' => $products->id,
+                'name' => 'Tariffs',
+                'label' => ['es' => 'Tarifas', 'en' => 'Tariffs', 'ca' => 'Tarifes'],
+                'status' => FunctionalityStatus::Active,
+            ])->save();
+        } else {
+            $this->createFunctionality->handle([
+                'module_id' => $products->id,
+                'name' => 'Tariffs',
+                'slug' => 'tariffs',
+                'label' => ['es' => 'Tarifas', 'en' => 'Tariffs', 'ca' => 'Tarifes'],
+                'status' => FunctionalityStatus::Active->value,
+            ]);
+        }
+
+        $profitMarginsLabel = [
+            'es' => 'Márgenes de beneficio',
+            'en' => 'Profit margins',
+            'ca' => 'Marges de benefici',
+        ];
+        $profitMargins = Functionality::withTrashed()->where('slug', 'profit-margins')->first();
+
+        if ($profitMargins !== null) {
+            if ($profitMargins->trashed()) {
+                $profitMargins->restore();
+            }
+
+            $profitMargins->forceFill([
+                'module_id' => $products->id,
+                'name' => 'Profit margins',
+                'label' => $profitMarginsLabel,
+                'status' => FunctionalityStatus::Active,
+            ])->save();
+        } else {
+            $this->createFunctionality->handle([
+                'module_id' => $products->id,
+                'name' => 'Profit margins',
+                'slug' => 'profit-margins',
+                'label' => $profitMarginsLabel,
+                'status' => FunctionalityStatus::Active->value,
+            ]);
+        }
+
         $patternsLabel = ['es' => 'Artículos patrones', 'en' => 'Article patterns', 'ca' => 'Patrons d\'articles'];
         $patterns = Functionality::withTrashed()->where('slug', 'product-patterns')->first();
 
@@ -1083,17 +1135,15 @@ class RealignMenuCatalog
                 'label' => $patternsLabel,
                 'status' => FunctionalityStatus::Active,
             ])->save();
-
-            return;
+        } else {
+            $this->createFunctionality->handle([
+                'module_id' => $products->id,
+                'name' => 'Product patterns',
+                'slug' => 'product-patterns',
+                'label' => $patternsLabel,
+                'status' => FunctionalityStatus::Active->value,
+            ]);
         }
-
-        $this->createFunctionality->handle([
-            'module_id' => $products->id,
-            'name' => 'Product patterns',
-            'slug' => 'product-patterns',
-            'label' => $patternsLabel,
-            'status' => FunctionalityStatus::Active->value,
-        ]);
     }
 
     /**

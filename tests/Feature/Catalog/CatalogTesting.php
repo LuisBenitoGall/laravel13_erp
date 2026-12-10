@@ -242,6 +242,132 @@ if (! function_exists('tagsPermissions')) {
     }
 }
 
+if (! function_exists('ensureTariffsCatalog')) {
+    /** Module `products` + Functionality `tariffs` (+ permisos Spatie). */
+    function ensureTariffsCatalog(): Module
+    {
+        $module = ensureCatalogueCatalog();
+
+        if (! Functionality::withTrashed()->where('slug', 'tariffs')->exists()) {
+            app(CreateFunctionality::class)->handle([
+                'module_id' => $module->id,
+                'name' => 'Tariffs',
+                'slug' => 'tariffs',
+                'label' => ['es' => 'Tarifas', 'en' => 'Tariffs', 'ca' => 'Tarifes'],
+                'status' => FunctionalityStatus::Active->value,
+            ]);
+        }
+
+        return $module;
+    }
+}
+
+if (! function_exists('tariffsPermissions')) {
+    /** @return list<string> */
+    function tariffsPermissions(): array
+    {
+        $names = ['products.access'];
+
+        foreach (['view', 'viewAny', 'create', 'update', 'delete'] as $ability) {
+            $names[] = "tariffs.{$ability}";
+        }
+
+        return $names;
+    }
+}
+
+if (! function_exists('actingTariffsUser')) {
+    /**
+     * Usuario miembro de $company con `products` autorizado/encendido y permisos tariffs.
+     *
+     * @param  list<string>|null  $permissions
+     */
+    function actingTariffsUser(Company $company, ?array $permissions = null): User
+    {
+        ensureTariffsCatalog();
+        enableModuleForCompany($company, 'products');
+
+        $user = User::factory()->create(['status' => true]);
+        actingWithCompany($user, $company);
+
+        setPermissionsTeamId($company->id);
+        $user->givePermissionTo(
+            collect($permissions ?? tariffsPermissions())
+                ->map(fn (string $name) => Permission::findOrCreate($name))
+                ->all(),
+        );
+        $user->unsetRelation('roles');
+        $user->unsetRelation('permissions');
+
+        return $user;
+    }
+}
+
+if (! function_exists('ensureProfitMarginsCatalog')) {
+    /** Module `products` + Functionality `profit-margins` (+ permisos Spatie). */
+    function ensureProfitMarginsCatalog(): Module
+    {
+        $module = ensureCatalogueCatalog();
+
+        if (! Functionality::withTrashed()->where('slug', 'profit-margins')->exists()) {
+            app(CreateFunctionality::class)->handle([
+                'module_id' => $module->id,
+                'name' => 'Profit margins',
+                'slug' => 'profit-margins',
+                'label' => [
+                    'es' => 'Márgenes de beneficio',
+                    'en' => 'Profit margins',
+                    'ca' => 'Marges de benefici',
+                ],
+                'status' => FunctionalityStatus::Active->value,
+            ]);
+        }
+
+        return $module;
+    }
+}
+
+if (! function_exists('profitMarginsPermissions')) {
+    /** @return list<string> */
+    function profitMarginsPermissions(): array
+    {
+        $names = ['products.access'];
+
+        foreach (['view', 'viewAny', 'create', 'update', 'delete'] as $ability) {
+            $names[] = "profit-margins.{$ability}";
+        }
+
+        return $names;
+    }
+}
+
+if (! function_exists('actingProfitMarginsUser')) {
+    /**
+     * Usuario miembro de $company con `products` autorizado/encendido y permisos profit-margins.
+     *
+     * @param  list<string>|null  $permissions
+     */
+    function actingProfitMarginsUser(Company $company, ?array $permissions = null): User
+    {
+        ensureProfitMarginsCatalog();
+        enableModuleForCompany($company, 'products');
+
+        $user = User::factory()->create(['status' => true]);
+        actingWithCompany($user, $company);
+
+        setPermissionsTeamId($company->id);
+        $user->givePermissionTo(
+            collect($permissions ?? profitMarginsPermissions())
+                ->map(fn (string $name) => Permission::findOrCreate($name))
+                ->all(),
+        );
+        $user->unsetRelation('roles');
+        $user->unsetRelation('permissions');
+
+        return $user;
+    }
+}
+
 if (! function_exists('ensureProductPatternsCatalog')) {
     /** Module `products` + Functionality `product-patterns` (+ permisos Spatie). */
     function ensureProductPatternsCatalog(): Module

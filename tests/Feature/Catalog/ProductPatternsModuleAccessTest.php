@@ -35,6 +35,7 @@ it('el seeder registra product-patterns bajo products con permisos', function ()
         ->toContain('families')
         ->toContain('categories')
         ->toContain('tags')
+        ->toContain('tariffs')
         ->toContain('product-patterns')
         ->and(Functionality::query()->where('slug', 'product-patterns')->where('status', '!=', FunctionalityStatus::Active)->exists())->toBeFalse();
 
@@ -62,8 +63,9 @@ it('menú Catálogo incluye Artículos patrones con href /admin/products/pattern
     $items = collect($entry['functionalities'] ?? []);
 
     expect($items->pluck('slug')->all())
-        ->toBe(['catalogue', 'families', 'categories', 'tags', 'product-patterns'])
-        ->and($items->firstWhere('slug', 'product-patterns')['href'])->toBe('/admin/products/patterns');
+        ->toBe(['catalogue', 'families', 'categories', 'tags', 'tariffs', 'profit-margins', 'product-patterns'])
+        ->and($items->firstWhere('slug', 'product-patterns')['href'])->toBe('/admin/products/patterns')
+        ->and($items->firstWhere('slug', 'tariffs')['href'])->toBe('/admin/products/tariffs');
 
     $user = User::factory()->create(['status' => true]);
     actingWithCompany($user, $company);

@@ -66,6 +66,32 @@ export interface TagRow {
     updated_at?: string | null;
 }
 
+export type TariffStatus = 'active' | 'inactive';
+
+export interface TariffRow {
+    id: number;
+    name: string;
+    slug: string;
+    description?: string | null;
+    discount_rate: string | null;
+    status: TariffStatus;
+    created_at?: string | null;
+    updated_at?: string | null;
+}
+
+export type ProfitMarginStatus = 'active' | 'inactive';
+
+export interface ProfitMarginRow {
+    id: number;
+    name: string;
+    slug: string;
+    description?: string | null;
+    margin_rate: string | null;
+    status: ProfitMarginStatus;
+    created_at?: string | null;
+    updated_at?: string | null;
+}
+
 export type { NumberingSegment, NumberingSegmentType } from './numbering';
 
 export type ProductPatternStatus = NumberingPatternStatus;

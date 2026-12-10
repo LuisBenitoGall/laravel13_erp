@@ -64,6 +64,14 @@
   bloqueado con hijos; CRUD `/products/categories`; pivote Product↔Category.
 - **Tag** (`tags`): maestro plano (≠ CSV v1); slug auto; status;
   Auditable; CRUD `/products/tags`; pivote Product↔Tag.
+- **Tariff** (`tariffs`): maestro plano; slug auto inmutable; `discount_rate`
+  (% descuento sobre PVP); status default Active; Auditable; CRUD
+  `/admin/products/tariffs*`. Asignación a CustomerProvider / Worksite /
+  exclusiones de producto = **change futuro**.
+- **ProfitMargin** (`profit_margins`): maestro plano; slug auto inmutable;
+  `margin_rate` (% margen de beneficio); status default Active; Auditable;
+  CRUD `/admin/products/profit-margins*`. Asignación a CustomerProvider /
+  Worksite = **change futuro** (no toca rates embebidos ni F1–F4).
 - **Referencia de producto**: `ref` (generada), `manual_ref` (libre),
   FK `numbering_pattern_id`; asignación de `ref` solo en Edit si vacía
   vía `NumberingService` (Admin); `ref` inmutable después; Create sin
@@ -73,7 +81,9 @@
   Catálogo); ≥1 segmento `digits`; segmentos inmutables tras alta;
   rutas `/admin/products/patterns*`.
 - Module `products` + Functionalities `catalogue` + `families` +
-  `categories` + `tags` + `product-patterns` + menú.
+  `categories` + `tags` + `tariffs` + `profit-margins` + `product-patterns`
+  + menú (orden: … Etiquetas → Tarifas → Márgenes de beneficio →
+  Artículos patrones).
 
 **No entra:**
 
@@ -84,7 +94,9 @@
 - Máximo de pedido; overrides canal; roles stock-venta-compra legacy;
   CRUD Unit Admin de ficha (flag `is_default` editable en Configuración → Unidades).
 - Tab Clasificación; Family↔Category N:N (**abandonado** — no pendiente).
-- Tarifas tipológicas A/B/C como catálogo aparte; resolución en pedido (Fases 4–5).
+- Asignación Tariff→cliente / Tariff→CC / productos excluidos (maestro Tariff sí está).
+- Asignación ProfitMargin→cliente / ProfitMargin→CC (maestro ProfitMargin sí está).
+- Tarifas tipológicas A/B/C; resolución en pedido (Fases 4–5).
 - Thumbs en Index; MediaPicker/Galería; OCR/preview/versionado docs.
 - Consumo Sales/Inventory/Purchasing; entrega cross-company (R-TEN-10).
 
@@ -125,6 +137,8 @@ categoría/etiqueta.
 | `Family` | `families` | Catalog | `BelongsToCompany`; `name`, `slug`, `status`; Auditable; Product 0..1 |
 | `Category` | `categories` | Catalog | `parent_id` árbol N; Auditable; pivote `category_product` |
 | `Tag` | `tags` | Catalog | `BelongsToCompany`; `name`, `slug`, `status`; Auditable; pivote `product_tag` |
+| `Tariff` | `tariffs` | Catalog | `BelongsToCompany`; `name`, `slug`, `description`, `discount_rate`, `status`; Auditable; sin asignación CP/CC aún |
+| `ProfitMargin` | `profit_margins` | Catalog | `BelongsToCompany`; `name`, `slug`, `description`, `margin_rate`, `status`; Auditable; sin asignación CP/CC aún |
 
 ## Dependencias
 
@@ -145,6 +159,8 @@ Ninguna fuera del canon (`docs/standards/libraries.md`).
 | `families` | `families.{view,viewAny,create,update,delete}` + `products.access` | manager: CRUD; guest: view |
 | `categories` | `categories.{view,viewAny,create,update,delete}` + `products.access` | manager: CRUD; guest: view |
 | `tags` | `tags.{view,viewAny,create,update,delete}` + `products.access` | manager: CRUD; guest: view |
+| `tariffs` | `tariffs.{view,viewAny,create,update,delete}` + `products.access` | manager: CRUD; guest: view |
+| `profit-margins` | `profit-margins.{view,viewAny,create,update,delete}` + `products.access` | manager: CRUD; guest: view |
 | `product-patterns` | `product-patterns.{view,viewAny,create,update,delete}` + `products.access` | manager: CRUD; guest: view |
 
 Imágenes, documentos, clasificación, unidades y precios en ficha: mutaciones vía
@@ -155,7 +171,8 @@ Asignación `ref` / `manual_ref` en Edit: `catalogue.update`.
 
 Module level: **Optional** (`products`). Rutas: `/products`, `/products/families`,
 `/products/categories`, `/products/tags`, `/products/tags/quick`,
-`/products/patterns`, `/products/{product}/units`, `/products/{product}/prices`
+`/products/tariffs`, `/products/profit-margins`, `/products/patterns`,
+`/products/{product}/units`, `/products/{product}/prices`
 (prefijo `/admin` vía `bootstrap/app.php`).
 
 ## Referencia v1
@@ -183,11 +200,11 @@ Module level: **Optional** (`products`). Rutas: `/products`, `/products/families
 | V-01..V-03 | No | |
 | V-04 | Sí | `NumberingPattern` + `NumberingService` (ref producto) |
 | V-05..V-06 | No | |
-| V-07 | Sí | `catalogue.*` + `families.*` + `categories.*` + `tags.*` + `product-patterns.*` + `products.access` |
-| V-08 | Sí | Menú Catálogo → Artículos / Familias / Categorías / Etiquetas / Artículos patrones |
+| V-07 | Sí | `catalogue.*` + `families.*` + `categories.*` + `tags.*` + `tariffs.*` + `profit-margins.*` + `product-patterns.*` + `products.access` |
+| V-08 | Sí | Menú Catálogo → Artículos / Familias / Categorías / Etiquetas / Tarifas / Márgenes de beneficio / Artículos patrones |
 | V-09 | Sí | Module `products` Optional (ya existía) |
 | V-10..V-19 | No | V-15 migración patrones v1 = no en este change |
-| V-20 | Sí (Product, Family, Category, Tag, NumberingPattern) / No (adjuntos) | Auditable |
-| V-21 | Sí | Rutas `/products*` incl. `/products/patterns*` bajo `module:products` |
-| R-TEN-05 | Sí | Product + adjuntos + Family + Category + Tag + NumberingPattern con `company_id` |
-| E2E | N/A | Feature HTTP basta |
+| V-20 | Sí (Product, Family, Category, Tag, Tariff, ProfitMargin, NumberingPattern) / No (adjuntos) | Auditable |
+| V-21 | Sí | Rutas `/products*` incl. `/products/tariffs*`, `/products/profit-margins*` y `/products/patterns*` bajo `module:products` |
+| R-TEN-05 | Sí | Product + adjuntos + Family + Category + Tag + Tariff + ProfitMargin + NumberingPattern con `company_id` |
+| E2E | N/A | Feature HTTP basta; E2E §4 N/A (design) |

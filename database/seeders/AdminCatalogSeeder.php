@@ -113,6 +113,8 @@ class AdminCatalogSeeder extends Seeder
                 ['module' => 'rrhh', 'name' => 'Calendars', 'slug' => 'calendars', 'label' => ['es' => 'Calendarios', 'en' => 'Calendars', 'ca' => 'Calendaris']],
                 ['module' => 'rrhh', 'name' => 'Day types', 'slug' => 'day-types', 'label' => ['es' => 'Tipos de jornada', 'en' => 'Day types', 'ca' => 'Tipus de jornada']],
                 ['module' => 'products', 'name' => 'Catalogue', 'slug' => 'catalogue', 'label' => ['es' => 'Catálogo', 'en' => 'Catalogue', 'ca' => 'Catàleg']],
+                ['module' => 'products', 'name' => 'Tariffs', 'slug' => 'tariffs', 'label' => ['es' => 'Tarifas', 'en' => 'Tariffs', 'ca' => 'Tarifes']],
+                ['module' => 'products', 'name' => 'Profit margins', 'slug' => 'profit-margins', 'label' => ['es' => 'Márgenes de beneficio', 'en' => 'Profit margins', 'ca' => 'Marges de benefici']],
             ] as $item) {
                 $module = $bySlug[$item['module']];
                 $status = $item['status'] ?? FunctionalityStatus::Active;

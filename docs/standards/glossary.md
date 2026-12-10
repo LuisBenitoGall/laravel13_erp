@@ -66,7 +66,7 @@
 | Contenido | `Content` | Content | Pieza CMS ligera Admin; kinds Help (UI «Información») y Article (UI «Contenido»); ancla `code`; `company_id` nullable (alta = null); ≠ `Note` ni WordPress |
 | Información (contenido) | `ContentKind::Help` | type=1 | Tip/ancla HelpTip; Create elige este tipo |
 | Contenido (kind) | `ContentKind::Article` | type=2 | Pieza editorial; Edit real = change futuro |
-| Ancla (contenido) | `code` | code | Identificador estable HelpTip; convención `{helpScope}.{fieldKey}` (ej. `companies.nif`, `users.is_public`). Create Help: code **explícito** (sin slugify del nombre; segmentos `a-z0-9_` unidos por `.` o `-`); Create Article: auto-slug desde nombre; inmutable en Edit; `helpCode` en Field = override del derive |
+| Ancla (contenido) | `code` | code | Identificador estable HelpTip. **Campo:** `{helpScope}.{fieldKey}` (ej. `companies.nif`, `users.is_public`). **Cabecera de vista:** `{functionality}.{index\|create\|edit}` (ej. `tariffs.index`; slug de functionality en inglés, no i18n `tarifas`). Create Help: code **explícito** (sin slugify del nombre; segmentos `a-z0-9_` unidos por `.` o `-`); Create Article: auto-slug desde nombre; inmutable en Edit; `helpCode` en Field o en `PageBreadcrumb` = override del derive |
 | Configuración de la empresa | hub `company-settings` | Company settings | Hub/onboarding de la company en sesión (Functionality bajo `empresas`); readiness = nif+logo+≥1 workplace Active; ≠ Configuración SA |
 | Centro de trabajo | `Workplace` | Workplace | Sede/dirección operativa; en el grupo societario `company_id` = **matriz** (`BelongsToCompany`); se asocia a Delegaciones solo vía mapa sede–delegación; ≠ Centro de coste (`Worksite`) ni `Workspace` |
 | Principal (centro) | `featured` | — | Flag `Workplace.featured`; UI «Principal»; ≤1/company; dirección default facturación/pedidos (consumo = changes futuros) |
@@ -107,7 +107,8 @@
 | Module Account | Module slug `account` | — | Basic; antes `cuenta` |
 | Module Settings | Module slug `settings` | — | AdminOnly; antes `configuracion` |
 | Module HR | Module slug `rrhh` | — | Optional; ruta `/rrhh` |
-| Tarifa | `Rate` | Rate | 5 tarifas venta + tipológicas A/B/C |
+| Margen de beneficio | `ProfitMargin` | Profit margin | Maestro `profit_margins` (margen % nombrado); asignación a CP/CC = futuro; ≠ `margin_rate` escalar en ficha CP ni margen de pedido |
+| Tarifa | `Tariff` | Tariff | Maestro `tariffs` (descuento % sobre PVP); asignación a CP/CC = futuro; ≠ `ExchangeRate` |
 | Precio (histórico) | `ProductPrice` | ProductPrices | Singular en v2 |
 | Familia | `Family` | Family | Dominio Catalog; tabla `families`; Functionality `families`; vínculo Product 0..1 vía `products.family_id` |
 | Categoría (producto) | `Category` | Category | Dominio Catalog; tabla `categories`; árbol N (`parent_id`); Functionality `categories`; pivote `category_product` (Product 0..N); Family↔Category pendiente |
