@@ -21,7 +21,6 @@ class UpdateCustomerProviderRequest extends FormRequest
     protected function prepareForValidation(): void
     {
         $this->merge([
-            'discount_rates' => $this->input('discount_rates', []),
             'margin_rate' => $this->filled('margin_rate') ? $this->input('margin_rate') : null,
         ]);
     }
@@ -31,9 +30,8 @@ class UpdateCustomerProviderRequest extends FormRequest
     {
         return [
             'pricing_mode' => ['required', Rule::enum(CustomerPricingMode::class)],
-            'discount_rates' => ['nullable', 'array'],
-            'discount_rates.*' => ['numeric', 'min:0', 'max:100'],
             'margin_rate' => ['nullable', 'numeric', 'min:0', 'max:100'],
+            'discount_rates' => ['prohibited'],
         ];
     }
 
@@ -45,13 +43,6 @@ class UpdateCustomerProviderRequest extends FormRequest
             }
 
             $mode = CustomerPricingMode::from((string) $this->input('pricing_mode'));
-
-            if ($mode === CustomerPricingMode::Discount) {
-                $rates = $this->input('discount_rates');
-                if (! is_array($rates) || $rates === []) {
-                    $v->errors()->add('discount_rates', __('cliente_descuentos_obligatorios'));
-                }
-            }
 
             if ($mode === CustomerPricingMode::Margin) {
                 $margin = $this->input('margin_rate');

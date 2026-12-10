@@ -13,6 +13,7 @@ use App\Domains\Admin\Http\Requests\UpdateWorksiteRequest;
 use App\Domains\Admin\Http\Requests\WorksiteTableRequest;
 use App\Domains\Admin\Http\Resources\WorksiteResource;
 use App\Domains\Admin\Models\Worksite;
+use App\Domains\Admin\Support\WorksiteTariffPoolPayload;
 use App\Http\Controllers\Controller;
 use App\Support\Table\ActiveFirstOrder;
 use App\Support\Table\TableBuilder;
@@ -85,12 +86,17 @@ class WorksiteController extends Controller
 
         $worksite->load(['creator', 'updater']);
 
+        $tariffs = WorksiteTariffPoolPayload::for($worksite);
+
         return Inertia::render('Admin/Worksites/Edit', [
             'worksite' => WorksiteResource::make($worksite)->resolve(),
             // Principal ON en el modal de alta si el CC aún no tiene direcciones.
             'location_default_featured' => $worksite->locations()->doesntExist(),
+            'assigned_tariffs' => $tariffs['assigned_tariffs'],
+            'tariff_options' => $tariffs['tariff_options'],
             'can' => [
                 'delete' => request()->user()?->can('delete', $worksite) ?? false,
+                'manage_tariffs' => request()->user()?->can('update', $worksite) ?? false,
             ],
         ]);
     }

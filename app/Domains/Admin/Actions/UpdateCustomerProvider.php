@@ -12,7 +12,6 @@ class UpdateCustomerProvider
     /**
      * @param  array{
      *     pricing_mode: string|CustomerPricingMode,
-     *     discount_rates?: list<float|int|string>|null,
      *     margin_rate?: string|float|int|null
      * }  $data
      */

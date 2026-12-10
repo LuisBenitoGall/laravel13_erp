@@ -108,7 +108,9 @@
 | Module Settings | Module slug `settings` | — | AdminOnly; antes `configuracion` |
 | Module HR | Module slug `rrhh` | — | Optional; ruta `/rrhh` |
 | Margen de beneficio | `ProfitMargin` | Profit margin | Maestro `profit_margins` (margen % nombrado); asignación a CP/CC = futuro; ≠ `margin_rate` escalar en ficha CP ni margen de pedido |
-| Tarifa | `Tariff` | Tariff | Maestro `tariffs` (descuento % sobre PVP); asignación a CP/CC = futuro; ≠ `ExchangeRate` |
+| Tarifa | `Tariff` | Tariff | Maestro `tariffs` (descuento % sobre PVP); asignación N+default a CP vía `CustomerProviderTariff` (Edit cliente) y a CC×provider vía `WorksiteProviderTariff`; ≠ `ExchangeRate` |
+| Asignación tarifa cliente | `CustomerProviderTariff` | Customer provider tariff | Pivote `customer_provider_tariffs` (CP × Tariff + `is_default`); % siempre desde maestro; sin `discount_rates` libres en CP |
+| Asignación tarifa centro de coste | `WorksiteProviderTariff` | Worksite provider tariff | Pivote `worksite_provider_tariffs` (Worksite × provider × Tariff + `is_default`); `provider_id` = sesión en mutaciones; cascada resolve CC→CP→PVP; sin rates en fila `worksites` |
 | Precio (histórico) | `ProductPrice` | ProductPrices | Singular en v2 |
 | Familia | `Family` | Family | Dominio Catalog; tabla `families`; Functionality `families`; vínculo Product 0..1 vía `products.family_id` |
 | Categoría (producto) | `Category` | Category | Dominio Catalog; tabla `categories`; árbol N (`parent_id`); Functionality `categories`; pivote `category_product` (Product 0..N); Family↔Category pendiente |

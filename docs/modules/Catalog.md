@@ -66,8 +66,10 @@
   Auditable; CRUD `/products/tags`; pivote Product↔Tag.
 - **Tariff** (`tariffs`): maestro plano; slug auto inmutable; `discount_rate`
   (% descuento sobre PVP); status default Active; Auditable; CRUD
-  `/admin/products/tariffs*`. Asignación a CustomerProvider / Worksite /
-  exclusiones de producto = **change futuro**.
+  `/admin/products/tariffs*`. Asignación N+default a CustomerProvider =
+  hecha (`customer_provider_tariffs`, tab Tarifas Edit cliente).
+  Asignación a Worksite×provider hecha (`worksite_provider_tariffs`).
+  Exclusiones de producto = **change futuro**.
 - **ProfitMargin** (`profit_margins`): maestro plano; slug auto inmutable;
   `margin_rate` (% margen de beneficio); status default Active; Auditable;
   CRUD `/admin/products/profit-margins*`. Asignación a CustomerProvider /
@@ -94,7 +96,7 @@
 - Máximo de pedido; overrides canal; roles stock-venta-compra legacy;
   CRUD Unit Admin de ficha (flag `is_default` editable en Configuración → Unidades).
 - Tab Clasificación; Family↔Category N:N (**abandonado** — no pendiente).
-- Asignación Tariff→cliente / Tariff→CC / productos excluidos (maestro Tariff sí está).
+- Productos excluidos de tarifa (Tariff→CP y Tariff→CC×provider hechas).
 - Asignación ProfitMargin→cliente / ProfitMargin→CC (maestro ProfitMargin sí está).
 - Tarifas tipológicas A/B/C; resolución en pedido (Fases 4–5).
 - Thumbs en Index; MediaPicker/Galería; OCR/preview/versionado docs.
@@ -105,24 +107,31 @@ con presets personales (máx. 5) + filterable name/type/status/familia/
 categoría/etiqueta.
 
 **Backlog precios de venta (roadmap):**
-- **Fase 1 (hecha en Admin):** defaults modalidad+valores en
-  `CustomerProvider` (`none`|`discount`|`margin`).
-- **Fase 2 (retirada en `c2026-12-08-worksites-master`):** los overrides
-  de tarifa en Worksite/CC ya no existen; Worksite es maestro de la
-  Company (`company_id`) sin rates y `ResolveEffectiveCustomerPricing`
-  lee solo el `CustomerProvider`. Tarifa-por-CC = change futuro
-  (pivote/vínculo) si negocio lo retoma.
+- **Fase 1 (hecha en Admin):** modalidad en `CustomerProvider`
+  (`none`|`discount`|`margin`); modo `discount` alimentado por pool
+  `customer_provider_tariffs` (N+default; % desde maestro `tariffs`;
+  **sin** `discount_rates` libres en el CP). `margin_rate` sigue en CP.
+- **Fase 2 (hecha en Admin, `c2026-12-10-commercial-link-worksite-tariffs`):**
+  sin rates embebidos en `worksites`; pool pivote
+  `worksite_provider_tariffs` (N+default por worksite×provider);
+  `ResolveEffectiveCustomerPricing(CP, ?Worksite)` cascada
+  **CC → CP → PVP** (`source` worksite|customer|pvp).
 - **Fase 3 (hecha en Admin):** precio pactado persistido/lookup
   (`CustomerProductPrice`; producto × `CustomerProvider` × centro de
   coste/`Worksite` opcional; moneda = PVP vigente; sin UI CRUD aún).
 - **Fase 4 (hecha en Admin):** motor `ResolveStartingSalePrice` (pactado →
-  ficha efectiva → PVP; cascada % / margen sobre PVP; round 3; sin UI).
-- **Fase 5:** enganche pedido/líneas + snapshot de valores.
+  ficha efectiva → PVP; descuento de ficha = `%` de tarifa default /
+  margen sobre PVP; round 3; sin UI).
+- **Fase 5:** enganche pedido/líneas + snapshot / override en pedido.
 - **Invariantes (contrato, sin código aquí):** ficha≠documento; ficha
-  solo a nivel `CustomerProvider` (sin rates en `worksites`); el centro
-  de coste solo acota el pactado; **pactado pisa ficha**; **desglose solo proveedor** (cliente
-  ve `resolved_price`); descuentos de pedido en cascada (F5); sin margen
+  a nivel CP + override opcional CC×provider (sin rates en fila
+  `worksites`); pools N+default CP y CC; el centro de coste acota
+  pactado y, si hay default CC, el % de ficha discount;
+  **pactado pisa ficha**; **desglose solo proveedor** (cliente ve
+  `resolved_price`); descuentos de pedido en cascada (F5); sin margen
   nuevo en pedido; snapshot de valores en documento.
+- **Asignación Tariff→CP / Tariff→CC×provider:** hechas.
+  Productos excluidos / márgenes assignment = futuro.
 
 ## Entidades
 

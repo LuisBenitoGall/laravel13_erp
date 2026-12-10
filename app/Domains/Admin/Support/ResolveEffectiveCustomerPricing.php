@@ -4,17 +4,20 @@ namespace App\Domains\Admin\Support;
 
 use App\Domains\Admin\Enums\CustomerPricingMode;
 use App\Domains\Admin\Models\CustomerProvider;
+use App\Domains\Admin\Models\CustomerProviderTariff;
+use App\Domains\Admin\Models\Worksite;
+use App\Domains\Admin\Models\WorksiteProviderTariff;
 
 /**
- * Ficha de pricing efectiva del cliente comercial (solo CustomerProvider; Worksite no
- * aporta rates).
+ * Ficha de pricing efectiva del cliente comercial.
+ * En modo discount: cascada CC×provider → CP → PVP.
  *
  * @phpstan-type EffectivePricing array{
  *     mode: CustomerPricingMode,
  *     is_pvp: bool,
  *     discount_rates: list<string>|null,
  *     margin_rate: string|null,
- *     source: 'pvp'|'customer'
+ *     source: 'pvp'|'customer'|'worksite'
  * }
  */
 final class ResolveEffectiveCustomerPricing
@@ -22,7 +25,7 @@ final class ResolveEffectiveCustomerPricing
     /**
      * @return EffectivePricing
      */
-    public function handle(CustomerProvider $customerProvider): array
+    public function handle(CustomerProvider $customerProvider, ?Worksite $worksite = null): array
     {
         $mode = $customerProvider->pricing_mode;
 
@@ -37,10 +40,35 @@ final class ResolveEffectiveCustomerPricing
         }
 
         if ($mode === CustomerPricingMode::Discount) {
+            if ($worksite !== null) {
+                $worksiteRate = $this->worksiteDefaultDiscountRate($customerProvider, $worksite);
+                if ($worksiteRate !== null) {
+                    return [
+                        'mode' => $mode,
+                        'is_pvp' => false,
+                        'discount_rates' => [$worksiteRate],
+                        'margin_rate' => null,
+                        'source' => 'worksite',
+                    ];
+                }
+            }
+
+            $customerRate = $this->customerDefaultDiscountRate($customerProvider);
+
+            if ($customerRate === null) {
+                return [
+                    'mode' => $mode,
+                    'is_pvp' => true,
+                    'discount_rates' => null,
+                    'margin_rate' => null,
+                    'source' => 'pvp',
+                ];
+            }
+
             return [
                 'mode' => $mode,
                 'is_pvp' => false,
-                'discount_rates' => $this->stringifyRates($customerProvider->discount_rates ?? []),
+                'discount_rates' => [$customerRate],
                 'margin_rate' => null,
                 'source' => 'customer',
             ];
@@ -57,12 +85,37 @@ final class ResolveEffectiveCustomerPricing
         ];
     }
 
-    /**
-     * @param  list<float|int|string>  $rates
-     * @return list<string>
-     */
-    private function stringifyRates(array $rates): array
+    private function worksiteDefaultDiscountRate(
+        CustomerProvider $customerProvider,
+        Worksite $worksite,
+    ): ?string {
+        $assignment = WorksiteProviderTariff::query()
+            ->withoutGlobalScope('current_provider')
+            ->where('worksite_id', $worksite->id)
+            ->where('provider_id', $customerProvider->provider_id)
+            ->where('is_default', true)
+            ->with('tariff')
+            ->first();
+
+        if ($assignment === null || $assignment->tariff === null) {
+            return null;
+        }
+
+        return (string) $assignment->tariff->discount_rate;
+    }
+
+    private function customerDefaultDiscountRate(CustomerProvider $customerProvider): ?string
     {
-        return array_map(static fn (mixed $rate): string => (string) $rate, $rates);
+        $assignment = CustomerProviderTariff::query()
+            ->where('customer_provider_id', $customerProvider->id)
+            ->where('is_default', true)
+            ->with('tariff')
+            ->first();
+
+        if ($assignment === null || $assignment->tariff === null) {
+            return null;
+        }
+
+        return (string) $assignment->tariff->discount_rate;
     }
 }

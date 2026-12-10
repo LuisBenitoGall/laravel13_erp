@@ -14,10 +14,14 @@ use App\Domains\Admin\Http\Requests\UpdateCustomerLinkCodesRequest;
 use App\Domains\Admin\Http\Requests\UpdateCustomerProviderRequest;
 use App\Domains\Admin\Http\Resources\CommercialLinkCodesResource;
 use App\Domains\Admin\Http\Resources\CustomerProviderResource;
+use App\Domains\Admin\Http\Resources\CustomerProviderTariffResource;
 use App\Domains\Admin\Models\Company;
 use App\Domains\Admin\Models\CustomerProvider;
+use App\Domains\Admin\Models\CustomerProviderTariff;
 use App\Domains\Admin\Support\ActiveNumberingPatternOptions;
 use App\Domains\Admin\Support\CommercialLinkCounterpart;
+use App\Domains\Catalog\Enums\TariffStatus;
+use App\Domains\Catalog\Models\Tariff;
 use App\Http\Controllers\Controller;
 use App\Support\Table\TableBuilder;
 use App\Support\Tenancy\CurrentCompany;
@@ -86,6 +90,28 @@ class CustomerProviderController extends Controller
             'providerNumberingPattern:id,name',
         ]);
 
+        $assigned = CustomerProviderTariff::query()
+            ->where('customer_provider_id', $customerProvider->id)
+            ->with('tariff:id,name,discount_rate,status')
+            ->orderByDesc('is_default')
+            ->orderBy('id')
+            ->get();
+
+        $assignedTariffIds = $assigned->pluck('tariff_id')->all();
+
+        $tariffOptions = Tariff::query()
+            ->where('company_id', $customerProvider->provider_id)
+            ->where('status', TariffStatus::Active)
+            ->when($assignedTariffIds !== [], fn ($q) => $q->whereKeyNot($assignedTariffIds))
+            ->orderBy('name')
+            ->get(['id', 'name', 'discount_rate'])
+            ->map(fn (Tariff $tariff): array => [
+                'value' => (string) $tariff->id,
+                'label' => $tariff->name.' ('.(string) $tariff->discount_rate.' %)',
+            ])
+            ->values()
+            ->all();
+
         return Inertia::render('Admin/Customers/Edit', [
             'customer' => CustomerProviderResource::make($customerProvider)->resolve(),
             'codes' => CommercialLinkCodesResource::make($customerProvider)->resolve(),
@@ -93,6 +119,8 @@ class CustomerProviderController extends Controller
                 && $customerProvider->legacy_customer_code === null
                 ? ActiveNumberingPatternOptions::for(NumberingDocType::Customer)
                 : [],
+            'assigned_tariffs' => CustomerProviderTariffResource::collection($assigned)->resolve(),
+            'tariff_options' => $tariffOptions,
             'can' => [
                 'delete' => request()->user()?->can('delete', $customerProvider) ?? false,
                 'manage_users' => CommercialLinkCounterpart::forCustomer($customerProvider)
@@ -103,6 +131,7 @@ class CustomerProviderController extends Controller
                     ->allowsCreateWorksites(request()->user()),
                 'manage_worksites' => CommercialLinkCounterpart::forCustomer($customerProvider)
                     ->allowsManageWorksites(request()->user()),
+                'manage_tariffs' => request()->user()?->can('update', $customerProvider) ?? false,
             ],
         ]);
     }

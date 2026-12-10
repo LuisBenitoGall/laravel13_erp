@@ -22,6 +22,7 @@ use App\Domains\Admin\Http\Controllers\CountryController;
 use App\Domains\Admin\Http\Controllers\CurrencyController;
 use App\Domains\Admin\Http\Controllers\CustomerPatternController;
 use App\Domains\Admin\Http\Controllers\CustomerProviderController;
+use App\Domains\Admin\Http\Controllers\CustomerProviderTariffController;
 use App\Domains\Admin\Http\Controllers\DelegationController;
 use App\Domains\Admin\Http\Controllers\ExchangeRateController;
 use App\Domains\Admin\Http\Controllers\FunctionalityController;
@@ -49,6 +50,7 @@ use App\Domains\Admin\Http\Controllers\VatTypeController;
 use App\Domains\Admin\Http\Controllers\WorkplaceController;
 use App\Domains\Admin\Http\Controllers\WorksiteController;
 use App\Domains\Admin\Http\Controllers\WorksiteLocationController;
+use App\Domains\Admin\Http\Controllers\WorksiteProviderTariffController;
 use App\Http\Controllers\AccountController as CompanyAccountPortalController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\ProfileController;
@@ -368,6 +370,19 @@ Route::middleware(['auth', 'company', 'module:companies'])->prefix('companies')-
         ->parameters(['customers' => 'customerProvider'])
         ->except(['show']);
 
+    // Tab Tarifas: pool N+default del CP (solo Edit cliente; no Providers).
+    Route::prefix('customers/{customerProvider}/tariffs')
+        ->name('customers.tariffs.')
+        ->group(function () {
+            Route::post('/', [CustomerProviderTariffController::class, 'store'])->name('store');
+            Route::put('{customerProviderTariff}', [CustomerProviderTariffController::class, 'update'])
+                ->whereNumber('customerProviderTariff')
+                ->name('update');
+            Route::delete('{customerProviderTariff}', [CustomerProviderTariffController::class, 'destroy'])
+                ->whereNumber('customerProviderTariff')
+                ->name('destroy');
+        });
+
     // Códigos del vínculo: solo mitad propia customer_*; mitad ajena prohibida; llave customers.update.
     Route::put('customers/{customerProvider}/codes', [CustomerProviderController::class, 'updateCodes'])
         ->name('customers.codes.update');
@@ -507,6 +522,21 @@ Route::middleware(['auth', 'company', 'module:companies'])->prefix('companies')-
     Route::get('worksites/table', [WorksiteController::class, 'table'])->name('worksites.table');
     Route::patch('worksites/{worksite}/status', [WorksiteController::class, 'updateStatus'])
         ->name('worksites.status');
+
+    // Pool tarifas CC×provider (provider = sesión); authz dueño o commercial-link manage.
+    Route::prefix('worksites/{worksite}/tariffs')
+        ->whereNumber('worksite')
+        ->name('worksites.tariffs.')
+        ->group(function () {
+            Route::get('/', [WorksiteProviderTariffController::class, 'index'])->name('index');
+            Route::post('/', [WorksiteProviderTariffController::class, 'store'])->name('store');
+            Route::put('{worksiteProviderTariff}', [WorksiteProviderTariffController::class, 'update'])
+                ->whereNumber('worksiteProviderTariff')
+                ->name('update');
+            Route::delete('{worksiteProviderTariff}', [WorksiteProviderTariffController::class, 'destroy'])
+                ->whereNumber('worksiteProviderTariff')
+                ->name('destroy');
+        });
 
     // Direcciones (N) del centro de coste; tab Direcciones del Edit. Authz vía `worksites.*`.
     Route::scopeBindings()

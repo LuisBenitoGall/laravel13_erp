@@ -14,6 +14,7 @@ use App\Domains\Admin\Services\MenuBuilder;
 use App\Models\User;
 use Database\Seeders\AdminCatalogSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Schema;
 use Inertia\Testing\AssertableInertia as Assert;
 use Spatie\Permission\Models\Permission;
 use Spatie\Permission\PermissionRegistrar;
@@ -68,12 +69,12 @@ it('factory crea CustomerProvider con modo none y columnas provider/customer', f
     $row = CustomerProvider::factory()->create();
 
     expect($row->pricing_mode)->toBe(CustomerPricingMode::None)
-        ->and($row->discount_rates)->toBe([])
         ->and($row->margin_rate)->toBeNull()
         ->and($row->provider_id)->toBeInt()
         ->and($row->customer_id)->toBeInt()
         ->and($row->provider)->toBeInstanceOf(Company::class)
-        ->and($row->customer)->toBeInstanceOf(Company::class);
+        ->and($row->customer)->toBeInstanceOf(Company::class)
+        ->and(Schema::hasColumn('customer_providers', 'discount_rates'))->toBeFalse();
 });
 
 it('aísla CustomerProvider entre providers (R-TEN-05)', function () {
@@ -128,7 +129,7 @@ it('vínculo bilateral ACME↔TRUFAX solo ve la fila donde es provider', functio
     expect(CustomerProvider::query()->pluck('id')->all())->toBe([$trufaxAsProvider->id]);
 });
 
-it('crea cliente none (b2b) y modos discount/margin con clean al cambiar', function () {
+it('crea cliente none (b2b) y modos margin/none; discount_rates prohibited', function () {
     $company = Company::factory()->create(['status' => CompanyStatus::Active]);
     $user = actingCustomerUser($company);
     $customer = Company::factory()->create(['status' => CompanyStatus::Active, 'name' => 'Cliente Alpha']);
@@ -151,51 +152,44 @@ it('crea cliente none (b2b) y modos discount/margin con clean al cambiar', funct
     $this->put(route('admin.customers.update', $row), [
         'pricing_mode' => CustomerPricingMode::Discount->value,
         'discount_rates' => [10, 5, 2],
+    ])->assertRedirect()
+        ->assertSessionHasErrors('discount_rates');
+
+    $this->put(route('admin.customers.update', $row), [
+        'pricing_mode' => CustomerPricingMode::Discount->value,
     ])->assertRedirect();
 
     $row->refresh();
     expect($row->pricing_mode)->toBe(CustomerPricingMode::Discount)
-        ->and($row->discount_rates)->toBe(['10.0000', '5.0000', '2.0000'])
         ->and($row->margin_rate)->toBeNull()
         ->and($row->updated_by)->toBe($user->id);
 
     $this->put(route('admin.customers.update', $row), [
         'pricing_mode' => CustomerPricingMode::Margin->value,
         'margin_rate' => '25',
-        'discount_rates' => [99],
     ])->assertRedirect();
 
     $row->refresh();
     expect($row->pricing_mode)->toBe(CustomerPricingMode::Margin)
-        ->and((string) $row->margin_rate)->toBe('25.0000')
-        ->and($row->discount_rates)->toBe([]);
+        ->and((string) $row->margin_rate)->toBe('25.0000');
 
     $this->put(route('admin.customers.update', $row), [
         'pricing_mode' => CustomerPricingMode::None->value,
-        'discount_rates' => [1],
         'margin_rate' => '50',
     ])->assertRedirect();
 
     $row->refresh();
     expect($row->pricing_mode)->toBe(CustomerPricingMode::None)
-        ->and($row->discount_rates)->toBe([])
         ->and($row->margin_rate)->toBeNull();
 });
 
-it('update rechaza lista vacía en discount y margen ausente (backend; sin UI en Edit)', function () {
+it('update rechaza margen ausente en mode margin', function () {
     $company = Company::factory()->create(['status' => CompanyStatus::Active]);
     actingCustomerUser($company);
     $row = CustomerProvider::factory()->create([
         'provider_id' => $company->id,
         'customer_id' => Company::factory()->create(['status' => CompanyStatus::Active])->id,
     ]);
-
-    $this->from(route('admin.customers.edit', $row))
-        ->put(route('admin.customers.update', $row), [
-            'pricing_mode' => CustomerPricingMode::Discount->value,
-            'discount_rates' => [],
-        ])
-        ->assertSessionHasErrors('discount_rates');
 
     $this->from(route('admin.customers.edit', $row))
         ->put(route('admin.customers.update', $row), [
@@ -301,7 +295,7 @@ it('Index/Create/Edit exponen UI (Edit shell solo General) y source XOR sin pric
     $company = Company::factory()->create(['status' => CompanyStatus::Active]);
     actingCustomerUser($company);
     $customer = Company::factory()->create(['status' => CompanyStatus::Active]);
-    $row = CustomerProvider::factory()->discount([10, 5])->create([
+    $row = CustomerProvider::factory()->discount()->create([
         'provider_id' => $company->id,
         'customer_id' => $customer->id,
     ]);

@@ -197,6 +197,31 @@ export type WorksiteLocationRow = {
 };
 
 /** `CommercialLinkUserResource`: contacto de la Company contraparte (tab Usuarios Cliente/Proveedor). */
+export type CustomerProviderTariffRow = {
+    id: number;
+    customer_provider_id: number;
+    tariff_id: number;
+    is_default: boolean;
+    tariff_name?: string | null;
+    discount_rate?: string | null;
+    tariff_status?: string | null;
+    created_at?: string | null;
+    updated_at?: string | null;
+};
+
+export type WorksiteProviderTariffRow = {
+    id: number;
+    worksite_id: number;
+    provider_id: number;
+    tariff_id: number;
+    is_default: boolean;
+    tariff_name?: string | null;
+    discount_rate?: string | null;
+    tariff_status?: string | null;
+    created_at?: string | null;
+    updated_at?: string | null;
+};
+
 export type CommercialLinkUserRow = {
     id: number;
     name: string;

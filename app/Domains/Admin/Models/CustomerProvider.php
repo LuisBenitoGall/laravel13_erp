@@ -10,6 +10,7 @@ use Database\Factories\CustomerProviderFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
 /**
@@ -25,7 +26,6 @@ use Illuminate\Database\Eloquent\SoftDeletes;
  * @property bool $b2b
  * @property bool $b2c
  * @property CustomerPricingMode $pricing_mode
- * @property list<float|int|string>|null $discount_rates
  * @property string|null $margin_rate
  * @property string|null $customer_code
  * @property int|null $customer_numbering_pattern_id
@@ -45,7 +45,6 @@ class CustomerProvider extends Model
         'b2b',
         'b2c',
         'pricing_mode',
-        'discount_rates',
         'margin_rate',
     ];
 
@@ -60,7 +59,6 @@ class CustomerProvider extends Model
             'b2b' => 'boolean',
             'b2c' => 'boolean',
             'pricing_mode' => CustomerPricingMode::class,
-            'discount_rates' => 'array',
             'margin_rate' => 'decimal:4',
             'customer_numbering_pattern_id' => 'integer',
             'provider_numbering_pattern_id' => 'integer',
@@ -85,6 +83,12 @@ class CustomerProvider extends Model
     public function effectiveProviderCode(): string
     {
         return (string) ($this->provider_code ?? $this->legacy_provider_code ?? $this->provider_id);
+    }
+
+    /** @return HasMany<CustomerProviderTariff, $this> */
+    public function tariffs(): HasMany
+    {
+        return $this->hasMany(CustomerProviderTariff::class);
     }
 
     /** @return BelongsTo<Company, $this> */

@@ -1,5 +1,6 @@
 <?php
 
+use App\Domains\Admin\Actions\AssignCustomerProviderTariff;
 use App\Domains\Admin\Actions\CreateCustomerProductPrice;
 use App\Domains\Admin\Actions\DeleteCustomerProductPrice;
 use App\Domains\Admin\Actions\UpdateCustomerProductPrice;
@@ -14,8 +15,10 @@ use App\Domains\Admin\Models\Role;
 use App\Domains\Admin\Models\Worksite;
 use App\Domains\Admin\Support\LookupCustomerProductPrice;
 use App\Domains\Admin\Support\ResolveEffectiveCustomerPricing;
+use App\Domains\Catalog\Enums\TariffStatus;
 use App\Domains\Catalog\Models\Product;
 use App\Domains\Catalog\Models\ProductPrice;
+use App\Domains\Catalog\Models\Tariff;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Schema;
@@ -42,16 +45,14 @@ function makeCp(Company $provider, ?CustomerPricingMode $mode = null): CustomerP
 {
     $customer = Company::factory()->create(['status' => CompanyStatus::Active]);
 
-    return CustomerProvider::factory()
+    $cp = CustomerProvider::factory()
         ->state(match ($mode) {
             CustomerPricingMode::Discount => [
-                'pricing_mode' => CustomerPricingMode::Discount,
-                'discount_rates' => ['10.0000'],
+                'pricing_mode' => CustomerPricingMode::None,
                 'margin_rate' => null,
             ],
             default => [
                 'pricing_mode' => CustomerPricingMode::None,
-                'discount_rates' => [],
                 'margin_rate' => null,
             ],
         })
@@ -59,6 +60,18 @@ function makeCp(Company $provider, ?CustomerPricingMode $mode = null): CustomerP
             'provider_id' => $provider->id,
             'customer_id' => $customer->id,
         ]);
+
+    if ($mode === CustomerPricingMode::Discount) {
+        $tariff = Tariff::factory()->create([
+            'company_id' => $provider->id,
+            'discount_rate' => '10.0000',
+            'status' => TariffStatus::Active,
+        ]);
+        app(AssignCustomerProviderTariff::class)->handle($cp, $tariff->id);
+        $cp->refresh();
+    }
+
+    return $cp;
 }
 
 it('migración sin provider_id y factory crea pactado nivel cliente', function () {

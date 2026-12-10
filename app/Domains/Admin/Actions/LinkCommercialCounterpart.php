@@ -94,7 +94,6 @@ class LinkCommercialCounterpart
             'b2b' => true,
             'b2c' => false,
             'pricing_mode' => CustomerPricingMode::None,
-            'discount_rates' => [],
             'margin_rate' => null,
         ];
 

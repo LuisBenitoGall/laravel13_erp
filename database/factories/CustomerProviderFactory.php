@@ -21,19 +21,18 @@ class CustomerProviderFactory extends Factory
             'b2b' => true,
             'b2c' => false,
             'pricing_mode' => CustomerPricingMode::None,
-            'discount_rates' => [],
             'margin_rate' => null,
         ];
     }
 
     /**
-     * @param  list<float|int|string>  $rates
+     * Modo discount sin rates libres: el % efectivo sale del pool de tarifas.
+     * Los tests deben crear `CustomerProviderTariff` + `Tariff` aparte.
      */
-    public function discount(array $rates = [10, 5]): static
+    public function discount(): static
     {
         return $this->state(fn (): array => [
             'pricing_mode' => CustomerPricingMode::Discount,
-            'discount_rates' => $rates,
             'margin_rate' => null,
         ]);
     }
@@ -42,7 +41,6 @@ class CustomerProviderFactory extends Factory
     {
         return $this->state(fn (): array => [
             'pricing_mode' => CustomerPricingMode::Margin,
-            'discount_rates' => [],
             'margin_rate' => $rate,
         ]);
     }

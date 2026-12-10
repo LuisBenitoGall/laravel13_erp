@@ -11,7 +11,12 @@ import AppLayout from '@/Layouts/AppLayout';
 import { formatDate } from '@/lib/format';
 import { auditRecordSummaryFields } from '@/lib/recordSummary';
 import type { WorkplaceRow } from '@/Pages/Admin/Workplaces/Index';
-import type { CommercialLinkCodes, CommercialLinkUserRow, WorksiteRow } from '@/types/admin';
+import type {
+    CommercialLinkCodes,
+    CommercialLinkUserRow,
+    CustomerProviderTariffRow,
+    WorksiteRow,
+} from '@/types/admin';
 
 import CommercialLinkGeneral from './components/CommercialLinkGeneral';
 import CommercialLinkUserDialog from './components/CommercialLinkUserDialog';
@@ -20,6 +25,7 @@ import CommercialLinkWorkplaceDialog from './components/CommercialLinkWorkplaceD
 import CommercialLinkWorkplacesPanel from './components/CommercialLinkWorkplacesPanel';
 import CommercialLinkWorksiteDialog from './components/CommercialLinkWorksiteDialog';
 import CommercialLinkWorksitesTab from './components/CommercialLinkWorksitesTab';
+import CustomerTariffsPanel from './components/CustomerTariffsPanel';
 
 type WorkplaceDialogRow = WorkplaceRow & {
     address?: string | null;
@@ -43,12 +49,15 @@ type Props = {
     };
     codes: CommercialLinkCodes;
     pattern_options: SelectOption[];
+    assigned_tariffs?: CustomerProviderTariffRow[];
+    tariff_options?: SelectOption[];
     can: {
         delete: boolean;
         manage_users: boolean;
         manage_workplaces: boolean;
         create_worksites: boolean;
         manage_worksites: boolean;
+        manage_tariffs: boolean;
     };
 };
 
@@ -70,11 +79,19 @@ type WorksiteDialogState = {
     worksite: WorksiteRow | null;
 };
 
-export default function Edit({ customer, codes, pattern_options = [], can }: Props) {
+export default function Edit({
+    customer,
+    codes,
+    pattern_options = [],
+    assigned_tariffs = [],
+    tariff_options = [],
+    can,
+}: Props) {
     const { i18n } = useTranslation();
     const usersUrl = `/admin/companies/customers/${customer.id}/users`;
     const workplacesUrl = `/admin/companies/customers/${customer.id}/workplaces`;
     const worksitesUrl = `/admin/companies/customers/${customer.id}/worksites`;
+    const tariffsUrl = `/admin/companies/customers/${customer.id}/tariffs`;
     const [activeTab, setActiveTab] = useState('general');
     const [usersTableKey, setUsersTableKey] = useState(0);
     const [workplacesTableKey, setWorkplacesTableKey] = useState(0);
@@ -219,6 +236,18 @@ export default function Edit({ customer, codes, pattern_options = [], can }: Pro
                         ),
                     },
                     {
+                        id: 'tariffs',
+                        labelKey: 'tarifas',
+                        panel: (
+                            <CustomerTariffsPanel
+                                baseUrl={tariffsUrl}
+                                assignedTariffs={assigned_tariffs}
+                                tariffOptions={tariff_options}
+                                canManage={can.manage_tariffs}
+                            />
+                        ),
+                    },
+                    {
                         id: 'workplaces',
                         labelKey: 'centros_de_trabajo',
                         panel: (
@@ -244,6 +273,7 @@ export default function Edit({ customer, codes, pattern_options = [], can }: Pro
                                 onEditWorksite={openWorksiteDialog}
                                 canCreate={can.create_worksites}
                                 canManage={can.manage_worksites}
+                                showTariffs
                             />
                         ),
                     },

@@ -19,7 +19,7 @@ use App\Domains\Catalog\Models\Product;
  *     discount_rates?: list<string>|null,
  *     margin_rate?: string|null,
  *     agreed_price?: string|null,
- *     sheet_source?: 'customer'|'pvp'|null
+ *     sheet_source?: 'customer'|'worksite'|'pvp'|null
  * }
  * @phpstan-type StartingSalePriceResult array{
  *     resolved_price: string|null,
@@ -91,9 +91,10 @@ final class ResolveStartingSalePrice
             ];
         }
 
-        $sheet = $this->resolveSheet->handle($customerProvider);
+        $sheet = $this->resolveSheet->handle($customerProvider, $worksite);
 
-        if ($sheet['mode'] === CustomerPricingMode::Discount) {
+        // Discount sin tarifa default → PVP (is_pvp); no aplicar cascada vacía.
+        if ($sheet['mode'] === CustomerPricingMode::Discount && ! $sheet['is_pvp']) {
             $rates = $sheet['discount_rates'] ?? [];
             $resolved = $this->applyDiscountCascade($pvp, $rates);
 

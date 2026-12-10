@@ -9,16 +9,24 @@ import type { ViewAction } from '@/Components/ViewActionBar';
 import AppLayout from '@/Layouts/AppLayout';
 import { formatDate } from '@/lib/format';
 import { auditRecordSummaryFields } from '@/lib/recordSummary';
-import type { WorksiteLocationRow, WorksiteRow } from '@/types/admin';
+import type { SelectOption } from '@/Components/Form';
+import type {
+    WorksiteLocationRow,
+    WorksiteProviderTariffRow,
+    WorksiteRow,
+} from '@/types/admin';
 
 import WorksiteForm from './components/WorksiteForm';
 import WorksiteLocationDialog from './components/WorksiteLocationDialog';
 import WorksiteLocationsPanel from './components/WorksiteLocationsPanel';
+import WorksiteTariffsPanel from './components/WorksiteTariffsPanel';
 
 type Props = {
     worksite: WorksiteRow;
     location_default_featured: boolean;
-    can: { delete: boolean };
+    assigned_tariffs?: WorksiteProviderTariffRow[];
+    tariff_options?: SelectOption[];
+    can: { delete: boolean; manage_tariffs: boolean };
 };
 
 type LocationDialogState = {
@@ -28,7 +36,13 @@ type LocationDialogState = {
     location: WorksiteLocationRow | null;
 };
 
-export default function Edit({ worksite, location_default_featured, can }: Props) {
+export default function Edit({
+    worksite,
+    location_default_featured,
+    assigned_tariffs = [],
+    tariff_options = [],
+    can,
+}: Props) {
     const { i18n } = useTranslation();
     const [tableKey, setTableKey] = useState(0);
     const [dialog, setDialog] = useState<LocationDialogState>({
@@ -113,6 +127,18 @@ export default function Edit({ worksite, location_default_featured, can }: Props
                                     billing_center: worksite.billing_center,
                                     status: worksite.status,
                                 }}
+                            />
+                        ),
+                    },
+                    {
+                        id: 'tariffs',
+                        labelKey: 'tarifas',
+                        panel: (
+                            <WorksiteTariffsPanel
+                                baseUrl={`/admin/companies/worksites/${worksite.id}/tariffs`}
+                                canManage={can.manage_tariffs}
+                                assignedTariffs={assigned_tariffs}
+                                tariffOptions={tariff_options}
                             />
                         ),
                     },

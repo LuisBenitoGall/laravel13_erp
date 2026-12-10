@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next';
 import { Button } from '@/Components/ui/button';
 import WorksiteLocationDialog from '@/Pages/Admin/Worksites/components/WorksiteLocationDialog';
 import WorksiteLocationsPanel from '@/Pages/Admin/Worksites/components/WorksiteLocationsPanel';
+import WorksiteTariffsPanel from '@/Pages/Admin/Worksites/components/WorksiteTariffsPanel';
 import type { WorksiteLocationRow, WorksiteRow } from '@/types/admin';
 
 import CommercialLinkWorksitesPanel from './CommercialLinkWorksitesPanel';
@@ -17,6 +18,8 @@ type Props = {
     onEditWorksite: (row: WorksiteRow) => void;
     canCreate: boolean;
     canManage: boolean;
+    /** Pool tarifas CC×provider — solo circuito cliente (no Providers/Edit). */
+    showTariffs?: boolean;
 };
 
 type LocationDialogState = {
@@ -40,6 +43,7 @@ export default function CommercialLinkWorksitesTab({
     onEditWorksite,
     canCreate,
     canManage,
+    showTariffs = false,
 }: Props) {
     const { t } = useTranslation();
     const [drillDown, setDrillDown] = useState<DrillDown>(null);
@@ -107,6 +111,13 @@ export default function CommercialLinkWorksitesTab({
                     </Button>
                 ) : null}
             </div>
+
+            {showTariffs && canManage ? (
+                <WorksiteTariffsPanel
+                    baseUrl={`/admin/companies/worksites/${drillDown.worksite.id}/tariffs`}
+                    canManage={canManage}
+                />
+            ) : null}
 
             <WorksiteLocationsPanel
                 baseUrl={locationsUrl}

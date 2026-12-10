@@ -1,5 +1,7 @@
 <?php
 
+use App\Domains\Admin\Actions\AssignCustomerProviderTariff;
+use App\Domains\Admin\Actions\AssignWorksiteProviderTariff;
 use App\Domains\Admin\Actions\CreateCustomerProductPrice;
 use App\Domains\Admin\Enums\CompanyStatus;
 use App\Domains\Admin\Enums\CurrencyStatus;
@@ -12,8 +14,10 @@ use App\Domains\Admin\Models\CustomerProvider;
 use App\Domains\Admin\Models\Role;
 use App\Domains\Admin\Models\Worksite;
 use App\Domains\Admin\Support\ResolveStartingSalePrice;
+use App\Domains\Catalog\Enums\TariffStatus;
 use App\Domains\Catalog\Models\Product;
 use App\Domains\Catalog\Models\ProductPrice;
+use App\Domains\Catalog\Models\Tariff;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\File;
@@ -36,28 +40,38 @@ function actingResolveUser(Company $company): User
 }
 
 /**
- * @param  list<string>|null  $discountRates
+ * @param  string|null  $discountRate  % de la tarifa default del pool (ficha = un solo %)
  */
 function makeResolveCp(
     Company $provider,
     CustomerPricingMode $mode = CustomerPricingMode::None,
-    ?array $discountRates = null,
+    ?string $discountRate = null,
     ?string $marginRate = null,
 ): CustomerProvider {
     $customer = Company::factory()->create(['status' => CompanyStatus::Active]);
 
-    return CustomerProvider::factory()->create([
+    $cp = CustomerProvider::factory()->create([
         'provider_id' => $provider->id,
         'customer_id' => $customer->id,
-        'pricing_mode' => $mode,
-        'discount_rates' => match ($mode) {
-            CustomerPricingMode::Discount => $discountRates ?? ['10.0000', '5.0000'],
-            default => [],
-        },
+        'pricing_mode' => $mode === CustomerPricingMode::Discount
+            ? CustomerPricingMode::None
+            : $mode,
         'margin_rate' => $mode === CustomerPricingMode::Margin
             ? ($marginRate ?? '25.0000')
             : null,
     ]);
+
+    if ($mode === CustomerPricingMode::Discount) {
+        $tariff = Tariff::factory()->create([
+            'company_id' => $provider->id,
+            'discount_rate' => $discountRate ?? '10.0000',
+            'status' => TariffStatus::Active,
+        ]);
+        app(AssignCustomerProviderTariff::class)->handle($cp, $tariff->id);
+        $cp->refresh();
+    }
+
+    return $cp;
 }
 
 function productWithPvp(Company $company, string $baseSale = '100.000', ?int $currencyId = null): Product
@@ -115,36 +129,49 @@ it('pactado nivel cliente gana; moneda del PVP', function () {
         ->and($result['currency_id'])->toBe($currency->id);
 });
 
-it('ficha discount aplica cascada sobre PVP', function () {
+it('ficha discount aplica % de tarifa default sobre PVP', function () {
     $company = Company::factory()->create(['status' => CompanyStatus::Active]);
     actingResolveUser($company);
-    $cp = makeResolveCp($company, CustomerPricingMode::Discount, ['10.0000', '5.0000']);
+    $cp = makeResolveCp($company, CustomerPricingMode::Discount, '10.0000');
     $product = productWithPvp($company, '100.000');
 
     $result = app(ResolveStartingSalePrice::class)->handle($product, $cp, null);
 
-    // 100 × 0.9 × 0.95 = 85.5
-    expect($result['resolved_price'])->toBe('85.500')
+    expect($result['resolved_price'])->toBe('90.000')
         ->and($result['origin'])->toBe(StartingSalePriceOrigin::SheetDiscount)
-        ->and($result['breakdown']['discount_rates'])->toBe(['10.0000', '5.0000'])
+        ->and($result['breakdown']['discount_rates'])->toBe(['10.0000'])
         ->and($result['breakdown']['sheet_source'])->toBe('customer');
 });
 
-it('Worksite sin pactado no altera los rates de ficha del CP', function () {
+it('Worksite sin tarifa CC cae a ficha CP; con default CC gana', function () {
     $company = Company::factory()->create(['status' => CompanyStatus::Active]);
     actingResolveUser($company);
-    $cp = makeResolveCp($company, CustomerPricingMode::Discount, ['10.0000']);
+    $cp = makeResolveCp($company, CustomerPricingMode::Discount, '10.0000');
     $ws = Worksite::factory()->create(['company_id' => $company->id]);
     $product = productWithPvp($company, '100.000');
 
-    $withWorksite = app(ResolveStartingSalePrice::class)->handle($product, $cp, $ws);
+    $withoutCcTariff = app(ResolveStartingSalePrice::class)->handle($product, $cp, $ws);
     $withoutWorksite = app(ResolveStartingSalePrice::class)->handle($product, $cp, null);
 
-    expect($withWorksite['resolved_price'])->toBe('90.000')
-        ->and($withWorksite['origin'])->toBe(StartingSalePriceOrigin::SheetDiscount)
-        ->and($withWorksite['breakdown']['sheet_source'])->toBe('customer')
-        ->and($withWorksite['breakdown']['discount_rates'])->toBe(['10.0000'])
-        ->and($withWorksite)->toBe($withoutWorksite);
+    expect($withoutCcTariff['resolved_price'])->toBe('90.000')
+        ->and($withoutCcTariff['origin'])->toBe(StartingSalePriceOrigin::SheetDiscount)
+        ->and($withoutCcTariff['breakdown']['sheet_source'])->toBe('customer')
+        ->and($withoutCcTariff['breakdown']['discount_rates'])->toBe(['10.0000'])
+        ->and($withoutCcTariff)->toBe($withoutWorksite);
+
+    $wsTariff = Tariff::factory()->create([
+        'company_id' => $company->id,
+        'discount_rate' => '25.0000',
+        'status' => TariffStatus::Active,
+    ]);
+    app(AssignWorksiteProviderTariff::class)->handle($ws, $wsTariff->id);
+
+    $withCcTariff = app(ResolveStartingSalePrice::class)->handle($product, $cp, $ws);
+
+    expect($withCcTariff['resolved_price'])->toBe('75.000')
+        ->and($withCcTariff['origin'])->toBe(StartingSalePriceOrigin::SheetDiscount)
+        ->and($withCcTariff['breakdown']['sheet_source'])->toBe('worksite')
+        ->and($withCcTariff['breakdown']['discount_rates'])->toBe(['25.0000']);
 });
 
 it('ficha margin calcula markup sobre PVP', function () {
