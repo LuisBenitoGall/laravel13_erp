@@ -13,14 +13,18 @@ use App\Domains\Admin\Http\Requests\StoreCustomerProviderRequest;
 use App\Domains\Admin\Http\Requests\UpdateCustomerLinkCodesRequest;
 use App\Domains\Admin\Http\Requests\UpdateCustomerProviderRequest;
 use App\Domains\Admin\Http\Resources\CommercialLinkCodesResource;
+use App\Domains\Admin\Http\Resources\CustomerProviderProfitMarginResource;
 use App\Domains\Admin\Http\Resources\CustomerProviderResource;
 use App\Domains\Admin\Http\Resources\CustomerProviderTariffResource;
 use App\Domains\Admin\Models\Company;
 use App\Domains\Admin\Models\CustomerProvider;
+use App\Domains\Admin\Models\CustomerProviderProfitMargin;
 use App\Domains\Admin\Models\CustomerProviderTariff;
 use App\Domains\Admin\Support\ActiveNumberingPatternOptions;
 use App\Domains\Admin\Support\CommercialLinkCounterpart;
+use App\Domains\Catalog\Enums\ProfitMarginStatus;
 use App\Domains\Catalog\Enums\TariffStatus;
+use App\Domains\Catalog\Models\ProfitMargin;
 use App\Domains\Catalog\Models\Tariff;
 use App\Http\Controllers\Controller;
 use App\Support\Table\TableBuilder;
@@ -112,6 +116,30 @@ class CustomerProviderController extends Controller
             ->values()
             ->all();
 
+        $assignedMargins = CustomerProviderProfitMargin::query()
+            ->where('customer_provider_id', $customerProvider->id)
+            ->with('profitMargin:id,name,margin_rate,status')
+            ->orderByDesc('is_default')
+            ->orderBy('id')
+            ->get();
+
+        $assignedMarginIds = $assignedMargins->pluck('profit_margin_id')->all();
+
+        $profitMarginOptions = ProfitMargin::query()
+            ->where('company_id', $customerProvider->provider_id)
+            ->where('status', ProfitMarginStatus::Active)
+            ->when($assignedMarginIds !== [], fn ($q) => $q->whereKeyNot($assignedMarginIds))
+            ->orderBy('name')
+            ->get(['id', 'name', 'margin_rate'])
+            ->map(fn (ProfitMargin $margin): array => [
+                'value' => (string) $margin->id,
+                'label' => $margin->name.' ('.(string) $margin->margin_rate.' %)',
+            ])
+            ->values()
+            ->all();
+
+        $canUpdate = request()->user()?->can('update', $customerProvider) ?? false;
+
         return Inertia::render('Admin/Customers/Edit', [
             'customer' => CustomerProviderResource::make($customerProvider)->resolve(),
             'codes' => CommercialLinkCodesResource::make($customerProvider)->resolve(),
@@ -121,6 +149,8 @@ class CustomerProviderController extends Controller
                 : [],
             'assigned_tariffs' => CustomerProviderTariffResource::collection($assigned)->resolve(),
             'tariff_options' => $tariffOptions,
+            'assigned_profit_margins' => CustomerProviderProfitMarginResource::collection($assignedMargins)->resolve(),
+            'profit_margin_options' => $profitMarginOptions,
             'can' => [
                 'delete' => request()->user()?->can('delete', $customerProvider) ?? false,
                 'manage_users' => CommercialLinkCounterpart::forCustomer($customerProvider)
@@ -131,15 +161,13 @@ class CustomerProviderController extends Controller
                     ->allowsCreateWorksites(request()->user()),
                 'manage_worksites' => CommercialLinkCounterpart::forCustomer($customerProvider)
                     ->allowsManageWorksites(request()->user()),
-                'manage_tariffs' => request()->user()?->can('update', $customerProvider) ?? false,
+                'manage_tariffs' => $canUpdate,
+                'manage_profit_margins' => $canUpdate,
             ],
         ]);
     }
 
-    /**
-     * Retenido F1 (modalidad + rates): el Edit Inertia de este slice solo muestra
-     * General RO; la UI de pricing en Edit = backlog. No retirar este endpoint.
-     */
+    /** Persistencia de `pricing_mode` desde General (cliente); sin rates libres. */
     public function update(
         UpdateCustomerProviderRequest $request,
         CustomerProvider $customerProvider,

@@ -209,6 +209,18 @@ export type CustomerProviderTariffRow = {
     updated_at?: string | null;
 };
 
+export type CustomerProviderProfitMarginRow = {
+    id: number;
+    customer_provider_id: number;
+    profit_margin_id: number;
+    is_default: boolean;
+    profit_margin_name?: string | null;
+    margin_rate?: string | null;
+    profit_margin_status?: string | null;
+    created_at?: string | null;
+    updated_at?: string | null;
+};
+
 export type WorksiteProviderTariffRow = {
     id: number;
     worksite_id: number;

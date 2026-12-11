@@ -94,7 +94,6 @@ class LinkCommercialCounterpart
             'b2b' => true,
             'b2c' => false,
             'pricing_mode' => CustomerPricingMode::None,
-            'margin_rate' => null,
         ];
 
         if ($existing !== null) {

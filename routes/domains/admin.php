@@ -22,6 +22,7 @@ use App\Domains\Admin\Http\Controllers\CountryController;
 use App\Domains\Admin\Http\Controllers\CurrencyController;
 use App\Domains\Admin\Http\Controllers\CustomerPatternController;
 use App\Domains\Admin\Http\Controllers\CustomerProviderController;
+use App\Domains\Admin\Http\Controllers\CustomerProviderProfitMarginController;
 use App\Domains\Admin\Http\Controllers\CustomerProviderTariffController;
 use App\Domains\Admin\Http\Controllers\DelegationController;
 use App\Domains\Admin\Http\Controllers\ExchangeRateController;
@@ -380,6 +381,19 @@ Route::middleware(['auth', 'company', 'module:companies'])->prefix('companies')-
                 ->name('update');
             Route::delete('{customerProviderTariff}', [CustomerProviderTariffController::class, 'destroy'])
                 ->whereNumber('customerProviderTariff')
+                ->name('destroy');
+        });
+
+    // Tab Márgenes: pool N+default ProfitMargin (solo Edit cliente; no Providers).
+    Route::prefix('customers/{customerProvider}/profit-margins')
+        ->name('customers.profit-margins.')
+        ->group(function () {
+            Route::post('/', [CustomerProviderProfitMarginController::class, 'store'])->name('store');
+            Route::put('{customerProviderProfitMargin}', [CustomerProviderProfitMarginController::class, 'update'])
+                ->whereNumber('customerProviderProfitMargin')
+                ->name('update');
+            Route::delete('{customerProviderProfitMargin}', [CustomerProviderProfitMarginController::class, 'destroy'])
+                ->whereNumber('customerProviderProfitMargin')
                 ->name('destroy');
         });
 

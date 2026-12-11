@@ -72,8 +72,9 @@
   Exclusiones de producto = **change futuro**.
 - **ProfitMargin** (`profit_margins`): maestro plano; slug auto inmutable;
   `margin_rate` (% margen de beneficio); status default Active; Auditable;
-  CRUD `/admin/products/profit-margins*`. Asignación a CustomerProvider /
-  Worksite = **change futuro** (no toca rates embebidos ni F1–F4).
+  CRUD `/admin/products/profit-margins*`. Asignación a CustomerProvider
+  hecha (`customer_provider_profit_margins`, tab Márgenes Edit cliente).
+  Asignación a Worksite×provider = **change futuro**.
 - **Referencia de producto**: `ref` (generada), `manual_ref` (libre),
   FK `numbering_pattern_id`; asignación de `ref` solo en Edit si vacía
   vía `NumberingService` (Admin); `ref` inmutable después; Create sin
@@ -97,7 +98,7 @@
   CRUD Unit Admin de ficha (flag `is_default` editable en Configuración → Unidades).
 - Tab Clasificación; Family↔Category N:N (**abandonado** — no pendiente).
 - Productos excluidos de tarifa (Tariff→CP y Tariff→CC×provider hechas).
-- Asignación ProfitMargin→cliente / ProfitMargin→CC (maestro ProfitMargin sí está).
+- Asignación ProfitMargin→CC (ProfitMargin→cliente hecha; maestro sí está).
 - Tarifas tipológicas A/B/C; resolución en pedido (Fases 4–5).
 - Thumbs en Index; MediaPicker/Galería; OCR/preview/versionado docs.
 - Consumo Sales/Inventory/Purchasing; entrega cross-company (R-TEN-10).
@@ -110,7 +111,8 @@ categoría/etiqueta.
 - **Fase 1 (hecha en Admin):** modalidad en `CustomerProvider`
   (`none`|`discount`|`margin`); modo `discount` alimentado por pool
   `customer_provider_tariffs` (N+default; % desde maestro `tariffs`;
-  **sin** `discount_rates` libres en el CP). `margin_rate` sigue en CP.
+  **sin** `discount_rates` libres en el CP). Modo `margin` alimentado por
+  pool `customer_provider_profit_margins` (**sin** `margin_rate` libre en CP).
 - **Fase 2 (hecha en Admin, `c2026-12-10-commercial-link-worksite-tariffs`):**
   sin rates embebidos en `worksites`; pool pivote
   `worksite_provider_tariffs` (N+default por worksite×provider);
@@ -131,7 +133,8 @@ categoría/etiqueta.
   `resolved_price`); descuentos de pedido en cascada (F5); sin margen
   nuevo en pedido; snapshot de valores en documento.
 - **Asignación Tariff→CP / Tariff→CC×provider:** hechas.
-  Productos excluidos / márgenes assignment = futuro.
+  **Asignación ProfitMargin→CP:** hecha (`customer_provider_profit_margins`).
+  Productos excluidos de tarifa / **CC×margen** = futuro.
 
 ## Entidades
 
@@ -146,8 +149,8 @@ categoría/etiqueta.
 | `Family` | `families` | Catalog | `BelongsToCompany`; `name`, `slug`, `status`; Auditable; Product 0..1 |
 | `Category` | `categories` | Catalog | `parent_id` árbol N; Auditable; pivote `category_product` |
 | `Tag` | `tags` | Catalog | `BelongsToCompany`; `name`, `slug`, `status`; Auditable; pivote `product_tag` |
-| `Tariff` | `tariffs` | Catalog | `BelongsToCompany`; `name`, `slug`, `description`, `discount_rate`, `status`; Auditable; sin asignación CP/CC aún |
-| `ProfitMargin` | `profit_margins` | Catalog | `BelongsToCompany`; `name`, `slug`, `description`, `margin_rate`, `status`; Auditable; sin asignación CP/CC aún |
+| `Tariff` | `tariffs` | Catalog | `BelongsToCompany`; `name`, `slug`, `description`, `discount_rate`, `status`; Auditable; asignación CP + CC×provider hechas (Admin) |
+| `ProfitMargin` | `profit_margins` | Catalog | `BelongsToCompany`; `name`, `slug`, `description`, `margin_rate`, `status`; Auditable; asignación CP hecha (Admin); CC×margen = futuro |
 
 ## Dependencias
 

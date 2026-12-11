@@ -45,21 +45,11 @@ function makeCp(Company $provider, ?CustomerPricingMode $mode = null): CustomerP
 {
     $customer = Company::factory()->create(['status' => CompanyStatus::Active]);
 
-    $cp = CustomerProvider::factory()
-        ->state(match ($mode) {
-            CustomerPricingMode::Discount => [
-                'pricing_mode' => CustomerPricingMode::None,
-                'margin_rate' => null,
-            ],
-            default => [
-                'pricing_mode' => CustomerPricingMode::None,
-                'margin_rate' => null,
-            ],
-        })
-        ->create([
-            'provider_id' => $provider->id,
-            'customer_id' => $customer->id,
-        ]);
+    $cp = CustomerProvider::factory()->create([
+        'provider_id' => $provider->id,
+        'customer_id' => $customer->id,
+        'pricing_mode' => CustomerPricingMode::None,
+    ]);
 
     if ($mode === CustomerPricingMode::Discount) {
         $tariff = Tariff::factory()->create([

@@ -34,7 +34,6 @@ class CustomerProviderResource extends JsonResource
             'b2b' => $this->b2b,
             'b2c' => $this->b2c,
             'pricing_mode' => $this->pricing_mode->value,
-            'margin_rate' => $this->margin_rate !== null ? (string) $this->margin_rate : null,
             'created_at' => $this->created_at?->toIso8601String(),
             'updated_at' => $this->updated_at?->toIso8601String(),
             'created_by' => $this->created_by,

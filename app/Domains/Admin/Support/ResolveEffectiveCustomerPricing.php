@@ -4,6 +4,7 @@ namespace App\Domains\Admin\Support;
 
 use App\Domains\Admin\Enums\CustomerPricingMode;
 use App\Domains\Admin\Models\CustomerProvider;
+use App\Domains\Admin\Models\CustomerProviderProfitMargin;
 use App\Domains\Admin\Models\CustomerProviderTariff;
 use App\Domains\Admin\Models\Worksite;
 use App\Domains\Admin\Models\WorksiteProviderTariff;
@@ -11,6 +12,7 @@ use App\Domains\Admin\Models\WorksiteProviderTariff;
 /**
  * Ficha de pricing efectiva del cliente comercial.
  * En modo discount: cascada CC×provider → CP → PVP.
+ * En modo margin: % desde margen default del pool CP.
  *
  * @phpstan-type EffectivePricing array{
  *     mode: CustomerPricingMode,
@@ -74,13 +76,23 @@ final class ResolveEffectiveCustomerPricing
             ];
         }
 
+        $marginRate = $this->customerDefaultMarginRate($customerProvider);
+
+        if ($marginRate === null) {
+            return [
+                'mode' => $mode,
+                'is_pvp' => true,
+                'discount_rates' => null,
+                'margin_rate' => null,
+                'source' => 'pvp',
+            ];
+        }
+
         return [
             'mode' => $mode,
             'is_pvp' => false,
             'discount_rates' => null,
-            'margin_rate' => $customerProvider->margin_rate !== null
-                ? (string) $customerProvider->margin_rate
-                : null,
+            'margin_rate' => $marginRate,
             'source' => 'customer',
         ];
     }
@@ -117,5 +129,20 @@ final class ResolveEffectiveCustomerPricing
         }
 
         return (string) $assignment->tariff->discount_rate;
+    }
+
+    private function customerDefaultMarginRate(CustomerProvider $customerProvider): ?string
+    {
+        $assignment = CustomerProviderProfitMargin::query()
+            ->where('customer_provider_id', $customerProvider->id)
+            ->where('is_default', true)
+            ->with('profitMargin')
+            ->first();
+
+        if ($assignment === null || $assignment->profitMargin === null) {
+            return null;
+        }
+
+        return (string) $assignment->profitMargin->margin_rate;
     }
 }

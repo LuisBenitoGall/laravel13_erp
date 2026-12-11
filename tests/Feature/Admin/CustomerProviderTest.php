@@ -69,12 +69,12 @@ it('factory crea CustomerProvider con modo none y columnas provider/customer', f
     $row = CustomerProvider::factory()->create();
 
     expect($row->pricing_mode)->toBe(CustomerPricingMode::None)
-        ->and($row->margin_rate)->toBeNull()
         ->and($row->provider_id)->toBeInt()
         ->and($row->customer_id)->toBeInt()
         ->and($row->provider)->toBeInstanceOf(Company::class)
         ->and($row->customer)->toBeInstanceOf(Company::class)
-        ->and(Schema::hasColumn('customer_providers', 'discount_rates'))->toBeFalse();
+        ->and(Schema::hasColumn('customer_providers', 'discount_rates'))->toBeFalse()
+        ->and(Schema::hasColumn('customer_providers', 'margin_rate'))->toBeFalse();
 });
 
 it('aísla CustomerProvider entre providers (R-TEN-05)', function () {
@@ -97,7 +97,6 @@ it('aísla CustomerProvider entre providers (R-TEN-05)', function () {
 
     $this->put(route('admin.customers.update', $foreign), [
         'pricing_mode' => CustomerPricingMode::Margin->value,
-        'margin_rate' => '10',
     ])->assertNotFound();
 
     expect(CustomerProvider::query()->whereKey($own->id)->exists())->toBeTrue()
@@ -129,7 +128,7 @@ it('vínculo bilateral ACME↔TRUFAX solo ve la fila donde es provider', functio
     expect(CustomerProvider::query()->pluck('id')->all())->toBe([$trufaxAsProvider->id]);
 });
 
-it('crea cliente none (b2b) y modos margin/none; discount_rates prohibited', function () {
+it('crea cliente none (b2b) y modos margin/none; rates libres prohibited', function () {
     $company = Company::factory()->create(['status' => CompanyStatus::Active]);
     $user = actingCustomerUser($company);
     $customer = Company::factory()->create(['status' => CompanyStatus::Active, 'name' => 'Cliente Alpha']);
@@ -143,7 +142,6 @@ it('crea cliente none (b2b) y modos margin/none; discount_rates prohibited', fun
 
     $row = CustomerProvider::query()->where('customer_id', $customer->id)->firstOrFail();
     expect($row->pricing_mode)->toBe(CustomerPricingMode::None)
-        ->and($row->margin_rate)->toBeNull()
         ->and($row->b2b)->toBeTrue()
         ->and($row->b2c)->toBeFalse()
         ->and($row->provider_id)->toBe($company->id)
@@ -161,41 +159,28 @@ it('crea cliente none (b2b) y modos margin/none; discount_rates prohibited', fun
 
     $row->refresh();
     expect($row->pricing_mode)->toBe(CustomerPricingMode::Discount)
-        ->and($row->margin_rate)->toBeNull()
         ->and($row->updated_by)->toBe($user->id);
 
     $this->put(route('admin.customers.update', $row), [
         'pricing_mode' => CustomerPricingMode::Margin->value,
-        'margin_rate' => '25',
     ])->assertRedirect();
 
     $row->refresh();
-    expect($row->pricing_mode)->toBe(CustomerPricingMode::Margin)
-        ->and((string) $row->margin_rate)->toBe('25.0000');
-
-    $this->put(route('admin.customers.update', $row), [
-        'pricing_mode' => CustomerPricingMode::None->value,
-        'margin_rate' => '50',
-    ])->assertRedirect();
-
-    $row->refresh();
-    expect($row->pricing_mode)->toBe(CustomerPricingMode::None)
-        ->and($row->margin_rate)->toBeNull();
-});
-
-it('update rechaza margen ausente en mode margin', function () {
-    $company = Company::factory()->create(['status' => CompanyStatus::Active]);
-    actingCustomerUser($company);
-    $row = CustomerProvider::factory()->create([
-        'provider_id' => $company->id,
-        'customer_id' => Company::factory()->create(['status' => CompanyStatus::Active])->id,
-    ]);
+    expect($row->pricing_mode)->toBe(CustomerPricingMode::Margin);
 
     $this->from(route('admin.customers.edit', $row))
         ->put(route('admin.customers.update', $row), [
             'pricing_mode' => CustomerPricingMode::Margin->value,
+            'margin_rate' => '25',
         ])
         ->assertSessionHasErrors('margin_rate');
+
+    $this->put(route('admin.customers.update', $row), [
+        'pricing_mode' => CustomerPricingMode::None->value,
+    ])->assertRedirect();
+
+    $row->refresh();
+    expect($row->pricing_mode)->toBe(CustomerPricingMode::None);
 });
 
 it('rechaza self, duplicado y selección sin empresa en Create cliente', function () {
@@ -250,7 +235,6 @@ it('403 sin update y permisos customers.* tras seed', function () {
 
     $this->put(route('admin.customers.update', $row), [
         'pricing_mode' => CustomerPricingMode::Margin->value,
-        'margin_rate' => '10',
     ])->assertForbidden();
 });
 

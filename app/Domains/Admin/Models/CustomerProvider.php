@@ -26,7 +26,6 @@ use Illuminate\Database\Eloquent\SoftDeletes;
  * @property bool $b2b
  * @property bool $b2c
  * @property CustomerPricingMode $pricing_mode
- * @property string|null $margin_rate
  * @property string|null $customer_code
  * @property int|null $customer_numbering_pattern_id
  * @property string|null $legacy_customer_code
@@ -45,7 +44,6 @@ class CustomerProvider extends Model
         'b2b',
         'b2c',
         'pricing_mode',
-        'margin_rate',
     ];
 
     protected function companyIdColumn(): string
@@ -59,7 +57,6 @@ class CustomerProvider extends Model
             'b2b' => 'boolean',
             'b2c' => 'boolean',
             'pricing_mode' => CustomerPricingMode::class,
-            'margin_rate' => 'decimal:4',
             'customer_numbering_pattern_id' => 'integer',
             'provider_numbering_pattern_id' => 'integer',
         ];
@@ -89,6 +86,12 @@ class CustomerProvider extends Model
     public function tariffs(): HasMany
     {
         return $this->hasMany(CustomerProviderTariff::class);
+    }
+
+    /** @return HasMany<CustomerProviderProfitMargin, $this> */
+    public function profitMargins(): HasMany
+    {
+        return $this->hasMany(CustomerProviderProfitMargin::class);
     }
 
     /** @return BelongsTo<Company, $this> */

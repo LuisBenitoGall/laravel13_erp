@@ -1,5 +1,6 @@
 <?php
 
+use App\Domains\Admin\Actions\AssignCustomerProviderProfitMargin;
 use App\Domains\Admin\Actions\AssignCustomerProviderTariff;
 use App\Domains\Admin\Actions\AssignWorksiteProviderTariff;
 use App\Domains\Admin\Actions\CreateCustomerProductPrice;
@@ -14,9 +15,11 @@ use App\Domains\Admin\Models\CustomerProvider;
 use App\Domains\Admin\Models\Role;
 use App\Domains\Admin\Models\Worksite;
 use App\Domains\Admin\Support\ResolveStartingSalePrice;
+use App\Domains\Catalog\Enums\ProfitMarginStatus;
 use App\Domains\Catalog\Enums\TariffStatus;
 use App\Domains\Catalog\Models\Product;
 use App\Domains\Catalog\Models\ProductPrice;
+use App\Domains\Catalog\Models\ProfitMargin;
 use App\Domains\Catalog\Models\Tariff;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -53,12 +56,9 @@ function makeResolveCp(
     $cp = CustomerProvider::factory()->create([
         'provider_id' => $provider->id,
         'customer_id' => $customer->id,
-        'pricing_mode' => $mode === CustomerPricingMode::Discount
+        'pricing_mode' => in_array($mode, [CustomerPricingMode::Discount, CustomerPricingMode::Margin], true)
             ? CustomerPricingMode::None
             : $mode,
-        'margin_rate' => $mode === CustomerPricingMode::Margin
-            ? ($marginRate ?? '25.0000')
-            : null,
     ]);
 
     if ($mode === CustomerPricingMode::Discount) {
@@ -68,6 +68,16 @@ function makeResolveCp(
             'status' => TariffStatus::Active,
         ]);
         app(AssignCustomerProviderTariff::class)->handle($cp, $tariff->id);
+        $cp->refresh();
+    }
+
+    if ($mode === CustomerPricingMode::Margin) {
+        $margin = ProfitMargin::factory()->create([
+            'company_id' => $provider->id,
+            'margin_rate' => $marginRate ?? '25.0000',
+            'status' => ProfitMarginStatus::Active,
+        ]);
+        app(AssignCustomerProviderProfitMargin::class)->handle($cp, $margin->id);
         $cp->refresh();
     }
 

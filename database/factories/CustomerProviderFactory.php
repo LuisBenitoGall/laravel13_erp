@@ -21,7 +21,6 @@ class CustomerProviderFactory extends Factory
             'b2b' => true,
             'b2c' => false,
             'pricing_mode' => CustomerPricingMode::None,
-            'margin_rate' => null,
         ];
     }
 
@@ -33,15 +32,17 @@ class CustomerProviderFactory extends Factory
     {
         return $this->state(fn (): array => [
             'pricing_mode' => CustomerPricingMode::Discount,
-            'margin_rate' => null,
         ]);
     }
 
-    public function margin(string $rate = '25.0000'): static
+    /**
+     * Modo margin sin rate libre: el % efectivo sale del pool de márgenes.
+     * Los tests deben crear `CustomerProviderProfitMargin` + `ProfitMargin` aparte.
+     */
+    public function margin(): static
     {
         return $this->state(fn (): array => [
             'pricing_mode' => CustomerPricingMode::Margin,
-            'margin_rate' => $rate,
         ]);
     }
 }

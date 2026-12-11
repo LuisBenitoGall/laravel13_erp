@@ -10,10 +10,7 @@ use Illuminate\Support\Facades\DB;
 class UpdateCustomerProvider
 {
     /**
-     * @param  array{
-     *     pricing_mode: string|CustomerPricingMode,
-     *     margin_rate?: string|float|int|null
-     * }  $data
+     * @param  array{pricing_mode: string|CustomerPricingMode}  $data
      */
     public function handle(CustomerProvider $customerProvider, array $data): CustomerProvider
     {
@@ -22,7 +19,6 @@ class UpdateCustomerProvider
 
             $customerProvider->forceFill([
                 'pricing_mode' => $mode,
-                ...NormalizeCustomerPricing::fields($mode, $data),
             ])->save();
 
             return $customerProvider->refresh();

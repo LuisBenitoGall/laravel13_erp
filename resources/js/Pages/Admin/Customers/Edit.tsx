@@ -1,6 +1,6 @@
 import { router } from '@inertiajs/react';
 import { Plus } from 'lucide-react';
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import type { SelectOption } from '@/Components/Form';
@@ -14,6 +14,7 @@ import type { WorkplaceRow } from '@/Pages/Admin/Workplaces/Index';
 import type {
     CommercialLinkCodes,
     CommercialLinkUserRow,
+    CustomerProviderProfitMarginRow,
     CustomerProviderTariffRow,
     WorksiteRow,
 } from '@/types/admin';
@@ -25,6 +26,7 @@ import CommercialLinkWorkplaceDialog from './components/CommercialLinkWorkplaceD
 import CommercialLinkWorkplacesPanel from './components/CommercialLinkWorkplacesPanel';
 import CommercialLinkWorksiteDialog from './components/CommercialLinkWorksiteDialog';
 import CommercialLinkWorksitesTab from './components/CommercialLinkWorksitesTab';
+import CustomerProfitMarginsPanel from './components/CustomerProfitMarginsPanel';
 import CustomerTariffsPanel from './components/CustomerTariffsPanel';
 
 type WorkplaceDialogRow = WorkplaceRow & {
@@ -33,6 +35,8 @@ type WorkplaceDialogRow = WorkplaceRow & {
     province_id?: number | null;
     town_id?: number | null;
 };
+
+type PricingMode = 'none' | 'discount' | 'margin';
 
 type Props = {
     customer: {
@@ -44,6 +48,7 @@ type Props = {
         customer_is_tutored: boolean | null;
         b2b: boolean;
         b2c: boolean;
+        pricing_mode: PricingMode;
         created_at?: string | null;
         updated_at?: string | null;
     };
@@ -51,6 +56,8 @@ type Props = {
     pattern_options: SelectOption[];
     assigned_tariffs?: CustomerProviderTariffRow[];
     tariff_options?: SelectOption[];
+    assigned_profit_margins?: CustomerProviderProfitMarginRow[];
+    profit_margin_options?: SelectOption[];
     can: {
         delete: boolean;
         manage_users: boolean;
@@ -58,6 +65,7 @@ type Props = {
         create_worksites: boolean;
         manage_worksites: boolean;
         manage_tariffs: boolean;
+        manage_profit_margins: boolean;
     };
 };
 
@@ -85,6 +93,8 @@ export default function Edit({
     pattern_options = [],
     assigned_tariffs = [],
     tariff_options = [],
+    assigned_profit_margins = [],
+    profit_margin_options = [],
     can,
 }: Props) {
     const { i18n } = useTranslation();
@@ -92,6 +102,8 @@ export default function Edit({
     const workplacesUrl = `/admin/companies/customers/${customer.id}/workplaces`;
     const worksitesUrl = `/admin/companies/customers/${customer.id}/worksites`;
     const tariffsUrl = `/admin/companies/customers/${customer.id}/tariffs`;
+    const profitMarginsUrl = `/admin/companies/customers/${customer.id}/profit-margins`;
+    const pricingModeUrl = `/admin/companies/customers/${customer.id}`;
     const [activeTab, setActiveTab] = useState('general');
     const [usersTableKey, setUsersTableKey] = useState(0);
     const [workplacesTableKey, setWorkplacesTableKey] = useState(0);
@@ -152,6 +164,153 @@ export default function Edit({
             worksite,
         }));
     }, []);
+
+    const tabs = useMemo(() => {
+        const items = [
+            {
+                id: 'general',
+                labelKey: 'general',
+                panel: (
+                    <CommercialLinkGeneral
+                        name={customer.customer_name}
+                        tradename={customer.customer_tradename}
+                        nif={customer.customer_nif}
+                        isTutored={customer.customer_is_tutored === true}
+                        b2b={customer.b2b}
+                        b2c={customer.b2c}
+                        codesSubmitUrl={`/admin/companies/customers/${customer.id}/codes`}
+                        ownSide="customer"
+                        codes={codes}
+                        patternOptions={pattern_options}
+                        pricingMode={customer.pricing_mode}
+                        pricingModeSubmitUrl={pricingModeUrl}
+                        canManagePricingMode={can.manage_tariffs || can.manage_profit_margins}
+                    />
+                ),
+            },
+        ];
+
+        if (customer.pricing_mode === 'discount') {
+            items.push({
+                id: 'tariffs',
+                labelKey: 'tarifas',
+                panel: (
+                    <CustomerTariffsPanel
+                        baseUrl={tariffsUrl}
+                        assignedTariffs={assigned_tariffs}
+                        tariffOptions={tariff_options}
+                        canManage={can.manage_tariffs}
+                    />
+                ),
+            });
+        }
+
+        if (customer.pricing_mode === 'margin') {
+            items.push({
+                id: 'profit-margins',
+                labelKey: 'margenes_beneficio',
+                panel: (
+                    <CustomerProfitMarginsPanel
+                        baseUrl={profitMarginsUrl}
+                        assignedProfitMargins={assigned_profit_margins}
+                        profitMarginOptions={profit_margin_options}
+                        canManage={can.manage_profit_margins}
+                    />
+                ),
+            });
+        }
+
+        items.push(
+            {
+                id: 'workplaces',
+                labelKey: 'centros_de_trabajo',
+                panel: (
+                    <CommercialLinkWorkplacesPanel
+                        baseUrl={workplacesUrl}
+                        persistKey={`admin.customers.${customer.id}.workplaces`}
+                        refreshKey={workplacesTableKey}
+                        onRefresh={refreshWorkplaces}
+                        onEdit={openWorkplaceDialog}
+                        canManage={can.manage_workplaces}
+                    />
+                ),
+            },
+            {
+                id: 'worksites',
+                labelKey: 'centros_de_coste',
+                panel: (
+                    <CommercialLinkWorksitesTab
+                        baseUrl={worksitesUrl}
+                        persistKey={`admin.customers.${customer.id}.worksites`}
+                        refreshKey={worksitesTableKey}
+                        onRefresh={refreshWorksites}
+                        onEditWorksite={openWorksiteDialog}
+                        canCreate={can.create_worksites}
+                        canManage={can.manage_worksites}
+                        showTariffs
+                    />
+                ),
+            },
+            {
+                id: 'users',
+                labelKey: 'usuarios',
+                panel: (
+                    <CommercialLinkUsersPanel
+                        baseUrl={usersUrl}
+                        persistKey={`admin.customers.${customer.id}.users`}
+                        refreshKey={usersTableKey}
+                        onRefresh={refreshUsers}
+                        onEdit={openContactDialog}
+                        canManage={can.manage_users}
+                    />
+                ),
+            },
+        );
+
+        return items;
+    }, [
+        assigned_profit_margins,
+        assigned_tariffs,
+        can.create_worksites,
+        can.manage_profit_margins,
+        can.manage_tariffs,
+        can.manage_users,
+        can.manage_workplaces,
+        can.manage_worksites,
+        codes,
+        customer.b2b,
+        customer.b2c,
+        customer.customer_is_tutored,
+        customer.customer_name,
+        customer.customer_nif,
+        customer.customer_tradename,
+        customer.id,
+        customer.pricing_mode,
+        openContactDialog,
+        openWorkplaceDialog,
+        openWorksiteDialog,
+        pattern_options,
+        pricingModeUrl,
+        profitMarginsUrl,
+        profit_margin_options,
+        refreshUsers,
+        refreshWorkplaces,
+        refreshWorksites,
+        tariff_options,
+        tariffsUrl,
+        usersTableKey,
+        usersUrl,
+        workplacesTableKey,
+        workplacesUrl,
+        worksitesTableKey,
+        worksitesUrl,
+    ]);
+
+    useEffect(() => {
+        if (!tabs.some((tab) => tab.id === activeTab)) {
+            setActiveTab('general');
+        }
+    }, [activeTab, tabs]);
 
     const actions: ViewAction[] = [
         ...(can.manage_users
@@ -216,82 +375,7 @@ export default function Edit({
                 }
                 activeTab={activeTab}
                 onTabChange={setActiveTab}
-                tabs={[
-                    {
-                        id: 'general',
-                        labelKey: 'general',
-                        panel: (
-                            <CommercialLinkGeneral
-                                name={customer.customer_name}
-                                tradename={customer.customer_tradename}
-                                nif={customer.customer_nif}
-                                isTutored={customer.customer_is_tutored === true}
-                                b2b={customer.b2b}
-                                b2c={customer.b2c}
-                                codesSubmitUrl={`/admin/companies/customers/${customer.id}/codes`}
-                                ownSide="customer"
-                                codes={codes}
-                                patternOptions={pattern_options}
-                            />
-                        ),
-                    },
-                    {
-                        id: 'tariffs',
-                        labelKey: 'tarifas',
-                        panel: (
-                            <CustomerTariffsPanel
-                                baseUrl={tariffsUrl}
-                                assignedTariffs={assigned_tariffs}
-                                tariffOptions={tariff_options}
-                                canManage={can.manage_tariffs}
-                            />
-                        ),
-                    },
-                    {
-                        id: 'workplaces',
-                        labelKey: 'centros_de_trabajo',
-                        panel: (
-                            <CommercialLinkWorkplacesPanel
-                                baseUrl={workplacesUrl}
-                                persistKey={`admin.customers.${customer.id}.workplaces`}
-                                refreshKey={workplacesTableKey}
-                                onRefresh={refreshWorkplaces}
-                                onEdit={openWorkplaceDialog}
-                                canManage={can.manage_workplaces}
-                            />
-                        ),
-                    },
-                    {
-                        id: 'worksites',
-                        labelKey: 'centros_de_coste',
-                        panel: (
-                            <CommercialLinkWorksitesTab
-                                baseUrl={worksitesUrl}
-                                persistKey={`admin.customers.${customer.id}.worksites`}
-                                refreshKey={worksitesTableKey}
-                                onRefresh={refreshWorksites}
-                                onEditWorksite={openWorksiteDialog}
-                                canCreate={can.create_worksites}
-                                canManage={can.manage_worksites}
-                                showTariffs
-                            />
-                        ),
-                    },
-                    {
-                        id: 'users',
-                        labelKey: 'usuarios',
-                        panel: (
-                            <CommercialLinkUsersPanel
-                                baseUrl={usersUrl}
-                                persistKey={`admin.customers.${customer.id}.users`}
-                                refreshKey={usersTableKey}
-                                onRefresh={refreshUsers}
-                                onEdit={openContactDialog}
-                                canManage={can.manage_users}
-                            />
-                        ),
-                    },
-                ]}
+                tabs={tabs}
             />
 
             {dialog.session > 0 ? (
