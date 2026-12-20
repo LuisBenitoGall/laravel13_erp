@@ -40,7 +40,9 @@ SHALL ser inmutable en update.
 El sistema SHALL exponer Index `<ServerTable>`, Create, Edit y soft
 delete bajo `/admin/products/profit-margins*` con Policy y permisos
 `profit-margins.*`. Label UI del porcentaje SHALL referir margen de
-beneficio (no «Descuento»). URIs SHALL cumplir R-URL-01.
+beneficio (no «Descuento»). URIs SHALL cumplir R-URL-01. El Edit
+SHALL usar tabs General y Productos Premium
+(`catalogue-premium-products`). Create SHALL permanecer sin tabs.
 
 #### Scenario: Index Tabulator
 - **WHEN** un actor con `profit-margins.view` abre el Index
@@ -52,10 +54,12 @@ beneficio (no «Descuento»). URIs SHALL cumplir R-URL-01.
 
 ### Requirement: Sin asignación ni bridge pricing
 Este capability SHALL NOT asignar márgenes a CustomerProvider ni a
-Worksite, ni modificar `pricing_mode` / rates embebidos en ficha ni el
-motor F1–F4.
+Worksite, ni embeber rates en ficha. El motor de partida MAY leer
+Productos Premium del margen (`catalogue-premium-products`). SHALL
+NOT reabrir pricing en Edit de Mis centros de coste.
 
 #### Scenario: Sin pivotes ni cambios F1–F4
-- **WHEN** se revisan rutas y UI del change
-- **THEN** no hay recursos margen→cliente / margen→CC ni cambios en
-  pricing embebido o ResolveStartingSalePrice
+- **WHEN** se revisan rutas y UI de margen
+- **THEN** hay Premium margen×producto; no hay asignación
+  margen→cliente / margen→CC en este capability ni pricing en Mis
+  centros de coste

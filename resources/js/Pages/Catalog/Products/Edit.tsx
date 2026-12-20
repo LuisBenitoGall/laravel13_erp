@@ -10,6 +10,7 @@ import type {
     ClassificationOption,
     ProductDocItem,
     ProductImageItem,
+    ProductPremiumMasterRow,
     ProductPriceCurrency,
     ProductPriceItem,
     ProductRow,
@@ -38,6 +39,8 @@ type Props = {
     global_default_unit: ResolvedSaleUnit | null;
     current_price: ProductPriceItem | null;
     price_history: ProductPriceItem[];
+    premium_tariffs?: ProductPremiumMasterRow[];
+    premium_profit_margins?: ProductPremiumMasterRow[];
     default_currency: ProductPriceCurrency | null;
     family_options: ClassificationOption[];
     category_options: ClassificationOption[];
@@ -48,6 +51,7 @@ type Props = {
         manage_docs: boolean;
         manage_units: boolean;
         manage_prices: boolean;
+        manage_premium: boolean;
         create_tags: boolean;
     };
     image_limits: {
@@ -74,6 +78,8 @@ export default function Edit({
     global_default_unit = null,
     current_price = null,
     price_history = [],
+    premium_tariffs = [],
+    premium_profit_margins = [],
     default_currency = null,
     family_options,
     category_options,
@@ -184,10 +190,14 @@ export default function Edit({
                         panel: (
                             <ProductPricesPanel
                                 submitUrl={`/admin/products/${product.id}/prices`}
+                                premiumSubmitUrl={`/admin/products/${product.id}/premium-rates`}
                                 currentPrice={current_price}
                                 priceHistory={price_history}
+                                premiumTariffs={premium_tariffs}
+                                premiumProfitMargins={premium_profit_margins}
                                 defaultCurrency={default_currency}
                                 canUpdate={can.manage_prices}
+                                canManagePremium={can.manage_premium}
                             />
                         ),
                     },

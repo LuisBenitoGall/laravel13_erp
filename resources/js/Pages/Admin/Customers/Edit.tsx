@@ -247,7 +247,7 @@ export default function Edit({
                         onEditWorksite={openWorksiteDialog}
                         canCreate={can.create_worksites}
                         canManage={can.manage_worksites}
-                        showTariffs
+                        pricingMode={customer.pricing_mode}
                     />
                 ),
             },

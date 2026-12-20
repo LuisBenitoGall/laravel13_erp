@@ -1,4 +1,5 @@
 import { router } from '@inertiajs/react';
+import { Info } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
@@ -104,13 +105,12 @@ export default function CommercialLinkGeneral({
 
             {showPricingMode ? (
                 <FormHelpScope value="customers">
-                    <div className="border-t border-slate-200 pt-6">
+                    <div className="grid grid-cols-1 gap-4 border-t border-slate-200 pt-6 lg:grid-cols-[minmax(0,1fr)_minmax(16rem,1.1fr)] lg:items-start lg:gap-6">
                         <Field
                             label={t('cliente_modalidad_precio')}
                             htmlFor="customer-pricing-mode"
                             fieldKey="pricing_mode"
                             tipAlign="center"
-                            help={t('cliente_modalidad_precio_ayuda')}
                         >
                             <RadioGroup
                                 id="customer-pricing-mode"
@@ -125,6 +125,26 @@ export default function CommercialLinkGeneral({
                                 onChange={onPricingModeChange}
                             />
                         </Field>
+
+                        <aside
+                            role="note"
+                            aria-label={t('importante')}
+                            className="rounded-lg border-2 border-brand bg-brand-muted px-4 py-3 shadow-sm"
+                        >
+                            <div className="flex gap-3">
+                                <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-brand text-brand-foreground">
+                                    <Info className="h-4 w-4" aria-hidden />
+                                </span>
+                                <div className="min-w-0 space-y-1">
+                                    <p className="text-sm font-semibold text-brand-ink">
+                                        {t('importante')}
+                                    </p>
+                                    <p className="text-sm leading-relaxed text-brand-ink/90">
+                                        {t('cliente_modalidad_precio_ayuda')}
+                                    </p>
+                                </div>
+                            </div>
+                        </aside>
                     </div>
                 </FormHelpScope>
             ) : null}

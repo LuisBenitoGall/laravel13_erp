@@ -30,6 +30,7 @@ use App\Domains\Catalog\Models\Category;
 use App\Domains\Catalog\Models\Family;
 use App\Domains\Catalog\Models\Product;
 use App\Domains\Catalog\Models\Tag;
+use App\Domains\Catalog\Support\PremiumProductInertiaData;
 use App\Domains\Catalog\Support\ProductPriceInertiaData;
 use App\Domains\Catalog\Support\ProductQuickViewData;
 use App\Domains\Catalog\Support\ProductUnitInertiaData;
@@ -157,11 +158,13 @@ class ProductController extends Controller
             'pattern_options' => $product->ref === null ? $this->patternOptions() : [],
             ...ProductUnitInertiaData::for($product),
             ...ProductPriceInertiaData::for($product),
+            ...PremiumProductInertiaData::forProduct($product),
             'can' => [
                 'manage_images' => $canManage,
                 'manage_docs' => $canManage,
                 'manage_units' => $canManage,
                 'manage_prices' => $canManage,
+                'manage_premium' => $canManage,
                 'create_tags' => $user?->can('create', Tag::class) ?? false,
             ],
             'image_limits' => [

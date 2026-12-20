@@ -17,7 +17,8 @@
 > `c2026-12-07-pricing-agreed-prices` (Fase 3) +
 > `c2026-12-07-pricing-resolve-engine` (Fase 4 motor en Admin),
 > `c2026-12-07-numbering-patterns-products` (patrones + `ref` /
-> `manual_ref`; motor `NumberingPattern` en Admin).
+> `manual_ref`; motor `NumberingPattern` en Admin),
+> `c2026-12-20-catalogue-productos-premium` (Productos Premium tarifa/margen).
 > Dominio PHP: `App\Domains\Catalog`. Module SaaS **`products`** (Optional).
 > Functionalities: **`catalogue`** (Artículos → `/products`), **`families`**
 > (Familias → `/products/families`), **`categories`** (Categorías →
@@ -50,7 +51,8 @@
   crea `current` (`RecordProductPrice`); sync `PUT …/prices` con
   `catalogue.update`. UI: chrome ficha + input group moneda + importes
   compactos `text-right`. Props Edit: `current_price`, `price_history`,
-  `default_currency`.
+  `default_currency`. Si hay PVP vigente: secciones Tarifas y Márgenes
+  de Productos Premium (`PUT …/premium-rates`; no versiona `product_prices`).
 - **Clasificación** en Edit → General: Family 0..1 (`family_id`),
   Categories 0..N (`category_product`), Tags 0..N (`product_tag`);
   pickers Active (+ ya vinculados); alta in situ de Tag Active si
@@ -69,12 +71,14 @@
   `/admin/products/tariffs*`. Asignación N+default a CustomerProvider =
   hecha (`customer_provider_tariffs`, tab Tarifas Edit cliente).
   Asignación a Worksite×provider hecha (`worksite_provider_tariffs`).
-  Exclusiones de producto = **change futuro**.
+  Productos Premium de la tarifa: tab Edit + `tariff_product_exclusions`.
 - **ProfitMargin** (`profit_margins`): maestro plano; slug auto inmutable;
   `margin_rate` (% margen de beneficio); status default Active; Auditable;
   CRUD `/admin/products/profit-margins*`. Asignación a CustomerProvider
   hecha (`customer_provider_profit_margins`, tab Márgenes Edit cliente).
-  Asignación a Worksite×provider = **change futuro**.
+  Asignación a Worksite×provider hecha (`worksite_provider_profit_margins`;
+  modal Acciones tab CC Edit cliente).
+  Productos Premium del margen: tab Edit + `profit_margin_product_exclusions`.
 - **Referencia de producto**: `ref` (generada), `manual_ref` (libre),
   FK `numbering_pattern_id`; asignación de `ref` solo en Edit si vacía
   vía `NumberingService` (Admin); `ref` inmutable después; Create sin
@@ -97,8 +101,7 @@
 - Máximo de pedido; overrides canal; roles stock-venta-compra legacy;
   CRUD Unit Admin de ficha (flag `is_default` editable en Configuración → Unidades).
 - Tab Clasificación; Family↔Category N:N (**abandonado** — no pendiente).
-- Productos excluidos de tarifa (Tariff→CP y Tariff→CC×provider hechas).
-- Asignación ProfitMargin→CC (ProfitMargin→cliente hecha; maestro sí está).
+- Replicar Productos Premium a otros maestros; checkbox PVP global.
 - Tarifas tipológicas A/B/C; resolución en pedido (Fases 4–5).
 - Thumbs en Index; MediaPicker/Galería; OCR/preview/versionado docs.
 - Consumo Sales/Inventory/Purchasing; entrega cross-company (R-TEN-10).
@@ -123,7 +126,8 @@ categoría/etiqueta.
   coste/`Worksite` opcional; moneda = PVP vigente; sin UI CRUD aún).
 - **Fase 4 (hecha en Admin):** motor `ResolveStartingSalePrice` (pactado →
   ficha efectiva → PVP; descuento de ficha = `%` de tarifa default /
-  margen sobre PVP; round 3; sin UI).
+  margen sobre PVP, sustituido por Producto Premium del maestro×producto
+  si existe; round 3; sin UI).
 - **Fase 5:** enganche pedido/líneas + snapshot / override en pedido.
 - **Invariantes (contrato, sin código aquí):** ficha≠documento; ficha
   a nivel CP + override opcional CC×provider (sin rates en fila
@@ -133,8 +137,10 @@ categoría/etiqueta.
   `resolved_price`); descuentos de pedido en cascada (F5); sin margen
   nuevo en pedido; snapshot de valores en documento.
 - **Asignación Tariff→CP / Tariff→CC×provider:** hechas.
-  **Asignación ProfitMargin→CP:** hecha (`customer_provider_profit_margins`).
-  Productos excluidos de tarifa / **CC×margen** = futuro.
+  **Asignación ProfitMargin→CP / ProfitMargin→CC×provider:** hechas
+  (`customer_provider_profit_margins` / `worksite_provider_profit_margins`;
+  cascada margin CC→CP→PVP). Productos Premium tarifa×producto y
+  margen×producto (sustituyen el % del maestro efectivo; pactado gana).
 
 ## Entidades
 
@@ -149,8 +155,10 @@ categoría/etiqueta.
 | `Family` | `families` | Catalog | `BelongsToCompany`; `name`, `slug`, `status`; Auditable; Product 0..1 |
 | `Category` | `categories` | Catalog | `parent_id` árbol N; Auditable; pivote `category_product` |
 | `Tag` | `tags` | Catalog | `BelongsToCompany`; `name`, `slug`, `status`; Auditable; pivote `product_tag` |
-| `Tariff` | `tariffs` | Catalog | `BelongsToCompany`; `name`, `slug`, `description`, `discount_rate`, `status`; Auditable; asignación CP + CC×provider hechas (Admin) |
-| `ProfitMargin` | `profit_margins` | Catalog | `BelongsToCompany`; `name`, `slug`, `description`, `margin_rate`, `status`; Auditable; asignación CP hecha (Admin); CC×margen = futuro |
+| `Tariff` | `tariffs` | Catalog | `BelongsToCompany`; `name`, `slug`, `description`, `discount_rate`, `status`; Auditable; asignación CP + CC×provider hechas (Admin); Edit tabs General + Productos Premium |
+| `ProfitMargin` | `profit_margins` | Catalog | `BelongsToCompany`; `name`, `slug`, `description`, `margin_rate`, `status`; Auditable; asignación CP + CC×provider hechas (Admin); Edit tabs General + Productos Premium |
+| `TariffProductExclusion` | `tariff_product_exclusions` | Catalog | Producto Premium tarifa×producto; `discount_rate` decimal(8,4); unique `(tariff_id, product_id, deleted_at)`; Auditable; nested `/admin/products/tariffs/{tariff}/premium-products*`; V-20; R-TEN-05 |
+| `ProfitMarginProductExclusion` | `profit_margin_product_exclusions` | Catalog | Producto Premium margen×producto; `margin_rate` decimal(8,4); unique `(profit_margin_id, product_id, deleted_at)`; Auditable; nested `/admin/products/profit-margins/{profit_margin}/premium-products*`; V-20; R-TEN-05 |
 
 ## Dependencias
 
@@ -184,7 +192,10 @@ Asignación `ref` / `manual_ref` en Edit: `catalogue.update`.
 Module level: **Optional** (`products`). Rutas: `/products`, `/products/families`,
 `/products/categories`, `/products/tags`, `/products/tags/quick`,
 `/products/tariffs`, `/products/profit-margins`, `/products/patterns`,
-`/products/{product}/units`, `/products/{product}/prices`
+`/products/tariffs/{tariff}/premium-products*`,
+`/products/profit-margins/{profit_margin}/premium-products*`,
+`/products/{product}/units`, `/products/{product}/prices`,
+`/products/{product}/premium-rates`
 (prefijo `/admin` vía `bootstrap/app.php`).
 
 ## Referencia v1
@@ -215,8 +226,9 @@ Module level: **Optional** (`products`). Rutas: `/products`, `/products/families
 | V-07 | Sí | `catalogue.*` + `families.*` + `categories.*` + `tags.*` + `tariffs.*` + `profit-margins.*` + `product-patterns.*` + `products.access` |
 | V-08 | Sí | Menú Catálogo → Artículos / Familias / Categorías / Etiquetas / Tarifas / Márgenes de beneficio / Artículos patrones |
 | V-09 | Sí | Module `products` Optional (ya existía) |
-| V-10..V-19 | No | V-15 migración patrones v1 = no en este change |
-| V-20 | Sí (Product, Family, Category, Tag, Tariff, ProfitMargin, NumberingPattern) / No (adjuntos) | Auditable |
-| V-21 | Sí | Rutas `/products*` incl. `/products/tariffs*`, `/products/profit-margins*` y `/products/patterns*` bajo `module:products` |
-| R-TEN-05 | Sí | Product + adjuntos + Family + Category + Tag + Tariff + ProfitMargin + NumberingPattern con `company_id` |
+| V-10 | Sí | Motor Admin sustituye % vía lookup Catalog (`LookupPremiumProductRate`) |
+| V-11..V-19 | No | V-15 migración patrones v1 = no en este change |
+| V-20 | Sí (Product, Family, Category, Tag, Tariff, ProfitMargin, TariffProductExclusion, ProfitMarginProductExclusion, NumberingPattern) / No (adjuntos) | Auditable |
+| V-21 | Sí | Rutas `/products*` incl. `/products/tariffs*`, `/products/profit-margins*`, Premium nested y `/products/patterns*` bajo `module:products` |
+| R-TEN-05 | Sí | Product + adjuntos + Family + Category + Tag + Tariff + ProfitMargin + exclusiones Premium + NumberingPattern con `company_id` |
 | E2E | N/A | Feature HTTP basta; E2E §4 N/A (design) |

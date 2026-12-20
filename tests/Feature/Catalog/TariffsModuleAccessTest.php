@@ -9,6 +9,7 @@ use App\Domains\Admin\Models\Functionality;
 use App\Domains\Admin\Models\Module;
 use App\Domains\Admin\Models\Role;
 use App\Domains\Admin\Services\MenuBuilder;
+use App\Domains\Catalog\Models\Tariff;
 use App\Models\User;
 use Database\Seeders\AdminCatalogSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -162,3 +163,21 @@ it('V-21 permite tariffs con capas y permiso', function (string $route) {
 
     $this->get(route($route))->assertOk();
 })->with('tariffs routes');
+
+it('V-21 cubre options Premium de tarifa', function () {
+    $company = Company::factory()->create();
+    $user = actingTariffsUser($company);
+    $tariff = Tariff::factory()->create(['company_id' => $company->id]);
+
+    $this->get(route('products.tariffs.premium-products.options', $tariff))->assertOk();
+
+    $user->revokePermissionTo('tariffs.update');
+    $user->unsetRelation('permissions');
+    $this->get(route('products.tariffs.premium-products.options', $tariff))->assertForbidden();
+
+    $user->givePermissionTo(Permission::findOrCreate('tariffs.update'));
+    $user->unsetRelation('permissions');
+
+    Module::query()->where('slug', 'products')->update(['status' => ModuleStatus::Inactive]);
+    $this->get(route('products.tariffs.premium-products.options', $tariff))->assertForbidden();
+});

@@ -8,6 +8,8 @@ import ServerTable, { type ColumnDef, type RowAction } from '@/Components/Table/
 import { patchJson } from '@/lib/http';
 import type { WorksiteRow } from '@/types/admin';
 
+type PricingMode = 'none' | 'discount' | 'margin';
+
 type Props = {
     baseUrl: string;
     persistKey: string;
@@ -16,8 +18,10 @@ type Props = {
     onEdit: (row: WorksiteRow) => void;
     onOpenLocations: (row: WorksiteRow) => void;
     onOpenTariffs?: (row: WorksiteRow) => void;
+    onOpenProfitMargins?: (row: WorksiteRow) => void;
     canManage: boolean;
-    showTariffs?: boolean;
+    /** Modalidad del CP: oculta botón precios si none; tarifas / márgenes según mode. */
+    pricingMode?: PricingMode;
 };
 
 /** Tab Centros de coste: Worksites de la Company contraparte del vínculo CP. */
@@ -29,10 +33,12 @@ export default function CommercialLinkWorksitesPanel({
     onEdit,
     onOpenLocations,
     onOpenTariffs,
+    onOpenProfitMargins,
     canManage,
-    showTariffs = false,
+    pricingMode = 'none',
 }: Props) {
     const { t } = useTranslation();
+    const showPricingAction = pricingMode === 'discount' || pricingMode === 'margin';
 
     const columns = useMemo<ColumnDef[]>(
         () => [
@@ -76,12 +82,20 @@ export default function CommercialLinkWorksitesPanel({
                 labelKey: 'direcciones',
                 onClick: (current) => onOpenLocations(current),
             },
-            showTariffs && canManage && onOpenTariffs
+            pricingMode === 'discount' && canManage && onOpenTariffs
                 ? {
                       id: 'tariffs',
                       icon: BadgePercent,
                       labelKey: 'tarifas',
                       onClick: (current) => onOpenTariffs(current),
+                  }
+                : false,
+            pricingMode === 'margin' && canManage && onOpenProfitMargins
+                ? {
+                      id: 'profit-margins',
+                      icon: BadgePercent,
+                      labelKey: 'margenes_beneficio',
+                      onClick: (current) => onOpenProfitMargins(current),
                   }
                 : false,
             canManage && {
@@ -124,11 +138,20 @@ export default function CommercialLinkWorksitesPanel({
                 },
             },
         ],
-        [baseUrl, canManage, onEdit, onOpenLocations, onOpenTariffs, onRefresh, showTariffs],
+        [
+            baseUrl,
+            canManage,
+            onEdit,
+            onOpenLocations,
+            onOpenProfitMargins,
+            onOpenTariffs,
+            onRefresh,
+            pricingMode,
+        ],
     );
 
-    // 1 toggle + botones (Direcciones [+ Tarifas] + Editar + Eliminar).
-    const actionsColumnSlots = canManage ? (showTariffs ? 5 : 4) : 1;
+    // 1 toggle + botones (Direcciones [+ precios] + Editar + Eliminar).
+    const actionsColumnSlots = canManage ? (showPricingAction ? 5 : 4) : 1;
 
     return (
         <div data-testid="commercial-link-worksites">

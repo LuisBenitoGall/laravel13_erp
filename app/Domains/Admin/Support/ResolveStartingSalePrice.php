@@ -7,6 +7,7 @@ use App\Domains\Admin\Enums\StartingSalePriceOrigin;
 use App\Domains\Admin\Models\CustomerProvider;
 use App\Domains\Admin\Models\Worksite;
 use App\Domains\Catalog\Models\Product;
+use App\Domains\Catalog\Support\LookupPremiumProductRate;
 
 /**
  * Motor Fase 4: precio de partida calculado (pactado → ficha → PVP).
@@ -35,6 +36,7 @@ final class ResolveStartingSalePrice
     public function __construct(
         private readonly LookupCustomerProductPrice $lookupAgreed,
         private readonly ResolveEffectiveCustomerPricing $resolveSheet,
+        private readonly LookupPremiumProductRate $lookupPremium,
     ) {}
 
     /**
@@ -96,6 +98,10 @@ final class ResolveStartingSalePrice
         // Discount sin tarifa default → PVP (is_pvp); no aplicar cascada vacía.
         if ($sheet['mode'] === CustomerPricingMode::Discount && ! $sheet['is_pvp']) {
             $rates = $sheet['discount_rates'] ?? [];
+            $premiumRate = $this->lookupPremium->tariffRate($sheet['tariff_id'], (int) $product->id);
+            if ($premiumRate !== null) {
+                $rates = [$premiumRate];
+            }
             $resolved = $this->applyDiscountCascade($pvp, $rates);
 
             return [
@@ -116,6 +122,10 @@ final class ResolveStartingSalePrice
 
         if ($sheet['mode'] === CustomerPricingMode::Margin) {
             $margin = $sheet['margin_rate'] ?? '0';
+            $premiumRate = $this->lookupPremium->marginRate($sheet['profit_margin_id'], (int) $product->id);
+            if ($premiumRate !== null) {
+                $margin = $premiumRate;
+            }
             $resolved = $this->applyMarginOnPvp($pvp, $margin);
 
             return [

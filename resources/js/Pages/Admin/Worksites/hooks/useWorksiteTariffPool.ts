@@ -15,7 +15,7 @@ export type WorksiteTariffPoolPayload = {
 type Options = {
     baseUrl: string;
     enabled?: boolean;
-    /** Props iniciales (Edit Worksite); si faltan y enabled, GET al montar. */
+    /** Props iniciales opcionales; si faltan y enabled, GET al montar. */
     initialAssigned?: WorksiteProviderTariffRow[];
     initialOptions?: SelectOption[];
 };

@@ -5,10 +5,13 @@ import { useTranslation } from 'react-i18next';
 import { Button } from '@/Components/ui/button';
 import WorksiteLocationDialog from '@/Pages/Admin/Worksites/components/WorksiteLocationDialog';
 import WorksiteLocationsPanel from '@/Pages/Admin/Worksites/components/WorksiteLocationsPanel';
+import WorksiteProfitMarginsDialog from '@/Pages/Admin/Worksites/components/WorksiteProfitMarginsDialog';
 import WorksiteTariffsDialog from '@/Pages/Admin/Worksites/components/WorksiteTariffsDialog';
 import type { WorksiteLocationRow, WorksiteRow } from '@/types/admin';
 
 import CommercialLinkWorksitesPanel from './CommercialLinkWorksitesPanel';
+
+type PricingMode = 'none' | 'discount' | 'margin';
 
 type Props = {
     baseUrl: string;
@@ -18,8 +21,8 @@ type Props = {
     onEditWorksite: (row: WorksiteRow) => void;
     canCreate: boolean;
     canManage: boolean;
-    /** Acción Tarifas en lista CC — solo circuito cliente (no Providers/Edit). */
-    showTariffs?: boolean;
+    /** Modalidad del CP: botón Acciones precios según none/discount/margin. */
+    pricingMode?: PricingMode;
 };
 
 type LocationDialogState = {
@@ -34,7 +37,7 @@ type DrillDown = {
 
 /**
  * Tab Centros de coste CP: lista CC ↔ drill-down Direcciones (estado cliente).
- * Tarifas CC: modal desde rowAction (no mezclar con Direcciones).
+ * Precios CC: modal tarifas o márgenes desde rowAction según pricingMode.
  */
 export default function CommercialLinkWorksitesTab({
     baseUrl,
@@ -44,7 +47,7 @@ export default function CommercialLinkWorksitesTab({
     onEditWorksite,
     canCreate,
     canManage,
-    showTariffs = false,
+    pricingMode = 'none',
 }: Props) {
     const { t } = useTranslation();
     const [drillDown, setDrillDown] = useState<DrillDown>(null);
@@ -55,6 +58,7 @@ export default function CommercialLinkWorksitesTab({
         location: null,
     });
     const [tariffsWorksite, setTariffsWorksite] = useState<WorksiteRow | null>(null);
+    const [marginsWorksite, setMarginsWorksite] = useState<WorksiteRow | null>(null);
 
     const locationsUrl = drillDown ? `${baseUrl}/${drillDown.worksite.id}/locations` : '';
 
@@ -69,6 +73,10 @@ export default function CommercialLinkWorksitesTab({
 
     const openTariffs = useCallback((worksite: WorksiteRow) => {
         setTariffsWorksite(worksite);
+    }, []);
+
+    const openProfitMargins = useCallback((worksite: WorksiteRow) => {
+        setMarginsWorksite(worksite);
     }, []);
 
     const backToWorksites = useCallback(() => {
@@ -91,8 +99,9 @@ export default function CommercialLinkWorksitesTab({
                     onEdit={onEditWorksite}
                     onOpenLocations={openLocations}
                     onOpenTariffs={openTariffs}
+                    onOpenProfitMargins={openProfitMargins}
                     canManage={canManage}
-                    showTariffs={showTariffs}
+                    pricingMode={pricingMode}
                 />
 
                 <WorksiteTariffsDialog
@@ -103,6 +112,17 @@ export default function CommercialLinkWorksitesTab({
                         }
                     }}
                     worksite={tariffsWorksite}
+                    canManage={canManage}
+                />
+
+                <WorksiteProfitMarginsDialog
+                    open={marginsWorksite !== null}
+                    onOpenChange={(open) => {
+                        if (!open) {
+                            setMarginsWorksite(null);
+                        }
+                    }}
+                    worksite={marginsWorksite}
                     canManage={canManage}
                 />
             </>

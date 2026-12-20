@@ -234,6 +234,19 @@ export type WorksiteProviderTariffRow = {
     updated_at?: string | null;
 };
 
+export type WorksiteProviderProfitMarginRow = {
+    id: number;
+    worksite_id: number;
+    provider_id: number;
+    profit_margin_id: number;
+    is_default: boolean;
+    profit_margin_name?: string | null;
+    margin_rate?: string | null;
+    profit_margin_status?: string | null;
+    created_at?: string | null;
+    updated_at?: string | null;
+};
+
 export type CommercialLinkUserRow = {
     id: number;
     name: string;

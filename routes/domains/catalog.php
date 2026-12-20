@@ -6,9 +6,12 @@ use App\Domains\Catalog\Http\Controllers\ProductController;
 use App\Domains\Catalog\Http\Controllers\ProductDocController;
 use App\Domains\Catalog\Http\Controllers\ProductImageController;
 use App\Domains\Catalog\Http\Controllers\ProductPatternController;
+use App\Domains\Catalog\Http\Controllers\ProductPremiumRateController;
 use App\Domains\Catalog\Http\Controllers\ProfitMarginController;
+use App\Domains\Catalog\Http\Controllers\ProfitMarginProductExclusionController;
 use App\Domains\Catalog\Http\Controllers\TagController;
 use App\Domains\Catalog\Http\Controllers\TariffController;
+use App\Domains\Catalog\Http\Controllers\TariffProductExclusionController;
 use Illuminate\Support\Facades\Route;
 
 // Catalog — Module Optional `products` (V-21). URI final = /admin/products/*
@@ -51,6 +54,11 @@ Route::middleware(['auth', 'company', 'module:products'])
         Route::put('tariffs/{tariff}', [TariffController::class, 'update'])->name('tariffs.update');
         Route::patch('tariffs/{tariff}/status', [TariffController::class, 'updateStatus'])->name('tariffs.status');
         Route::delete('tariffs/{tariff}', [TariffController::class, 'destroy'])->name('tariffs.destroy');
+        Route::get('tariffs/{tariff}/premium-products/options', [TariffProductExclusionController::class, 'options'])->name('tariffs.premium-products.options');
+        Route::get('tariffs/{tariff}/premium-products', [TariffProductExclusionController::class, 'index'])->name('tariffs.premium-products.index');
+        Route::post('tariffs/{tariff}/premium-products', [TariffProductExclusionController::class, 'store'])->name('tariffs.premium-products.store');
+        Route::put('tariffs/{tariff}/premium-products/{tariffProductExclusion}', [TariffProductExclusionController::class, 'update'])->name('tariffs.premium-products.update');
+        Route::delete('tariffs/{tariff}/premium-products/{tariffProductExclusion}', [TariffProductExclusionController::class, 'destroy'])->name('tariffs.premium-products.destroy');
 
         Route::get('profit-margins/table', [ProfitMarginController::class, 'table'])->name('profit-margins.table');
         Route::get('profit-margins', [ProfitMarginController::class, 'index'])->name('profit-margins.index');
@@ -60,6 +68,11 @@ Route::middleware(['auth', 'company', 'module:products'])
         Route::put('profit-margins/{profit_margin}', [ProfitMarginController::class, 'update'])->name('profit-margins.update');
         Route::patch('profit-margins/{profit_margin}/status', [ProfitMarginController::class, 'updateStatus'])->name('profit-margins.status');
         Route::delete('profit-margins/{profit_margin}', [ProfitMarginController::class, 'destroy'])->name('profit-margins.destroy');
+        Route::get('profit-margins/{profit_margin}/premium-products/options', [ProfitMarginProductExclusionController::class, 'options'])->name('profit-margins.premium-products.options');
+        Route::get('profit-margins/{profit_margin}/premium-products', [ProfitMarginProductExclusionController::class, 'index'])->name('profit-margins.premium-products.index');
+        Route::post('profit-margins/{profit_margin}/premium-products', [ProfitMarginProductExclusionController::class, 'store'])->name('profit-margins.premium-products.store');
+        Route::put('profit-margins/{profit_margin}/premium-products/{profitMarginProductExclusion}', [ProfitMarginProductExclusionController::class, 'update'])->name('profit-margins.premium-products.update');
+        Route::delete('profit-margins/{profit_margin}/premium-products/{profitMarginProductExclusion}', [ProfitMarginProductExclusionController::class, 'destroy'])->name('profit-margins.premium-products.destroy');
 
         Route::get('patterns/table', [ProductPatternController::class, 'table'])->name('patterns.table');
         Route::get('patterns', [ProductPatternController::class, 'index'])->name('patterns.index');
@@ -81,6 +94,7 @@ Route::middleware(['auth', 'company', 'module:products'])
         Route::put('{product}', [ProductController::class, 'update'])->name('update');
         Route::put('{product}/units', [ProductController::class, 'syncUnits'])->name('units.sync');
         Route::put('{product}/prices', [ProductController::class, 'recordPrice'])->name('prices.sync');
+        Route::put('{product}/premium-rates', [ProductPremiumRateController::class, 'update'])->name('premium-rates.update');
         Route::delete('{product}', [ProductController::class, 'destroy'])->name('destroy');
 
         Route::post('{product}/images', [ProductImageController::class, 'store'])->name('images.store');

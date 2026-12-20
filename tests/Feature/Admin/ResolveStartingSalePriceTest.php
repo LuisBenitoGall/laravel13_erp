@@ -14,13 +14,16 @@ use App\Domains\Admin\Models\Currency;
 use App\Domains\Admin\Models\CustomerProvider;
 use App\Domains\Admin\Models\Role;
 use App\Domains\Admin\Models\Worksite;
+use App\Domains\Admin\Support\ResolveEffectiveCustomerPricing;
 use App\Domains\Admin\Support\ResolveStartingSalePrice;
 use App\Domains\Catalog\Enums\ProfitMarginStatus;
 use App\Domains\Catalog\Enums\TariffStatus;
 use App\Domains\Catalog\Models\Product;
 use App\Domains\Catalog\Models\ProductPrice;
 use App\Domains\Catalog\Models\ProfitMargin;
+use App\Domains\Catalog\Models\ProfitMarginProductExclusion;
 use App\Domains\Catalog\Models\Tariff;
+use App\Domains\Catalog\Models\TariffProductExclusion;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\File;
@@ -242,6 +245,84 @@ it('sin PVP corta en missing_pvp aunque exista pactado (orden D2)', function () 
         ->and($result['origin'])->toBe(StartingSalePriceOrigin::MissingPvp)
         ->and($result['warning'])->toBe('missing_pvp')
         ->and($result['breakdown']['agreed_price'])->toBeNull();
+});
+
+it('Premium sustituye % de tarifa y margen; pactado gana; none ignora Premium', function () {
+    $company = Company::factory()->create(['status' => CompanyStatus::Active]);
+    actingResolveUser($company);
+    $product = productWithPvp($company, '100.000');
+
+    $cpDiscount = makeResolveCp($company, CustomerPricingMode::Discount, '20.0000');
+    $tariffId = app(ResolveEffectiveCustomerPricing::class)->handle($cpDiscount)['tariff_id'];
+    TariffProductExclusion::factory()->create([
+        'company_id' => $company->id,
+        'tariff_id' => $tariffId,
+        'product_id' => $product->id,
+        'discount_rate' => '10.0000',
+    ]);
+
+    $discount = app(ResolveStartingSalePrice::class)->handle($product, $cpDiscount, null);
+    expect($discount['resolved_price'])->toBe('90.000')
+        ->and($discount['breakdown']['discount_rates'])->toBe(['10.0000']);
+
+    $cpMargin = makeResolveCp($company, CustomerPricingMode::Margin, marginRate: '25.0000');
+    $marginId = app(ResolveEffectiveCustomerPricing::class)->handle($cpMargin)['profit_margin_id'];
+    ProfitMarginProductExclusion::factory()->create([
+        'company_id' => $company->id,
+        'profit_margin_id' => $marginId,
+        'product_id' => $product->id,
+        'margin_rate' => '10.0000',
+    ]);
+
+    $margin = app(ResolveStartingSalePrice::class)->handle($product, $cpMargin, null);
+    expect($margin['resolved_price'])->toBe('110.000')
+        ->and($margin['breakdown']['margin_rate'])->toBe('10.0000');
+
+    $ws = Worksite::factory()->create(['company_id' => $company->id]);
+    $wsTariff = Tariff::factory()->create([
+        'company_id' => $company->id,
+        'discount_rate' => '30.0000',
+        'status' => TariffStatus::Active,
+    ]);
+    app(AssignWorksiteProviderTariff::class)->handle($ws, $wsTariff->id);
+    TariffProductExclusion::factory()->create([
+        'company_id' => $company->id,
+        'tariff_id' => $wsTariff->id,
+        'product_id' => $product->id,
+        'discount_rate' => '5.0000',
+    ]);
+
+    $fromWorksite = app(ResolveStartingSalePrice::class)->handle($product, $cpDiscount, $ws);
+    expect($fromWorksite['breakdown']['sheet_source'])->toBe('worksite')
+        ->and($fromWorksite['breakdown']['discount_rates'])->toBe(['5.0000'])
+        ->and($fromWorksite['resolved_price'])->toBe('95.000');
+
+    app(CreateCustomerProductPrice::class)->handle($cpDiscount, [
+        'product_id' => $product->id,
+        'price' => '77.000',
+    ]);
+    $agreed = app(ResolveStartingSalePrice::class)->handle($product, $cpDiscount, null);
+    expect($agreed['resolved_price'])->toBe('77.000');
+
+    $cpNone = makeResolveCp($company, CustomerPricingMode::None);
+    $none = app(ResolveStartingSalePrice::class)->handle($product, $cpNone, null);
+    expect($none['resolved_price'])->toBe('100.000')
+        ->and($none['origin'])->toBe(StartingSalePriceOrigin::Pvp);
+});
+
+it('ficha efectiva expone tariff_id y profit_margin_id', function () {
+    $company = Company::factory()->create(['status' => CompanyStatus::Active]);
+    actingResolveUser($company);
+
+    $cpDiscount = makeResolveCp($company, CustomerPricingMode::Discount, '10.0000');
+    $sheet = app(ResolveEffectiveCustomerPricing::class)->handle($cpDiscount);
+    expect($sheet['tariff_id'])->toBeInt()
+        ->and($sheet['profit_margin_id'])->toBeNull();
+
+    $cpNone = makeResolveCp($company, CustomerPricingMode::None);
+    $pvp = app(ResolveEffectiveCustomerPricing::class)->handle($cpNone);
+    expect($pvp['tariff_id'])->toBeNull()
+        ->and($pvp['profit_margin_id'])->toBeNull();
 });
 
 it('no añade UI ni rutas del motor', function () {

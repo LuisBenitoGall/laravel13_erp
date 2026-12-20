@@ -256,7 +256,10 @@ it('Edit expone current_price, price_history, default_currency y UI', function (
             ->where('price_history.0.currency.symbol', '€')
             ->where('default_currency.id', $eur->id)
             ->where('default_currency.symbol', '€')
-            ->where('can.manage_prices', true));
+            ->where('can.manage_prices', true)
+            ->where('can.manage_premium', true)
+            ->has('premium_tariffs')
+            ->has('premium_profit_margins'));
 
     $companyWithoutCurrency = Company::factory()->create();
     actingCatalogueUser($companyWithoutCurrency);
@@ -266,7 +269,9 @@ it('Edit expone current_price, price_history, default_currency y UI', function (
         ->assertOk()
         ->assertInertia(fn (Assert $page) => $page
             ->component('Catalog/Products/Edit')
-            ->where('default_currency', null));
+            ->where('default_currency', null)
+            ->where('premium_tariffs', [])
+            ->where('premium_profit_margins', []));
 
     $edit = (string) file_get_contents(resource_path('js/Pages/Catalog/Products/Edit.tsx'));
     $panel = (string) file_get_contents(resource_path('js/Pages/Catalog/Products/components/ProductPricesPanel.tsx'));
@@ -290,6 +295,10 @@ it('Edit expone current_price, price_history, default_currency y UI', function (
         ->and($panel)->toContain('precios_precio_actual')
         ->and($panel)->toContain('precio_coste_referencia')
         ->and($panel)->toContain('precio_venta_base')
+        ->and($panel)->toContain('product-premium-rates-panel')
+        ->and($panel)->toContain('product-premium-tariffs')
+        ->and($panel)->toContain('product-premium-margins')
+        ->and($panel)->toContain('bg-amber-100')
         ->and($panel)->not->toContain('md:grid-cols-2')
         ->and($panel)->not->toContain("t('fecha')")
         ->and($panel)->not->toContain('Coste de referencia')

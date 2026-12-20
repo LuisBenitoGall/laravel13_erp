@@ -10,6 +10,7 @@ use Database\Factories\TariffFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
 /**
@@ -48,6 +49,12 @@ class Tariff extends Model
     public function company(): BelongsTo
     {
         return $this->belongsTo(Company::class);
+    }
+
+    /** @return HasMany<TariffProductExclusion, $this> */
+    public function tariffProductExclusions(): HasMany
+    {
+        return $this->hasMany(TariffProductExclusion::class);
     }
 
     protected static function newFactory(): TariffFactory

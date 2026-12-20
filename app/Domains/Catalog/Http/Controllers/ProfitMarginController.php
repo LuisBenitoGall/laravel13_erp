@@ -13,6 +13,7 @@ use App\Domains\Catalog\Http\Requests\UpdateProfitMarginRequest;
 use App\Domains\Catalog\Http\Requests\UpdateProfitMarginStatusRequest;
 use App\Domains\Catalog\Http\Resources\ProfitMarginResource;
 use App\Domains\Catalog\Models\ProfitMargin;
+use App\Domains\Catalog\Support\PremiumProductInertiaData;
 use App\Http\Controllers\Controller;
 use App\Support\Table\ActiveFirstOrder;
 use App\Support\Table\TableBuilder;
@@ -68,6 +69,10 @@ class ProfitMarginController extends Controller
 
         return Inertia::render('Catalog/ProfitMargins/Edit', [
             'profitMargin' => ProfitMarginResource::make($profitMargin)->resolve(),
+            'premium_products' => PremiumProductInertiaData::forProfitMargin($profitMargin),
+            'can' => [
+                'update' => request()->user()?->can('update', $profitMargin) ?? false,
+            ],
         ]);
     }
 

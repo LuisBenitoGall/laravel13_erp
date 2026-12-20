@@ -207,7 +207,9 @@ it('resolve margin lee % del pool default; sin default → PVP', function () {
     expect($effective['mode'])->toBe(CustomerPricingMode::Margin)
         ->and($effective['is_pvp'])->toBeFalse()
         ->and($effective['margin_rate'])->toBe('25.0000')
-        ->and($effective['source'])->toBe('customer');
+        ->and($effective['source'])->toBe('customer')
+        ->and($effective['profit_margin_id'])->toBe($margin->id)
+        ->and($effective['tariff_id'])->toBeNull();
 
     CustomerProviderProfitMargin::query()->where('customer_provider_id', $cp->id)->delete();
     $cp->forceFill(['pricing_mode' => CustomerPricingMode::Margin])->save();
@@ -216,7 +218,9 @@ it('resolve margin lee % del pool default; sin default → PVP', function () {
 
     expect($empty['is_pvp'])->toBeTrue()
         ->and($empty['margin_rate'])->toBeNull()
-        ->and($empty['source'])->toBe('pvp');
+        ->and($empty['source'])->toBe('pvp')
+        ->and($empty['profit_margin_id'])->toBeNull()
+        ->and($empty['tariff_id'])->toBeNull();
 });
 
 it('Edit cliente expone assigned_profit_margins; Providers/Edit sin márgenes ni radio', function () {

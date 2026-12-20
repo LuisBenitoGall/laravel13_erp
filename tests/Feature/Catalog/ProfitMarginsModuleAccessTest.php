@@ -9,6 +9,7 @@ use App\Domains\Admin\Models\Functionality;
 use App\Domains\Admin\Models\Module;
 use App\Domains\Admin\Models\Role;
 use App\Domains\Admin\Services\MenuBuilder;
+use App\Domains\Catalog\Models\ProfitMargin;
 use App\Models\User;
 use Database\Seeders\AdminCatalogSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -163,3 +164,21 @@ it('V-21 permite profit-margins con capas y permiso', function (string $route) {
 
     $this->get(route($route))->assertOk();
 })->with('profit-margins routes');
+
+it('V-21 cubre options Premium de margen', function () {
+    $company = Company::factory()->create();
+    $user = actingProfitMarginsUser($company);
+    $margin = ProfitMargin::factory()->create(['company_id' => $company->id]);
+
+    $this->get(route('products.profit-margins.premium-products.options', $margin))->assertOk();
+
+    $user->revokePermissionTo('profit-margins.update');
+    $user->unsetRelation('permissions');
+    $this->get(route('products.profit-margins.premium-products.options', $margin))->assertForbidden();
+
+    $user->givePermissionTo(Permission::findOrCreate('profit-margins.update'));
+    $user->unsetRelation('permissions');
+
+    Module::query()->where('slug', 'products')->update(['status' => ModuleStatus::Inactive]);
+    $this->get(route('products.profit-margins.premium-products.options', $margin))->assertForbidden();
+});

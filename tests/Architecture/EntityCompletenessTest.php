@@ -107,16 +107,20 @@ it('EntityCompleteness: todos los modelos de dominio tienen artefactos Siempre',
             database_path("factories/{$entity}Factory.php"),
             app_path("Domains/{$domain}/Http/Requests/Store{$entity}Request.php"),
             app_path("Domains/{$domain}/Http/Requests/Update{$entity}Request.php"),
-            app_path("Domains/{$domain}/Http/Requests/{$entity}TableRequest.php"),
             app_path("Domains/{$domain}/Http/Resources/{$entity}Resource.php"),
             app_path("Domains/{$domain}/Http/Controllers/{$entity}Controller.php"),
             base_path("tests/Feature/{$domain}/{$entity}Test.php"),
             resource_path("js/types/{$domainSnake}.d.ts"),
         ];
 
-        // CRUD anidado sin Index genérico: Functionality (Module Edit), WorksiteLocation (tab Direcciones del Edit Worksite).
-        if (! in_array($entity, ['Functionality', 'WorksiteLocation'], true)) {
+        // CRUD anidado sin Index genérico: Functionality (Module Edit), WorksiteLocation (tab Direcciones del Edit Worksite), Premium nested en Edit tarifa/margen.
+        if (! in_array($entity, ['Functionality', 'WorksiteLocation', 'TariffProductExclusion', 'ProfitMarginProductExclusion'], true)) {
             $required[] = resource_path("js/Pages/{$domain}/{$entityPlural}/Index.tsx");
+        }
+
+        // D4: tab Premium = tabla de detalle, no ServerTable; no exigir *TableRequest.
+        if (! in_array($entity, ['TariffProductExclusion', 'ProfitMarginProductExclusion'], true)) {
+            $required[] = app_path("Domains/{$domain}/Http/Requests/{$entity}TableRequest.php");
         }
 
         foreach ($required as $path) {

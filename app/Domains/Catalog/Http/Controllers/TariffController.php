@@ -13,6 +13,7 @@ use App\Domains\Catalog\Http\Requests\UpdateTariffRequest;
 use App\Domains\Catalog\Http\Requests\UpdateTariffStatusRequest;
 use App\Domains\Catalog\Http\Resources\TariffResource;
 use App\Domains\Catalog\Models\Tariff;
+use App\Domains\Catalog\Support\PremiumProductInertiaData;
 use App\Http\Controllers\Controller;
 use App\Support\Table\ActiveFirstOrder;
 use App\Support\Table\TableBuilder;
@@ -68,6 +69,10 @@ class TariffController extends Controller
 
         return Inertia::render('Catalog/Tariffs/Edit', [
             'tariff' => TariffResource::make($tariff)->resolve(),
+            'premium_products' => PremiumProductInertiaData::forTariff($tariff),
+            'can' => [
+                'update' => request()->user()?->can('update', $tariff) ?? false,
+            ],
         ]);
     }
 

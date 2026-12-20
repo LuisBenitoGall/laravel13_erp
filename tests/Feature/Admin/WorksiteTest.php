@@ -272,7 +272,7 @@ it('permisos worksites.* gobiernan el CRUD (V-07)', function () {
     expect($row->fresh()->trashed())->toBeFalse();
 });
 
-it('Index/Create/Edit Inertia sin UI de tarifas y sin CRUD nested bajo clientes', function () {
+it('Index/Create/Edit Inertia sin UI de tarifas', function () {
     $company = Company::factory()->create(['status' => CompanyStatus::Active]);
     actingWorksiteUser($company);
     $row = Worksite::factory()->billingCenter()->create(['company_id' => $company->id, 'name' => 'CC Beta']);
@@ -294,7 +294,10 @@ it('Index/Create/Edit Inertia sin UI de tarifas y sin CRUD nested bajo clientes'
             ->where('worksite.created_by_name', auth()->user()?->name)
             ->where('worksite.updated_by_name', auth()->user()?->name)
             ->missing('worksite.discount_rates')
-            ->missing('worksite.margin_rate'));
+            ->missing('worksite.margin_rate')
+            ->missing('assigned_tariffs')
+            ->missing('tariff_options')
+            ->missing('can.manage_tariffs'));
 
     $this->getJson(route('admin.worksites.table', [
         'filter' => [
@@ -305,16 +308,17 @@ it('Index/Create/Edit Inertia sin UI de tarifas y sin CRUD nested bajo clientes'
         ->assertOk()
         ->assertJsonPath('data.0.name', 'CC Beta');
 
-    expect(Route::has('admin.customers.worksites.index'))->toBeFalse()
-        ->and(collect(Route::getRoutes())->contains(
-            fn ($route) => str_contains($route->uri(), 'customers/{customerProvider}/worksites'),
-        ))->toBeFalse()
+    expect(Route::has('admin.customers.worksites.table'))->toBeTrue()
         ->and(file_exists(resource_path('js/Pages/Admin/Customers/Worksites')))->toBeFalse();
 
     $form = (string) file_get_contents(resource_path('js/Pages/Admin/Worksites/components/WorksiteForm.tsx'));
     $editCustomer = (string) file_get_contents(resource_path('js/Pages/Admin/Customers/Edit.tsx'));
+    $editMaster = (string) file_get_contents(resource_path('js/Pages/Admin/Worksites/Edit.tsx'));
     expect($form)->not->toContain('discount_rates')
         ->and($form)->not->toContain('margin_rate')
         ->and($form)->toContain('FormHelpScope')
-        ->and($editCustomer)->not->toContain('/worksites');
+        ->and($editCustomer)->toContain('CommercialLinkWorksitesTab')
+        ->and($editMaster)->not->toContain('WorksiteTariffsPanel')
+        ->and($editMaster)->not->toContain('assigned_tariffs')
+        ->and($editMaster)->not->toContain("id: 'tariffs'");
 });

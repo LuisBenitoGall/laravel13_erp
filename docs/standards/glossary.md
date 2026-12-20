@@ -107,11 +107,14 @@
 | Module Account | Module slug `account` | — | Basic; antes `cuenta` |
 | Module Settings | Module slug `settings` | — | AdminOnly; antes `configuracion` |
 | Module HR | Module slug `rrhh` | — | Optional; ruta `/rrhh` |
-| Margen de beneficio | `ProfitMargin` | Profit margin | Maestro `profit_margins` (margen % nombrado); asignación N+default a CP vía `CustomerProviderProfitMargin` (Edit cliente); CC×margen = futuro; ≠ margen de pedido |
+| Margen de beneficio | `ProfitMargin` | Profit margin | Maestro `profit_margins` (margen % nombrado); asignación N+default a CP vía `CustomerProviderProfitMargin` y a CC×provider vía `WorksiteProviderProfitMargin`; ≠ margen de pedido |
 | Tarifa | `Tariff` | Tariff | Maestro `tariffs` (descuento % sobre PVP); asignación N+default a CP vía `CustomerProviderTariff` (Edit cliente) y a CC×provider vía `WorksiteProviderTariff`; ≠ `ExchangeRate` |
-| Asignación tarifa cliente | `CustomerProviderTariff` | Customer provider tariff | Pivote `customer_provider_tariffs` (CP × Tariff + `is_default`); % siempre desde maestro; sin `discount_rates` libres en CP |
-| Asignación margen cliente | `CustomerProviderProfitMargin` | Customer provider profit margin | Pivote `customer_provider_profit_margins` (CP × ProfitMargin + `is_default`); % desde maestro; sin `margin_rate` libre en CP |
-| Asignación tarifa centro de coste | `WorksiteProviderTariff` | Worksite provider tariff | Pivote `worksite_provider_tariffs` (Worksite × provider × Tariff + `is_default`); `provider_id` = sesión en mutaciones; cascada resolve CC→CP→PVP; sin rates en fila `worksites` |
+| Asignación tarifa cliente | `CustomerProviderTariff` | Customer provider tariff | Pivote `customer_provider_tariffs` (CP × Tariff + `is_default`); % desde maestro salvo Producto Premium de esa tarifa×producto; sin `discount_rates` libres en CP |
+| Asignación margen cliente | `CustomerProviderProfitMargin` | Customer provider profit margin | Pivote `customer_provider_profit_margins` (CP × ProfitMargin + `is_default`); % desde maestro salvo Producto Premium de ese margen×producto; sin `margin_rate` libre en CP |
+| Asignación tarifa centro de coste | `WorksiteProviderTariff` | Worksite provider tariff | Pivote `worksite_provider_tariffs` (Worksite × provider × Tariff + `is_default`); `provider_id` = sesión en mutaciones; cascada resolve CC→CP→PVP; % Premium de esa tarifa×producto si existe; sin rates en fila `worksites` |
+| Asignación margen centro de coste | `WorksiteProviderProfitMargin` | Worksite provider profit margin | Pivote `worksite_provider_profit_margins` (Worksite × provider × ProfitMargin + `is_default`); cascada margin CC→CP→PVP; % Premium de ese margen×producto si existe; modal desde Acciones tab CC Edit cliente |
+| Producto Premium (tarifa) | `TariffProductExclusion` | Premium tariff product | % descuento propio de un producto en una tarifa (`tariff_product_exclusions`); UI «Productos Premium»; interno exclusión; ≠ checkbox PVP global |
+| Producto Premium (margen) | `ProfitMarginProductExclusion` | Premium margin product | % margen propio de un producto en un margen (`profit_margin_product_exclusions`); UI «Productos Premium» |
 | Precio (histórico) | `ProductPrice` | ProductPrices | Singular en v2 |
 | Familia | `Family` | Family | Dominio Catalog; tabla `families`; Functionality `families`; vínculo Product 0..1 vía `products.family_id` |
 | Categoría (producto) | `Category` | Category | Dominio Catalog; tabla `categories`; árbol N (`parent_id`); Functionality `categories`; pivote `category_product` (Product 0..N); Family↔Category pendiente |

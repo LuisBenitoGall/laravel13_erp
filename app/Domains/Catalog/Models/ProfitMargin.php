@@ -10,10 +10,11 @@ use Database\Factories\ProfitMarginFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
 /**
- * Margen de beneficio de la company en sesión (maestro; asignación CP/CC = futuro).
+ * Margen de beneficio de la company en sesión (maestro; asignación N+default a CP y CC×provider = hecha).
  *
  * @property int $id
  * @property int $company_id
@@ -48,6 +49,12 @@ class ProfitMargin extends Model
     public function company(): BelongsTo
     {
         return $this->belongsTo(Company::class);
+    }
+
+    /** @return HasMany<ProfitMarginProductExclusion, $this> */
+    public function profitMarginProductExclusions(): HasMany
+    {
+        return $this->hasMany(ProfitMarginProductExclusion::class);
     }
 
     protected static function newFactory(): ProfitMarginFactory

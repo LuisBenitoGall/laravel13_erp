@@ -51,6 +51,7 @@ use App\Domains\Admin\Http\Controllers\VatTypeController;
 use App\Domains\Admin\Http\Controllers\WorkplaceController;
 use App\Domains\Admin\Http\Controllers\WorksiteController;
 use App\Domains\Admin\Http\Controllers\WorksiteLocationController;
+use App\Domains\Admin\Http\Controllers\WorksiteProviderProfitMarginController;
 use App\Domains\Admin\Http\Controllers\WorksiteProviderTariffController;
 use App\Http\Controllers\AccountController as CompanyAccountPortalController;
 use App\Http\Controllers\DashboardController;
@@ -537,7 +538,7 @@ Route::middleware(['auth', 'company', 'module:companies'])->prefix('companies')-
     Route::patch('worksites/{worksite}/status', [WorksiteController::class, 'updateStatus'])
         ->name('worksites.status');
 
-    // Pool tarifas CC×provider (provider = sesión); authz dueño o commercial-link manage.
+    // Pool tarifas CC×provider (provider = sesión); authz commercial-link (modal Edit cliente).
     Route::prefix('worksites/{worksite}/tariffs')
         ->whereNumber('worksite')
         ->name('worksites.tariffs.')
@@ -549,6 +550,21 @@ Route::middleware(['auth', 'company', 'module:companies'])->prefix('companies')-
                 ->name('update');
             Route::delete('{worksiteProviderTariff}', [WorksiteProviderTariffController::class, 'destroy'])
                 ->whereNumber('worksiteProviderTariff')
+                ->name('destroy');
+        });
+
+    // Pool márgenes CC×provider (provider = sesión); authz commercial-link (modal Edit cliente).
+    Route::prefix('worksites/{worksite}/profit-margins')
+        ->whereNumber('worksite')
+        ->name('worksites.profit-margins.')
+        ->group(function () {
+            Route::get('/', [WorksiteProviderProfitMarginController::class, 'index'])->name('index');
+            Route::post('/', [WorksiteProviderProfitMarginController::class, 'store'])->name('store');
+            Route::put('{worksiteProviderProfitMargin}', [WorksiteProviderProfitMarginController::class, 'update'])
+                ->whereNumber('worksiteProviderProfitMargin')
+                ->name('update');
+            Route::delete('{worksiteProviderProfitMargin}', [WorksiteProviderProfitMarginController::class, 'destroy'])
+                ->whereNumber('worksiteProviderProfitMargin')
                 ->name('destroy');
         });
 

@@ -117,6 +117,18 @@ class Product extends Model
             ->where('status', ProductPriceStatus::Current);
     }
 
+    /** @return HasMany<TariffProductExclusion, $this> */
+    public function tariffProductExclusions(): HasMany
+    {
+        return $this->hasMany(TariffProductExclusion::class);
+    }
+
+    /** @return HasMany<ProfitMarginProductExclusion, $this> */
+    public function profitMarginProductExclusions(): HasMany
+    {
+        return $this->hasMany(ProfitMarginProductExclusion::class);
+    }
+
     /** @return BelongsToMany<Unit, $this> */
     public function units(): BelongsToMany
     {

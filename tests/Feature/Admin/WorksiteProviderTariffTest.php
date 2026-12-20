@@ -79,6 +79,36 @@ function makeWorksiteForProvider(Company $provider): Worksite
     ]);
 }
 
+function actingWorksiteTariffLinkUser(Company $company): User
+{
+    return actingWorksiteTariffUser($company, [
+        'companies.access',
+        'customers.update',
+        'worksites.view',
+        'worksites.update',
+    ]);
+}
+
+function makeTutoredWorksiteForTariffProvider(Company $provider): Worksite
+{
+    $tutored = app(CreateTutoredCompany::class)->handle(
+        [
+            'name' => 'Tutelada pool tarifas '.fake()->unique()->numerify('####'),
+            'nif' => 'B'.fake()->unique()->numerify('########'),
+        ],
+        $provider,
+    );
+    CustomerProvider::factory()->create([
+        'provider_id' => $provider->id,
+        'customer_id' => $tutored->id,
+    ]);
+
+    return Worksite::factory()->create([
+        'company_id' => $tutored->id,
+        'status' => WorksiteStatus::Active,
+    ]);
+}
+
 it('expone rutas admin.worksites.tariffs.*', function () {
     expect(Route::has('admin.worksites.tariffs.index'))->toBeTrue()
         ->and(Route::has('admin.worksites.tariffs.store'))->toBeTrue()
@@ -88,8 +118,8 @@ it('expone rutas admin.worksites.tariffs.*', function () {
 
 it('asigna primera tarifa como default sin sync pricing_mode del CP', function () {
     $company = Company::factory()->create(['status' => CompanyStatus::Active]);
-    actingWorksiteTariffUser($company);
-    $worksite = makeWorksiteForProvider($company);
+    actingWorksiteTariffLinkUser($company);
+    $worksite = makeTutoredWorksiteForTariffProvider($company);
     $cp = CustomerProvider::factory()->create([
         'provider_id' => $company->id,
         'customer_id' => Company::factory()->create(['status' => CompanyStatus::Active])->id,
@@ -117,8 +147,8 @@ it('asigna primera tarifa como default sin sync pricing_mode del CP', function (
 
 it('segunda tarifa mantiene un solo default; duplicado rechazado', function () {
     $company = Company::factory()->create(['status' => CompanyStatus::Active]);
-    actingWorksiteTariffUser($company);
-    $worksite = makeWorksiteForProvider($company);
+    actingWorksiteTariffLinkUser($company);
+    $worksite = makeTutoredWorksiteForTariffProvider($company);
     $tariffA = Tariff::factory()->create(['company_id' => $company->id, 'status' => TariffStatus::Active]);
     $tariffB = Tariff::factory()->create(['company_id' => $company->id, 'status' => TariffStatus::Active]);
 
@@ -128,7 +158,7 @@ it('segunda tarifa mantiene un solo default; duplicado rechazado', function () {
     expect(WorksiteProviderTariff::query()->where('worksite_id', $worksite->id)->count())->toBe(2)
         ->and(WorksiteProviderTariff::query()->where('worksite_id', $worksite->id)->where('is_default', true)->count())->toBe(1);
 
-    $this->from(route('admin.worksites.edit', $worksite))
+    $this->from(route('admin.customers.index'))
         ->post(route('admin.worksites.tariffs.store', $worksite), ['tariff_id' => $tariffA->id])
         ->assertRedirect()
         ->assertSessionHasErrors('tariff_id');
@@ -136,8 +166,8 @@ it('segunda tarifa mantiene un solo default; duplicado rechazado', function () {
 
 it('marca default y detach promueve otra del mismo par', function () {
     $company = Company::factory()->create(['status' => CompanyStatus::Active]);
-    actingWorksiteTariffUser($company);
-    $worksite = makeWorksiteForProvider($company);
+    actingWorksiteTariffLinkUser($company);
+    $worksite = makeTutoredWorksiteForTariffProvider($company);
     $tariffA = Tariff::factory()->create(['company_id' => $company->id, 'status' => TariffStatus::Active]);
     $tariffB = Tariff::factory()->create(['company_id' => $company->id, 'status' => TariffStatus::Active]);
 
@@ -163,17 +193,17 @@ it('marca default y detach promueve otra del mismo par', function () {
 it('rechaza tarifa de otra company o Inactive', function () {
     $company = Company::factory()->create(['status' => CompanyStatus::Active]);
     $other = Company::factory()->create(['status' => CompanyStatus::Active]);
-    actingWorksiteTariffUser($company);
-    $worksite = makeWorksiteForProvider($company);
+    actingWorksiteTariffLinkUser($company);
+    $worksite = makeTutoredWorksiteForTariffProvider($company);
 
     $foreign = Tariff::factory()->create(['company_id' => $other->id, 'status' => TariffStatus::Active]);
     $inactive = Tariff::factory()->inactive()->create(['company_id' => $company->id]);
 
-    $this->from(route('admin.worksites.edit', $worksite))
+    $this->from(route('admin.customers.index'))
         ->post(route('admin.worksites.tariffs.store', $worksite), ['tariff_id' => $foreign->id])
         ->assertSessionHasErrors('tariff_id');
 
-    $this->from(route('admin.worksites.edit', $worksite))
+    $this->from(route('admin.customers.index'))
         ->post(route('admin.worksites.tariffs.store', $worksite), ['tariff_id' => $inactive->id])
         ->assertSessionHasErrors('tariff_id');
 });
@@ -235,13 +265,17 @@ it('cascada resolve CC → CP → PVP y StartingSalePrice usa worksite', functio
 
     $withoutWs = app(ResolveEffectiveCustomerPricing::class)->handle($cp, $worksite);
     expect($withoutWs['source'])->toBe('customer')
-        ->and($withoutWs['discount_rates'])->toBe(['10.0000']);
+        ->and($withoutWs['discount_rates'])->toBe(['10.0000'])
+        ->and($withoutWs['tariff_id'])->toBe($cpTariff->id)
+        ->and($withoutWs['profit_margin_id'])->toBeNull();
 
     app(AssignWorksiteProviderTariff::class)->handle($worksite, $wsTariff->id);
 
     $withWs = app(ResolveEffectiveCustomerPricing::class)->handle($cp, $worksite);
     expect($withWs['source'])->toBe('worksite')
-        ->and($withWs['discount_rates'])->toBe(['20.0000']);
+        ->and($withWs['discount_rates'])->toBe(['20.0000'])
+        ->and($withWs['tariff_id'])->toBe($wsTariff->id)
+        ->and($withWs['profit_margin_id'])->toBeNull();
 
     $product = Product::factory()->create(['company_id' => $company->id]);
     ProductPrice::factory()->forProduct($product)->current()->create([
@@ -257,11 +291,11 @@ it('cascada resolve CC → CP → PVP y StartingSalePrice usa worksite', functio
         ->and($sale['breakdown']['discount_rates'])->toBe(['20.0000']);
 });
 
-it('Edit Worksite expone assigned_tariffs; Providers sin showTariffs', function () {
+it('Edit Worksite maestro sin props ni UI de pool; modal cliente intacto', function () {
     $company = Company::factory()->create(['status' => CompanyStatus::Active]);
     actingWorksiteTariffUser($company);
     $worksite = makeWorksiteForProvider($company);
-    $tariff = Tariff::factory()->create([
+    Tariff::factory()->create([
         'company_id' => $company->id,
         'name' => 'Obra especial',
         'discount_rate' => '8.5',
@@ -272,30 +306,20 @@ it('Edit Worksite expone assigned_tariffs; Providers sin showTariffs', function 
         ->assertOk()
         ->assertInertia(fn ($page) => $page
             ->component('Admin/Worksites/Edit')
-            ->has('assigned_tariffs', 0)
-            ->has('tariff_options', 1)
-            ->where('tariff_options.0.value', (string) $tariff->id));
-
-    app(AssignWorksiteProviderTariff::class)->handle($worksite, $tariff->id);
-
-    $this->get(route('admin.worksites.edit', $worksite))
-        ->assertOk()
-        ->assertInertia(fn ($page) => $page
-            ->has('assigned_tariffs', 1)
-            ->where('assigned_tariffs.0.is_default', true)
-            ->where('assigned_tariffs.0.discount_rate', '8.5000')
-            ->has('tariff_options', 0));
+            ->missing('assigned_tariffs')
+            ->missing('tariff_options')
+            ->missing('can.manage_tariffs'));
 
     $providersEdit = File::get(resource_path('js/Pages/Admin/Providers/Edit.tsx'));
     $customersEdit = File::get(resource_path('js/Pages/Admin/Customers/Edit.tsx'));
     $customerTariffsPanel = File::get(resource_path('js/Pages/Admin/Customers/components/CustomerTariffsPanel.tsx'));
     $worksiteTariffsDialog = File::get(resource_path('js/Pages/Admin/Worksites/components/WorksiteTariffsDialog.tsx'));
     $worksitesTab = File::get(resource_path('js/Pages/Admin/Customers/components/CommercialLinkWorksitesTab.tsx'));
-    $worksiteTariffsPanel = File::get(resource_path('js/Pages/Admin/Worksites/components/WorksiteTariffsPanel.tsx'));
+    $worksitesEdit = File::get(resource_path('js/Pages/Admin/Worksites/Edit.tsx'));
     $tariffPoolHook = File::get(resource_path('js/Pages/Admin/Worksites/hooks/useWorksiteTariffPool.ts'));
 
-    expect($providersEdit)->not->toContain('showTariffs')
-        ->and($customersEdit)->toContain('showTariffs')
+    expect($providersEdit)->not->toContain('pricingMode')
+        ->and($customersEdit)->toContain('pricingMode={customer.pricing_mode}')
         ->and($customerTariffsPanel)->toContain('ConfirmDialog')
         ->and($customerTariffsPanel)->toContain('Star')
         ->and($customerTariffsPanel)->toContain('Trash2')
@@ -305,21 +329,48 @@ it('Edit Worksite expone assigned_tariffs; Providers sin showTariffs', function 
         ->and($worksiteTariffsDialog)->toContain('marcar_por_defecto')
         ->and($worksiteTariffsDialog)->toContain('<table')
         ->and($worksitesTab)->toContain('WorksiteTariffsDialog')
+        ->and($worksitesTab)->toContain('pricingMode')
         ->and($worksitesTab)->not->toContain('WorksiteTariffsPanel')
-        ->and($worksiteTariffsPanel)->toContain('useWorksiteTariffPool')
+        ->and($worksitesEdit)->not->toContain('WorksiteTariffsPanel')
+        ->and($worksitesEdit)->not->toContain('assigned_tariffs')
+        ->and($worksitesEdit)->not->toContain("id: 'tariffs'")
+        ->and(File::exists(resource_path('js/Pages/Admin/Worksites/components/WorksiteTariffsPanel.tsx')))->toBeFalse()
         ->and($worksiteTariffsDialog)->toContain('useWorksiteTariffPool')
         ->and($tariffPoolHook)->toContain('getJson');
 });
 
 it('403 sin worksites.update al mutar pool', function () {
     $company = Company::factory()->create(['status' => CompanyStatus::Active]);
-    actingWorksiteTariffUser($company, ['companies.access', 'worksites.view']);
-    $worksite = makeWorksiteForProvider($company);
+    actingWorksiteTariffUser($company, ['companies.access', 'customers.update', 'worksites.view']);
+    $worksite = makeTutoredWorksiteForTariffProvider($company);
     $tariff = Tariff::factory()->create(['company_id' => $company->id, 'status' => TariffStatus::Active]);
 
     $this->post(route('admin.worksites.tariffs.store', $worksite), [
         'tariff_id' => $tariff->id,
     ])->assertForbidden();
+});
+
+it('403 dueño sobre CC propio al mutar o listar pool de tarifas', function () {
+    $company = Company::factory()->create(['status' => CompanyStatus::Active]);
+    actingWorksiteTariffUser($company);
+    $worksite = makeWorksiteForProvider($company);
+    $tariff = Tariff::factory()->create(['company_id' => $company->id, 'status' => TariffStatus::Active]);
+    $assignment = WorksiteProviderTariff::factory()->default()->create([
+        'worksite_id' => $worksite->id,
+        'provider_id' => $company->id,
+        'tariff_id' => $tariff->id,
+    ]);
+
+    $this->getJson(route('admin.worksites.tariffs.index', $worksite))->assertForbidden();
+    $this->post(route('admin.worksites.tariffs.store', $worksite), [
+        'tariff_id' => $tariff->id,
+    ])->assertForbidden();
+    $this->put(route('admin.worksites.tariffs.update', [$worksite, $assignment]), [
+        'is_default' => true,
+    ])->assertForbidden();
+    $this->delete(route('admin.worksites.tariffs.destroy', [$worksite, $assignment]))->assertForbidden();
+
+    expect(WorksiteProviderTariff::query()->whereKey($assignment->id)->exists())->toBeTrue();
 });
 
 it('tutor muta pool sobre CC de tutelada vía commercial-link (sin Policy update del CC)', function () {

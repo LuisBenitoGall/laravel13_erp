@@ -8,8 +8,9 @@ use App\Models\User;
 use App\Support\Tenancy\CurrentCompany;
 
 /**
- * Authz mutación pool CC×provider: dueño del CC (WorksitePolicy) o
- * gestión commercial-link (tutora/propia) sobre la company del CC.
+ * Authz pool CC×provider: solo circuito commercial-link
+ * (sesión = proveedor; CC de la contraparte; manage de worksites del vínculo).
+ * El dueño del CC de sesión no muta ni lista el pool de venta.
  */
 final class WorksiteTariffAuthorization
 {
@@ -17,10 +18,6 @@ final class WorksiteTariffAuthorization
     {
         if ($user === null) {
             return false;
-        }
-
-        if ($user->can('update', $worksite)) {
-            return true;
         }
 
         $sessionId = app(CurrentCompany::class)->id();

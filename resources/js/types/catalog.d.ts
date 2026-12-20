@@ -134,3 +134,21 @@ export interface ProductPriceItem {
     created_at: string | null;
     updated_at: string | null;
 }
+
+export interface PremiumProductRow {
+    id: number;
+    product_id: number;
+    product_ref: string | null;
+    product_name: string;
+    discount_rate?: string;
+    margin_rate?: string;
+}
+
+export interface ProductPremiumMasterRow {
+    id: number;
+    name: string;
+    status: string;
+    master_rate: string;
+    rate: string;
+    is_premium: boolean;
+}
