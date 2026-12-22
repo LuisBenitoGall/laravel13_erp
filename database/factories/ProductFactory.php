@@ -23,6 +23,8 @@ class ProductFactory extends Factory
             'status' => ProductStatus::Inactive,
             'moq' => '1.00',
             'sale_increment' => '1.00',
+            'stock_management' => false,
+            'batch_management' => false,
         ];
     }
 

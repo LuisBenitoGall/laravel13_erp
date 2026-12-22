@@ -119,11 +119,15 @@
 | Familia | `Family` | Family | Dominio Catalog; tabla `families`; Functionality `families`; vínculo Product 0..1 vía `products.family_id` |
 | Categoría (producto) | `Category` | Category | Dominio Catalog; tabla `categories`; árbol N (`parent_id`); Functionality `categories`; pivote `category_product` (Product 0..N); Family↔Category pendiente |
 | Etiqueta (catálogo) | `Tag` | Tag | Dominio Catalog; tabla `tags`; Functionality `tags`; plano; ≠ CSV v1; pivote `product_tag` (Product 0..N); quick-create Active desde ficha Product |
-| Almacén | `Store` | Store | Continuidad v1 (no `Warehouse`) |
+| Almacén | `Store` | Store | Continuidad v1 (no `Warehouse`). Dominio Inventory; tabla `stores`; Functionality `stores`; Module `stocks` |
+| Tipo de almacén | `StoreType` | type `r`/`i`/`c` | Enum PHP: `regular` / `incident` / `internal_consumption` |
+| Principal (almacén) | `featured` | featured | ≤1 por company **y** tipología; manual; puede haber cero |
 | Kardex / movimiento stock | `Stock` (movimiento) | Stock | Histórico inmutable, sin soft delete |
 | Stock consolidado | `StockTotal` | StockTotal | |
 | Reserva de stock | `StockReserve` | StockReserve | |
 | Rotura de stock | `StockOut` | rotura | |
+| Gestión de stock (producto) | `stock_management` | stock_management | Bool en `products`; default `false`; solo `physical`; Edit General |
+| Gestión de lotes (producto) | `batch_management` | batch | Bool en `products`; default `false`; solo si `stock_management`; ≠ CRUD `Lot` |
 | Lote / Nº de serie | `Lot` / `SerialNumber` | ídem | |
 | Catálogo de proveedor | `ProductProvider` | ProductProviders | |
 

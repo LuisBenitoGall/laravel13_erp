@@ -9,6 +9,7 @@ import {
     Input,
     MultiSelect,
     Select,
+    Switch,
     type MultiSelectOption,
     type SelectOption,
 } from '@/Components/Form';
@@ -195,6 +196,8 @@ function EditFields({
         family_id: initial?.family_id != null ? String(initial.family_id) : '',
         category_ids: (initial?.category_ids ?? []).map(String),
         tag_ids: (initial?.tag_ids ?? []).map(String),
+        stock_management: Boolean(initial?.stock_management),
+        batch_management: Boolean(initial?.batch_management),
     });
 
     const statusOptions = useMemo(
@@ -223,7 +226,9 @@ function EditFields({
 
         // transform no encadena: no retorna el form (Inertia useForm).
         // Arrays vacíos se omiten en FormData → enviar '' para clear explícito.
-        form.transform(({ numbering_pattern_id, ...data }) => ({
+        const isPhysical = initial?.type === 'physical';
+
+        form.transform(({ numbering_pattern_id, stock_management, batch_management, ...data }) => ({
             ...data,
             ...(assignedRef === null && numbering_pattern_id !== ''
                 ? { numbering_pattern_id: Number(numbering_pattern_id) }
@@ -232,6 +237,12 @@ function EditFields({
             category_ids:
                 data.category_ids.length > 0 ? data.category_ids.map(Number) : '',
             tag_ids: data.tag_ids.length > 0 ? data.tag_ids.map(Number) : '',
+            ...(isPhysical
+                ? {
+                      stock_management,
+                      batch_management: stock_management ? batch_management : false,
+                  }
+                : {}),
         }));
         form.put(submitUrl, { preserveScroll: true });
     };
@@ -395,6 +406,53 @@ function EditFields({
                         onCreate={canCreateTags ? handleCreateTag : undefined}
                     />
                 </Field>
+
+                {initial?.type === 'physical' ? (
+                    <div className="flex flex-row flex-wrap items-start gap-x-8 gap-y-3">
+                        <Field
+                            label={t('gestion_stock')}
+                            htmlFor="product-stock-management"
+                            fieldKey="stock_management"
+                            error={form.errors.stock_management}
+                            tipAlign="center"
+                            className="w-auto"
+                        >
+                            <Switch
+                                id="product-stock-management"
+                                className="mt-1.5"
+                                checked={form.data.stock_management}
+                                disabled={form.processing}
+                                onCheckedChange={(checked) => {
+                                    form.setData((data) => ({
+                                        ...data,
+                                        stock_management: checked,
+                                        batch_management: checked ? data.batch_management : false,
+                                    }));
+                                }}
+                            />
+                        </Field>
+                        {form.data.stock_management ? (
+                            <Field
+                                label={t('gestion_lotes')}
+                                htmlFor="product-batch-management"
+                                fieldKey="batch_management"
+                                error={form.errors.batch_management}
+                                tipAlign="center"
+                                className="w-auto"
+                            >
+                                <Switch
+                                    id="product-batch-management"
+                                    className="mt-1.5"
+                                    checked={form.data.batch_management}
+                                    disabled={form.processing}
+                                    onCheckedChange={(checked) =>
+                                        form.setData('batch_management', checked)
+                                    }
+                                />
+                            </Field>
+                        ) : null}
+                    </div>
+                ) : null}
 
                 <FormActions>
                     <Button

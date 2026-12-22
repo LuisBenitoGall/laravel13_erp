@@ -161,7 +161,7 @@ sí es el momento de sincronizar derecho a activar/usar.
 **Toda Functionality del ERP autenticado vive bajo el segmento `/admin`.**
 Sin excepciones de “comodidad”, “ruta corta” ni “módulo leaf”.
 
-- `bootstrap/app.php` carga `routes/domains/{admin,catalog,hr}.php` **siempre**
+- `bootstrap/app.php` carga `routes/domains/{admin,catalog,hr,inventory}.php` **siempre**
   con `->prefix('admin')`. Prohibido registrar esos ficheros sin el prefijo.
 - Hrefs hardcodeados, endpoints `<ServerTable>`, favoritos
   (`PreferenceUrlNormalizer`), redirects y tests de Feature/Browser usan

@@ -4,6 +4,7 @@ namespace App\Domains\Catalog\Actions;
 
 use App\Domains\Admin\Actions\AllocateDocumentNumber;
 use App\Domains\Admin\Enums\NumberingDocType;
+use App\Domains\Catalog\Enums\ProductType;
 use App\Domains\Catalog\Models\Product;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -38,6 +39,8 @@ class UpdateProduct
                 $data['family_id'] = null;
             }
 
+            $data = $this->normalizeStockFlags($product, $data);
+
             $product->update($data);
 
             if ($patternId !== null) {
@@ -54,6 +57,43 @@ class UpdateProduct
 
             return $product->refresh();
         });
+    }
+
+    /**
+     * Servicio: ambos flags false. Físico sin stock: lotes false.
+     * Físico con stock: persiste `batch_management` del request si viene.
+     *
+     * @param  array<string, mixed>  $data
+     * @return array<string, mixed>
+     */
+    private function normalizeStockFlags(Product $product, array $data): array
+    {
+        if ($product->type === ProductType::Service) {
+            $data['stock_management'] = false;
+            $data['batch_management'] = false;
+
+            return $data;
+        }
+
+        $stock = array_key_exists('stock_management', $data)
+            ? (bool) $data['stock_management']
+            : (bool) $product->stock_management;
+
+        $data['stock_management'] = $stock;
+
+        if (! $stock) {
+            $data['batch_management'] = false;
+
+            return $data;
+        }
+
+        if (array_key_exists('batch_management', $data)) {
+            $data['batch_management'] = (bool) $data['batch_management'];
+        } else {
+            unset($data['batch_management']);
+        }
+
+        return $data;
     }
 
     /**

@@ -18,7 +18,8 @@
 > `c2026-12-07-pricing-resolve-engine` (Fase 4 motor en Admin),
 > `c2026-12-07-numbering-patterns-products` (patrones + `ref` /
 > `manual_ref`; motor `NumberingPattern` en Admin),
-> `c2026-12-20-catalogue-productos-premium` (Productos Premium tarifa/margen).
+> `c2026-12-20-catalogue-productos-premium` (Productos Premium tarifa/margen),
+> `c2026-12-22-catalogue-product-stock-flags` (flags stock/lotes en Product).
 > Dominio PHP: `App\Domains\Catalog`. Module SaaS **`products`** (Optional).
 > Functionalities: **`catalogue`** (Artículos → `/products`), **`families`**
 > (Familias → `/products/families`), **`categories`** (Categorías →
@@ -58,6 +59,10 @@
   pickers Active (+ ya vinculados); alta in situ de Tag Active si
   `tags.create` (`POST /products/tags/quick`). Create de producto sigue
   solo nombre+tipo.
+- **Flags stock/lotes** en Edit → General (solo `physical`):
+  `stock_management` y `batch_management`, default `false`. Sin stock,
+  lotes oculto y persistido `false`. Create no muestra flags. Guardado
+  con `catalogue.update` en este corte. Servicios quedan en `false`.
 - **ProductImage** / **ProductDoc**: tabs en Edit; disco `local` privado;
   elegibilidad fuera de Edit = Active ∧ public.
 - **Family** (`families`): maestro plano; slug auto; CRUD
@@ -105,6 +110,8 @@
 - Tarifas tipológicas A/B/C; resolución en pedido (Fases 4–5).
 - Thumbs en Index; MediaPicker/Galería; OCR/preview/versionado docs.
 - Consumo Sales/Inventory/Purchasing; entrega cross-company (R-TEN-10).
+- Kardex, CRUD de lotes, Functionality Batch, Index de flags,
+  candados al apagar flags con movimientos, lote único oculto.
 
 **Entra (Index):** filtros avanzados ServerTable en Artículos (`catalog.products`)
 con presets personales (máx. 5) + filterable name/type/status/familia/

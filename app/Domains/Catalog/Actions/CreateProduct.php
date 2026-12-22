@@ -12,8 +12,10 @@ class CreateProduct
     public function handle(array $data): Product
     {
         return DB::transaction(function () use ($data): Product {
-            unset($data['status']);
+            unset($data['status'], $data['stock_management'], $data['batch_management']);
             $data['status'] = ProductStatus::Inactive->value;
+            $data['stock_management'] = false;
+            $data['batch_management'] = false;
 
             return Product::query()->create($data);
         });

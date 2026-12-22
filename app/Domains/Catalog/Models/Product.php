@@ -33,6 +33,8 @@ use Illuminate\Database\Eloquent\SoftDeletes;
  * @property int|null $family_id
  * @property string $moq
  * @property string $sale_increment
+ * @property bool $stock_management
+ * @property bool $batch_management
  */
 class Product extends Model
 {
@@ -48,6 +50,8 @@ class Product extends Model
         'family_id',
         'moq',
         'sale_increment',
+        'stock_management',
+        'batch_management',
     ];
 
     protected function casts(): array
@@ -59,6 +63,8 @@ class Product extends Model
             'numbering_pattern_id' => 'integer',
             'moq' => 'decimal:2',
             'sale_increment' => 'decimal:2',
+            'stock_management' => 'boolean',
+            'batch_management' => 'boolean',
         ];
     }
 

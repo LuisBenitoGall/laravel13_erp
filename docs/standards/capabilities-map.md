@@ -53,12 +53,27 @@ Change: `c2026-11-26-catalogue-product-crud`. Ficha: `docs/modules/Catalog.md`.
 | Specs del change | `catalogue-module` · `catalogue-products` |
 | Reutilizar | ServerTable · form kit · `RecordEditLayout` / `RecordSummary` · AuthorizeBasicModules |
 | Skills | `new-module` · `tenancy-rbac` · `openspec-*` · `laravel-best-practices` · `form-layout-polish` · `inertia-react-development` |
-| Tests mínimos | R-TEN-05 · V-21 · Create→Inactive · type inmutable · soft delete |
-| No cargar | precios/familias/tarifas; Sales/Inventory; resto de Admin catalogs |
+| Tests mínimos | R-TEN-05 · V-21 · Create→Inactive · type inmutable · soft delete · flags stock/lotes solo physical + Edit |
+| No cargar | precios/familias/tarifas; Sales/Inventory (salvo flags Product); resto de Admin catalogs |
 
 Specs delta (mientras el change esté abierto):
 `openspec/changes/c2026-11-26-catalogue-product-crud/specs/catalogue-module/spec.md`,
 `…/catalogue-products/spec.md`. Tras archive: `openspec/specs/catalogue-*`.
+
+## Ejemplo de referencia: Inventory / Stocks (oleada 1)
+
+Change: `c2026-12-22-stocks-stores`. Ficha: `docs/modules/Inventory.md`.
+
+| Qué | Cargar |
+|---|---|
+| Dominio | `App\Domains\Inventory`; Module slug `stocks` (Optional); ruta `/admin/stocks/stores` |
+| Entidades | `Store` (`stores`, `StoreType`) |
+| Standards | kernel · playbook · module-map (Inventory→Admin D) · architecture · frontend · glossary (Store / StoreType) |
+| Specs del change | `stocks-module` · `inventory-stores` |
+| Reutilizar | ServerTable · form kit · cascada geo (lectura Town Admin) · UniqueSlug · Auditable |
+| Skills | `new-module` · `tenancy-rbac` · `openspec-*` · `laravel-best-practices` · `form-layout-polish` · `inertia-react-development` · `v1-reference` |
+| Tests mínimos | R-TEN-05 · V-21 · tipo obligatorio · featured por tipología · guarda tipo si featured · usable L×A×H |
+| No cargar | kardex/reservas/lotes; Catalog Product; Sales/Purchasing; resto de Admin catalogs |
 
 ## Mantenimiento
 

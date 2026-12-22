@@ -61,6 +61,7 @@ class RealignMenuCatalog
         'account' => ['company-modules', 'profile'],
         'rrhh' => ['contract-types', 'employees', 'calendars', 'day-types'],
         'products' => ['catalogue', 'families', 'categories', 'tags', 'tariffs', 'profit-margins', 'product-patterns'],
+        'stocks' => ['stores'],
     ];
 
     public function __construct(
@@ -91,12 +92,14 @@ class RealignMenuCatalog
             $this->ensureAccounts($modules['settings']);
             $this->ensureHrFunctionalities($modules['rrhh']);
             $this->ensureProductsFunctionalities($modules['products']);
+            $this->ensureStocksFunctionalities($modules['stocks']);
             $this->reassignFunctionalities($modules);
             $this->applyModuleSort($modules);
             $this->applySettingsFunctionalitySort();
             $this->applyCompaniesFunctionalitySort();
             $this->applyHrFunctionalitySort();
             $this->applyProductsFunctionalitySort();
+            $this->applyStocksFunctionalitySort();
             $this->migrateAccessPermissions();
             $this->retireLegacyModules($modules);
             $this->migrateCompanyLayers($modules);
@@ -182,6 +185,18 @@ class RealignMenuCatalog
                     'es' => 'Artículos, familias y taxonomía del catálogo',
                     'en' => 'Articles, families and catalogue taxonomy',
                     'ca' => 'Articles, famílies i taxonomia del catàleg',
+                ],
+            ],
+            'stocks' => [
+                'name' => 'Stocks',
+                'label' => ['es' => 'Stocks', 'en' => 'Stocks', 'ca' => 'Stocks'],
+                'color' => '#0f766e',
+                'icon' => 'warehouse',
+                'level' => ModuleLevel::Optional,
+                'explanation' => [
+                    'es' => 'Almacenes de la empresa',
+                    'en' => 'Company stores',
+                    'ca' => 'Magatzems de l\'empresa',
                 ],
             ],
             'settings' => [
@@ -842,6 +857,41 @@ class RealignMenuCatalog
         $this->fillMissingFunctionalitySort(self::FUNCTIONALITY_MAP['products']);
     }
 
+    private function applyStocksFunctionalitySort(): void
+    {
+        $this->fillMissingFunctionalitySort(self::FUNCTIONALITY_MAP['stocks']);
+    }
+
+    /** Functionality de oleada 1 de Stocks (Module Optional `stocks`). */
+    private function ensureStocksFunctionalities(Module $stocks): void
+    {
+        $label = ['es' => 'Almacenes', 'en' => 'Stores', 'ca' => 'Magatzems'];
+        $existing = Functionality::withTrashed()->where('slug', 'stores')->first();
+
+        if ($existing !== null) {
+            if ($existing->trashed()) {
+                $existing->restore();
+            }
+
+            $existing->forceFill([
+                'module_id' => $stocks->id,
+                'name' => 'Stores',
+                'label' => $label,
+                'status' => FunctionalityStatus::Active,
+            ])->save();
+
+            return;
+        }
+
+        $this->createFunctionality->handle([
+            'module_id' => $stocks->id,
+            'name' => 'Stores',
+            'slug' => 'stores',
+            'label' => $label,
+            'status' => FunctionalityStatus::Active->value,
+        ]);
+    }
+
     /**
      * Provisión de `sort` solo donde es NULL: el orden manual (reordenado desde Module
      * Edit) prevalece sobre el mapa canónico. Una fila NULL recibe `(index+1)*10` si cabe
@@ -919,6 +969,7 @@ class RealignMenuCatalog
             'users',
             'companies',
             'products',
+            'stocks',
             'rrhh',
             'deliveries',
             'settings',
@@ -1207,7 +1258,7 @@ class RealignMenuCatalog
             $workspace->delete();
         }
 
-        foreach (['dashboard', 'account', 'users', 'companies', 'products', 'settings', 'rrhh'] as $slug) {
+        foreach (['dashboard', 'account', 'users', 'companies', 'products', 'stocks', 'settings', 'rrhh'] as $slug) {
             $this->ensurePermission($slug.'.access');
         }
     }

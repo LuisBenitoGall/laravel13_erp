@@ -65,6 +65,8 @@ export default function Index() {
   )
 
   // Preguntar a Luis el set de Acciones (fila) en cada Index nuevo.
+  // R-FE-10: persistencia async (toggle/featured/delete) actualiza la fila
+  // in situ; no remontar ServerTable ni recargar la vista salvo indicación expresa.
   const rowActions = (row: ModuleRow): Array<RowAction<ModuleRow>> => [
     {
       id: 'edit',

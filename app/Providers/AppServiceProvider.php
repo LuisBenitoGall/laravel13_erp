@@ -98,6 +98,8 @@ use App\Domains\HR\Models\ContractType;
 use App\Domains\HR\Models\Employee;
 use App\Domains\HR\Policies\ContractTypePolicy;
 use App\Domains\HR\Policies\EmployeePolicy;
+use App\Domains\Inventory\Models\Store;
+use App\Domains\Inventory\Policies\StorePolicy;
 use App\Models\Phone;
 use App\Models\UserCompany;
 use App\Models\UserDoc;
@@ -165,6 +167,7 @@ class AppServiceProvider extends ServiceProvider
         Gate::policy(Category::class, CategoryPolicy::class);
         Gate::policy(Tag::class, TagPolicy::class);
         Gate::policy(Tariff::class, TariffPolicy::class);
+        Gate::policy(Store::class, StorePolicy::class);
         Gate::policy(ProfitMargin::class, ProfitMarginPolicy::class);
         Gate::policy(TariffProductExclusion::class, TariffProductExclusionPolicy::class);
         Gate::policy(ProfitMarginProductExclusion::class, ProfitMarginProductExclusionPolicy::class);

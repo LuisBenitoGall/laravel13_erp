@@ -46,7 +46,7 @@ Reglas:
   `database/migrations` para preservar el orden cronológico global.
 - **R-URL-01** Prefijo `/admin` obligatorio para toda Functionality (admin-sole-domain),
   **incluido** el shell `dashboard` → `/admin/dashboard`. `bootstrap/app.php` agrupa
-  `routes/domains/{admin,catalog,hr}.php` con `->prefix('admin')`. Hrefs/endpoints/tests
+  `routes/domains/{admin,catalog,hr,inventory}.php` con `->prefix('admin')`. Hrefs/endpoints/tests
   bajo `/admin/...`. Excepciones explícitas solo en `web.php` (guest, legal, locale,
   logout, onboarding, `companies/select|switch`). Canónico: `kernel.md` §6.
   Regresión: `tests/Architecture/AdminUriPrefixTest.php`.

@@ -15,6 +15,7 @@ import {
     TabulatorFull as Tabulator,
     type CellComponent,
     type ColumnDefinition,
+    type RowComponent,
 } from 'tabulator-tables';
 
 import ConfirmDialog from '@/Components/Feedback/ConfirmDialog';
@@ -74,7 +75,9 @@ export type RowAction<T = Record<string, unknown>> = {
     /** default = botón icono; toggle = switch a la izquierda (activar/desactivar). */
     kind?: 'button' | 'toggle';
     icon?: LucideIcon;
-    onClick?: (row: T) => void;
+    /** Clases extra del icono (p. ej. estrella featured rellena). */
+    iconClassName?: string;
+    onClick?: (row: T, ctx: RowActionContext<T>) => void | Promise<void>;
     /**
      * Toggle: estado actual. Tras éxito puede devolver patch de fila
      * (p. ej. `{ status: 'active' }`) para actualizar Tabulator sin recarga.
@@ -86,6 +89,19 @@ export type RowAction<T = Record<string, unknown>> = {
     ) => void | Promise<void | Partial<T> | Record<string, unknown>>;
     confirm?: boolean | { titleKey?: string; descriptionKey?: string };
     variant?: 'default' | 'danger';
+};
+
+/**
+ * Persistencia async de fila: actualizar Tabulator in situ, sin remontar
+ * la tabla ni recargar la vista Inertia.
+ */
+export type RowActionContext<T = Record<string, unknown>> = {
+    updateRow: (patch: Partial<T> | Record<string, unknown>) => Promise<void>;
+    updateMatchingRows: (
+        match: (row: T) => boolean,
+        patch: Partial<T> | Record<string, unknown>,
+    ) => Promise<void>;
+    removeRow: () => Promise<void>;
 };
 
 /**
@@ -106,10 +122,27 @@ function rowIdOf(row: object): string {
     return id === undefined || id === null ? '' : String(id);
 }
 
+/**
+ * Parchea la fila y reformatea: `row.update` solo redibuja celdas cuyo
+ * `field` cambió; Acciones usa `field: 'acciones'` y quedaría obsoleta.
+ */
+async function patchRowAndReformat(
+    row: RowComponent,
+    patch: object,
+): Promise<void> {
+    await row.update(patch);
+    row.reformat();
+}
+
 function actionIconHtml<T>(action: RowAction<T>): string {
     if (action.icon) {
         return renderToStaticMarkup(
-            createElement(action.icon, { size: 14, strokeWidth: 2, 'aria-hidden': true }),
+            createElement(action.icon, {
+                size: 14,
+                strokeWidth: 2,
+                'aria-hidden': true,
+                className: action.iconClassName,
+            }),
         );
     }
 
@@ -296,6 +329,7 @@ export default function ServerTable<T extends object = Record<string, unknown>>(
     const userId = auth.user?.id ?? null;
     const ref = useRef<HTMLDivElement>(null);
     const tableRef = useRef<Tabulator | null>(null);
+    const lastTotalRef = useRef(0);
     const headerFiltersRef = useRef<TableFilter[]>([]);
     const filtersRef = useRef<TableFilter[]>([]);
     const advancedFiltersRef = useRef(advancedFilters);
@@ -652,7 +686,7 @@ export default function ServerTable<T extends object = Record<string, unknown>>(
                                         try {
                                             const patch = await action.onToggle?.(rowData, next);
                                             if (patch && typeof patch === 'object') {
-                                                await cell.getRow().update(patch);
+                                                await patchRowAndReformat(cell.getRow(), patch);
                                             }
                                         } catch {
                                             input.checked = previous;
@@ -707,6 +741,35 @@ export default function ServerTable<T extends object = Record<string, unknown>>(
                         btn.addEventListener('click', (event) => {
                             event.stopPropagation();
 
+                            const ctx: RowActionContext<T> = {
+                                updateRow: async (patch) => {
+                                    await patchRowAndReformat(cell.getRow(), patch);
+                                },
+                                updateMatchingRows: async (match, patch) => {
+                                    for (const other of cell.getTable().getRows('active')) {
+                                        const data = other.getData() as T;
+                                        if (match(data)) {
+                                            await patchRowAndReformat(other, patch);
+                                        }
+                                    }
+                                },
+                                removeRow: async () => {
+                                    await cell.getRow().delete();
+                                    lastTotalRef.current = Math.max(0, lastTotalRef.current - 1);
+                                    syncFooterTotal(
+                                        ref.current,
+                                        t('total_registros', { count: lastTotalRef.current }),
+                                    );
+                                },
+                            };
+
+                            const runClick = (): void => {
+                                btn.disabled = true;
+                                void Promise.resolve(action.onClick?.(rowData, ctx)).finally(() => {
+                                    btn.disabled = false;
+                                });
+                            };
+
                             if (action.confirm) {
                                 const titleKey =
                                     typeof action.confirm === 'object'
@@ -721,13 +784,13 @@ export default function ServerTable<T extends object = Record<string, unknown>>(
                                     descriptionKey,
                                     confirmLabelKey: 'eliminar',
                                     destructive: action.variant === 'danger',
-                                    onConfirm: () => action.onClick?.(rowData),
+                                    onConfirm: runClick,
                                 });
 
                                 return;
                             }
 
-                            action.onClick?.(rowData);
+                            runClick();
                         });
                         wrap.appendChild(btn);
                     }
@@ -762,7 +825,7 @@ export default function ServerTable<T extends object = Record<string, unknown>>(
         }
 
         const langs = buildTabulatorLang(t);
-        let lastTotal = 0;
+        lastTotalRef.current = 0;
 
         const table = new Tabulator(ref.current, {
             layout: 'fitColumns',
@@ -837,13 +900,13 @@ export default function ServerTable<T extends object = Record<string, unknown>>(
                 );
             },
             ajaxResponse: (_url, _params, response) => {
-                lastTotal =
+                lastTotalRef.current =
                     typeof response?.total === 'number' && Number.isFinite(response.total)
                         ? response.total
                         : 0;
 
                 queueMicrotask(() => {
-                    syncFooterTotal(ref.current, t('total_registros', { count: lastTotal }));
+                    syncFooterTotal(ref.current, t('total_registros', { count: lastTotalRef.current }));
                 });
 
                 return {
@@ -857,7 +920,7 @@ export default function ServerTable<T extends object = Record<string, unknown>>(
 
         // Reinyecta si Tabulator recrea el footer tras paginar/filtrar.
         table.on('dataProcessed', () => {
-            syncFooterTotal(ref.current, t('total_registros', { count: lastTotal }));
+            syncFooterTotal(ref.current, t('total_registros', { count: lastTotalRef.current }));
 
             if (selectingAllRef.current) {
                 return;

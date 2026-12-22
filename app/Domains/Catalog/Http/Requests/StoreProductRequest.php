@@ -21,6 +21,8 @@ class StoreProductRequest extends FormRequest
             'name' => ['required', 'string', 'max:255'],
             'type' => ['required', Rule::enum(ProductType::class)],
             'status' => ['prohibited'],
+            'stock_management' => ['prohibited'],
+            'batch_management' => ['prohibited'],
         ];
     }
 }

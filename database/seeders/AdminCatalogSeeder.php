@@ -72,7 +72,7 @@ class AdminCatalogSeeder extends Seeder
             app(RealignMenuCatalog::class)->handle();
 
             $bySlug = Module::query()
-                ->whereIn('slug', ['dashboard', 'account', 'users', 'companies', 'settings', 'rrhh', 'products'])
+                ->whereIn('slug', ['dashboard', 'account', 'users', 'companies', 'settings', 'rrhh', 'products', 'stocks'])
                 ->get()
                 ->keyBy('slug');
 
@@ -115,6 +115,7 @@ class AdminCatalogSeeder extends Seeder
                 ['module' => 'products', 'name' => 'Catalogue', 'slug' => 'catalogue', 'label' => ['es' => 'Catálogo', 'en' => 'Catalogue', 'ca' => 'Catàleg']],
                 ['module' => 'products', 'name' => 'Tariffs', 'slug' => 'tariffs', 'label' => ['es' => 'Tarifas', 'en' => 'Tariffs', 'ca' => 'Tarifes']],
                 ['module' => 'products', 'name' => 'Profit margins', 'slug' => 'profit-margins', 'label' => ['es' => 'Márgenes de beneficio', 'en' => 'Profit margins', 'ca' => 'Marges de benefici']],
+                ['module' => 'stocks', 'name' => 'Stores', 'slug' => 'stores', 'label' => ['es' => 'Almacenes', 'en' => 'Stores', 'ca' => 'Magatzems']],
             ] as $item) {
                 $module = $bySlug[$item['module']];
                 $status = $item['status'] ?? FunctionalityStatus::Active;

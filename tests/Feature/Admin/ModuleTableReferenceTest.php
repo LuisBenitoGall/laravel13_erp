@@ -438,7 +438,9 @@ it('ServerTable Acciones honra action.icon y widthGrow 0 por slots', function ()
         ->and($source)->toContain('actionsColumnWidth')
         ->and($source)->not->toContain('width: 130')
         ->and($modules)->toContain('icon: Pencil')
-        ->and($modules)->toContain('kind: \'toggle\'');
+        ->and($modules)->toContain('kind: \'toggle\'')
+        ->and($source)->toContain('patchRowAndReformat')
+        ->and($source)->toContain('row.reformat()');
 });
 
 it('ServerTable pie muestra Total desde response.total', function () {

@@ -72,11 +72,11 @@ export default function ProfitMarginForm({ mode, submitUrl, method, initial }: P
                     />
                 </Field>
 
-                {mode === 'edit' && initial?.slug ? (
+                {/* {mode === 'edit' && initial?.slug ? (
                     <Field label={t('slug')} htmlFor="profit-margin-slug" fieldKey="slug">
                         <Input id="profit-margin-slug" value={initial.slug} readOnly disabled />
                     </Field>
-                ) : null}
+                ) : null} */}
 
                 <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
                     <Field

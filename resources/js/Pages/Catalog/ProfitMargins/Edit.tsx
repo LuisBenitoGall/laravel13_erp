@@ -37,13 +37,12 @@ export default function Edit({ profitMargin, premium_products = [], can }: Props
 
     const summaryFields = useMemo(
         () => [
-            { labelKey: 'slug', value: profitMargin.slug },
             ...auditRecordSummaryFields({
                 created_at: formatDate(profitMargin.created_at ?? null, i18n.language) || undefined,
                 updated_at: formatDate(profitMargin.updated_at ?? null, i18n.language) || undefined,
             }),
         ],
-        [profitMargin.slug, profitMargin.created_at, profitMargin.updated_at, i18n.language],
+        [profitMargin.created_at, profitMargin.updated_at, i18n.language],
     );
 
     const openPremiumDialog = useCallback((row: PremiumProductRow | null) => {

@@ -15,6 +15,8 @@ export interface ProductRow {
     family_id?: number | null;
     moq?: string;
     sale_increment?: string;
+    stock_management?: boolean;
+    batch_management?: boolean;
     category_ids?: number[];
     tag_ids?: number[];
     created_at?: string | null;

@@ -41,6 +41,14 @@ class UpdateProductRequest extends FormRequest
                 'tag_ids' => array_values(array_map('intval', $list)),
             ]);
         }
+
+        if ($this->exists('stock_management')) {
+            $this->merge(['stock_management' => $this->boolean('stock_management')]);
+        }
+
+        if ($this->exists('batch_management')) {
+            $this->merge(['batch_management' => $this->boolean('batch_management')]);
+        }
     }
 
     /** @return array<string, mixed> */
@@ -87,6 +95,8 @@ class UpdateProductRequest extends FormRequest
                     $query->where('company_id', $companyId)->whereNull('deleted_at');
                 }),
             ],
+            'stock_management' => ['sometimes', 'boolean'],
+            'batch_management' => ['sometimes', 'boolean'],
         ];
     }
 }

@@ -54,6 +54,7 @@ final class MenuFunctionalityHref
             'tariffs' => route('products.tariffs.index', absolute: false),
             'profit-margins' => route('products.profit-margins.index', absolute: false),
             'product-patterns' => route('products.patterns.index', absolute: false),
+            'stores' => route('stocks.stores.index', absolute: false),
             default => '#',
         };
     }

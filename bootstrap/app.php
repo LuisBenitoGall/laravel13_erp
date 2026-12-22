@@ -38,6 +38,10 @@ return Application::configure(basePath: dirname(__DIR__))
             Route::middleware('web')
                 ->prefix('admin')
                 ->group(base_path('routes/domains/catalog.php'));
+
+            Route::middleware('web')
+                ->prefix('admin')
+                ->group(base_path('routes/domains/inventory.php'));
         },
     )
     ->withMiddleware(function (Middleware $middleware): void {

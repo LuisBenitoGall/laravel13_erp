@@ -23,11 +23,17 @@ El sistema SHALL persistir productos pertenecientes a la Company de sesión
 El sistema SHALL permitir crear un producto con únicamente nombre (string
 llano) y tipo (`physical` o `service`). El status inicial SHALL ser
 `inactive` asignado en servidor. SHALL NOT exigir ni ofrecer status en el
-formulario de creación.
+formulario de creación. SHALL NOT ofrecer `stock_management` ni
+`batch_management` en el formulario de creación. El alta SHALL dejar
+ambos flags en `false`.
 
 #### Scenario: Create servicio Inactive
 - **WHEN** un actor autorizado crea un producto con nombre y tipo service
 - **THEN** el producto queda persistido con status Inactive y ese tipo
+
+#### Scenario: Create no muestra flags de stock
+- **WHEN** un actor abre el formulario de creación de producto
+- **THEN** no ve `stock_management` ni `batch_management`
 
 ### Requirement: Tipo inmutable visible en summary
 Tras el alta, el tipo SHALL ser inmutable. En la ficha de edición el tipo
@@ -49,7 +55,10 @@ La ficha de edición SHALL usar layout con tabs. SHALL existir el tab de
 información genérica donde se editan al menos nombre, status
 (`active`|`inactive`) y la clasificación opcional Family 0..1, Categories
 0..N y Tags 0..N (incl. alta in situ de tags según
-`catalogue-product-classification`). SHALL existir el tab Imágenes
+`catalogue-product-classification`). En producto físico el tab General
+SHALL incluir `stock_management` y, si el stock está activo,
+`batch_management` según `catalogue-product-stock-flags`. En servicio
+SHALL NOT ofrecer esos flags. SHALL existir el tab Imágenes
 operable según la capability `catalogue-product-images`. SHALL existir el
 tab Documentos operable según la capability `catalogue-product-docs`, tras
 Imágenes. SHALL existir el tab Unidades operable según
@@ -81,6 +90,16 @@ añadir un tab Clasificación dedicado.
 - **WHEN** un actor actualiza familia/categorías/tags en General y guarda
 - **THEN** los vínculos quedan persistidos sin cambiar el tipo del
   producto
+
+#### Scenario: Físico ve flags en General
+- **WHEN** un actor abre la edición de un producto físico
+- **THEN** en el tab General ve `stock_management` y, si el stock
+  está activo, `batch_management`
+
+#### Scenario: Servicio no ve flags en General
+- **WHEN** un actor abre la edición de un producto servicio
+- **THEN** el tab General no ofrece `stock_management` ni
+  `batch_management`
 
 ### Requirement: Listado y rutas /products
 El listado SHALL estar en `GET /products` y el resto del recurso CRUD bajo

@@ -56,6 +56,11 @@ Reglas:
   → Guardar (primary). Prohibido mezclar formularios con acciones a la izquierda y otros
   a la derecha. `DialogFooter` ya alinea a la derecha; en páginas Create/Edit usar
   `FormActions`. ≠ `ViewActionBar` (chrome Volver/CTAs de página).
+- **R-FE-10** Toda acción asíncrona con persistencia (toggle, featured, delete,
+  bulk status, etc.) SHALL actualizar la UI in situ (`row.update`, helpers de
+  `RowActionContext`, parche local) y SHALL NOT recargar la vista ni remontar
+  `<ServerTable>` (`key={tableKey}` / `router.reload`) salvo que el change o
+  Luis indiquen expresamente que debe recargar.
 
 ## 2. Design system
 
@@ -147,7 +152,7 @@ grid mediático 6 cols, sin ServerTable — `c2026-11-20-admin-gallery`):
    con fondo primario de marca (`brand` / `#10A37F`); Delete último si existe (rojo pastel `#fee2e2` /
    `#b91c1c`). Si el Index declara toggle activo/inactivo: **primero a la izquierda**
    (`kind: 'toggle'`), misma altura que el botón icono (`--st-action-size`), persistencia
-   async sin recarga (JSON + `row.update`). **El set
+   async sin recarga (JSON + `row.update` / `RowActionContext`, R-FE-10). **El set
    de botones lo decide Luis** en cada Index futuro. **Prohibido** mostrar columna
    `slug` en listados ServerTable (sí en formularios). Referencia Modules: `name`,
    `color`, `icon`, `level`, `created_at`, `status` + Acciones (toggle + Edit).
