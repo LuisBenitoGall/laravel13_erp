@@ -36,6 +36,7 @@ class StoreResource extends JsonResource
             'height_m' => $this->height_m !== null ? (string) $this->height_m : null,
             'usable_volume' => $this->usable_volume !== null ? (string) $this->usable_volume : null,
             'usable_volume_manual' => (bool) $this->usable_volume_manual,
+            'has_map' => (bool) $this->has_map,
             'created_at' => $this->created_at?->toIso8601String(),
             'updated_at' => $this->updated_at?->toIso8601String(),
         ];

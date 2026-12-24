@@ -87,6 +87,7 @@ class AdminCatalogSeeder extends Seeder
                 ['module' => 'settings', 'name' => 'Exchange rates', 'slug' => 'exchange-rates', 'label' => ['es' => 'Conversión monedas', 'en' => 'Currency conversion', 'ca' => 'Conversió de monedes']],
                 ['module' => 'settings', 'name' => 'Banks', 'slug' => 'banks', 'label' => ['es' => 'Bancos', 'en' => 'Banks', 'ca' => 'Bancs']],
                 ['module' => 'settings', 'name' => 'Units', 'slug' => 'units', 'label' => ['es' => 'Unidades', 'en' => 'Units', 'ca' => 'Unitats']],
+                ['module' => 'settings', 'name' => 'Stock movements', 'slug' => 'stock-movements', 'label' => ['es' => 'Tipos de movimiento', 'en' => 'Stock movements', 'ca' => 'Tipus de moviment']],
                 ['module' => 'settings', 'name' => 'Sectors', 'slug' => 'sectors', 'label' => ['es' => 'Sectores', 'en' => 'Sectors', 'ca' => 'Sectors']],
                 ['module' => 'settings', 'name' => 'Payment methods', 'slug' => 'payment-methods', 'label' => ['es' => 'Métodos de pago', 'en' => 'Payment methods', 'ca' => 'Mètodes de pagament']],
                 ['module' => 'settings', 'name' => 'Contents', 'slug' => 'contents', 'label' => ['es' => 'Contenidos', 'en' => 'Contents', 'ca' => 'Continguts']],

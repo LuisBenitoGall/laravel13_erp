@@ -75,6 +75,97 @@ Change: `c2026-12-22-stocks-stores`. Ficha: `docs/modules/Inventory.md`.
 | Tests mínimos | R-TEN-05 · V-21 · tipo obligatorio · featured por tipología · guarda tipo si featured · usable L×A×H |
 | No cargar | kardex/reservas/lotes; Catalog Product; Sales/Purchasing; resto de Admin catalogs |
 
+## Ejemplo de referencia: Inventory / contrato mapa (oleada 1 mapa)
+
+Change: `c2026-12-22-inventory-store-map-contract`. Ficha: `docs/modules/Inventory.md`.
+Plan: `docs/prompts/c2026-12-22-inventory-store-map-oleadas.md`.
+
+| Qué | Cargar |
+|---|---|
+| Dominio | `App\Domains\Inventory`; Module `stocks`; sin rutas nuevas |
+| Entidades | `Store.has_map`; `StoreZone` (`store_zones`); `StoreBin` (`store_bins`) |
+| Standards | kernel · playbook · module-map · architecture · glossary (StoreZone / StoreBin / has_map) |
+| Specs del change | `inventory-store-map-contract` · `inventory-stores` |
+| Reutilizar | Store · BelongsToCompany · Auditable · Actions |
+| Skills | `tenancy-rbac` · `openspec-*` · `laravel-best-practices` · `testing-best-practices` |
+| Tests mínimos | alta Store `has_map` false · zona sin mapa rechazada · dos plantillas · unique códigos · R-TEN-05 Actions · sin rutas de mapa |
+| No cargar | kardex; Catalog Product UI; CRUD stores frontend salvo assert sin `has_map`; canvas |
+
+## Ejemplo de referencia: Inventory / zonas UI (oleada 2 mapa)
+
+Change: `c2026-12-23-inventory-store-zones`. Ficha: `docs/modules/Inventory.md`.
+
+| Qué | Cargar |
+|---|---|
+| Dominio | `App\Domains\Inventory`; Module `stocks`; rutas nested `/admin/stocks/stores/{store}/zones*` |
+| Entidades | `Store.has_map`; `StoreZone`; `StoreBin` (cascada rename, sin CRUD UI) |
+| Standards | kernel · playbook · frontend (RecordEditLayout, ServerTable) · glossary |
+| Specs del change | `inventory-store-zones` · `inventory-stores` · `inventory-store-map-contract` |
+| Reutilizar | EnableStoreMap · CreateStoreZone · StorePolicy · form kit · worksite locations nested table |
+| Skills | `tenancy-rbac` · `openspec-*` · `laravel-best-practices` · `inertia-react-development` · `form-layout-polish` |
+| Tests mínimos | tabs Edit · enable map · unique zona · cascada rename · plantilla bloqueada · R-TEN-05 · V-21 · 403 |
+| No cargar | kardex; canvas; CRUD huecos; Catalog Product |
+
+## Ejemplo de referencia: Inventory / huecos a mano (oleada 3 mapa)
+
+Change: `c2026-12-23-inventory-store-bins`. Ficha: `docs/modules/Inventory.md`.
+
+| Qué | Cargar |
+|---|---|
+| Dominio | `App\Domains\Inventory`; Module `stocks`; rutas nested `/admin/stocks/stores/{store}/zones/{zone}/bins*` |
+| Entidades | `StoreBin` (`status`); `StoreZone.template`; `Store.has_map` |
+| Standards | kernel · playbook · frontend (ServerTable) · glossary |
+| Specs del change | `inventory-store-bins` · `inventory-store-zones` · `inventory-stores` · `inventory-store-map-contract` |
+| Reutilizar | CreateStoreBin · StoreZonePolicy · StoreMapTemplate · ServerTable nested |
+| Skills | `tenancy-rbac` · `openspec-*` · `laravel-best-practices` · `inertia-react-development` · `form-layout-polish` |
+| Tests mínimos | alta por tramos · unique · Active/Inactive · R-TEN-05 · V-21 · 403 |
+| No cargar | kardex; canvas; generador; Catalog Product |
+
+## Ejemplo de referencia: Inventory / generador de huecos (oleada 4 mapa)
+
+Change: `c2026-12-23-inventory-store-bin-generator`. Ficha: `docs/modules/Inventory.md`.
+
+| Qué | Cargar |
+|---|---|
+| Dominio | `App\Domains\Inventory`; Module `stocks`; `POST …/bins/generate*` |
+| Entidades | `StoreBin`; `StoreZone.template`; unique `(store_id, code)` |
+| Standards | kernel · playbook · frontend (ViewActionBar, form kit) · glossary |
+| Specs del change | `inventory-store-bin-generator` · `inventory-stores` · `inventory-store-map-contract` |
+| Reutilizar | StoreMapTemplate · CreateStoreBin · StoreBinPolicy · página Bins |
+| Skills | `tenancy-rbac` · `openspec-*` · `laravel-best-practices` · `inertia-react-development` · `form-layout-polish` |
+| Tests mínimos | rangos · preview · choque aborta · tope · R-TEN-05 · V-21 · 403 |
+| No cargar | kardex; canvas; Catalog Product; ampliar mapa |
+
+## Ejemplo de referencia: Inventory / ampliar huecos (oleada 5 mapa)
+
+Change: `c2026-12-23-inventory-store-bin-expand`. Ficha: `docs/modules/Inventory.md`.
+
+| Qué | Cargar |
+|---|---|
+| Dominio | `App\Domains\Inventory`; Module `stocks`; `POST …/bins/expand*` |
+| Entidades | `StoreBin`; unique `(store_id, code)`; skip withTrashed |
+| Standards | kernel · playbook · frontend (ViewActionBar) · glossary |
+| Specs del change | `inventory-store-bin-expand` · `inventory-stores` · `inventory-store-map-contract` |
+| Reutilizar | StoreBinRangeExpander · GenerateStoreBins (no tocar choque) · página Bins |
+| Skills | `tenancy-rbac` · `openspec-*` · `laravel-best-practices` · `inertia-react-development` · `form-layout-polish` |
+| Tests mínimos | skip existentes · cero nuevos · preview · tope · Generar sigue abortando · R-TEN-05 · V-21 · 403 |
+| No cargar | kardex; canvas; Catalog Product |
+
+## Ejemplo de referencia: Inventory / kardex persistible (oleada 6)
+
+Change: `c2026-12-23-inventory-stock-kardex`. Fichas: Inventory + Admin.
+
+| Qué | Cargar |
+|---|---|
+| Dominio | Admin `StockMovement`; Inventory `Stock`; lee Catalog Product |
+| Entidades | `stock_movements` global; `stocks` tenant, sin soft delete |
+| Standards | kernel · playbook · glossary · R-BD-02/03 |
+| Specs del change | `admin-stock-movements-catalog` · `inventory-stock-kardex` · `inventory-stores` · `inventory-store-map-contract` · `catalogue-product-stock-flags` · `menu-core-pillars` |
+| Reutilizar | CRUD Units · StoreBin status · Product unidades |
+| Skills | `tenancy-rbac` · `openspec-*` · `laravel-best-practices` · `inertia-react-development` · `form-layout-polish` · `v1-reference` |
+| Tests mínimos | semilla · CRUD tipos · RecordStock s/r/y · rechazo x/Inactive/sin flag · saldo − · R-TEN-05 · V-21 tipos |
+| No cargar | StockTotal; lotes; canvas; UI saldo |
+
 ## Mantenimiento
 
 - Cada módulo nuevo añade una fila “Ejemplo” o amplía la tabla de patrones si

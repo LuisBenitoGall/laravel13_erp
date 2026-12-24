@@ -47,6 +47,7 @@ class RealignMenuCatalog
             'exchange-rates',
             'banks',
             'units',
+            'stock-movements',
             'sectors',
             'payment-methods',
             'contents',
@@ -86,6 +87,7 @@ class RealignMenuCatalog
             $this->ensureWorksites($modules['companies']);
             $this->ensureCompanySettings($modules['companies']);
             $this->ensureExchangeRates($modules['settings']);
+            $this->ensureStockMovements($modules['settings']);
             $this->ensurePaymentMethods($modules['settings']);
             $this->ensureContents($modules['settings']);
             $this->ensureGallery($modules['settings']);
@@ -643,6 +645,39 @@ class RealignMenuCatalog
                 'en' => 'Currency conversion',
                 'ca' => 'Conversió de monedes',
             ],
+            'status' => FunctionalityStatus::Active->value,
+        ]);
+    }
+
+    private function ensureStockMovements(Module $configuracion): void
+    {
+        $label = [
+            'es' => 'Tipos de movimiento',
+            'en' => 'Stock movements',
+            'ca' => 'Tipus de moviment',
+        ];
+        $existing = Functionality::withTrashed()->where('slug', 'stock-movements')->first();
+
+        if ($existing !== null) {
+            if ($existing->trashed()) {
+                $existing->restore();
+            }
+
+            $existing->forceFill([
+                'module_id' => $configuracion->id,
+                'name' => 'Stock movements',
+                'label' => $label,
+                'status' => FunctionalityStatus::Active,
+            ])->save();
+
+            return;
+        }
+
+        $this->createFunctionality->handle([
+            'module_id' => $configuracion->id,
+            'name' => 'Stock movements',
+            'slug' => 'stock-movements',
+            'label' => $label,
             'status' => FunctionalityStatus::Active->value,
         ]);
     }

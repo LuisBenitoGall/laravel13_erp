@@ -62,6 +62,14 @@ export interface UnitRow {
     is_default: boolean;
 }
 
+export interface StockMovementRow {
+    id: number;
+    acronym: string;
+    name: string;
+    sign: string;
+    status: string;
+}
+
 export interface AccountRow {
     id: number;
     name: string;

@@ -34,7 +34,15 @@ class StoreFactory extends Factory
             'height_m' => null,
             'usable_volume' => null,
             'usable_volume_manual' => false,
+            'has_map' => false,
         ];
+    }
+
+    public function hasMap(): static
+    {
+        return $this->state(fn (): array => [
+            'has_map' => true,
+        ]);
     }
 
     public function active(): static

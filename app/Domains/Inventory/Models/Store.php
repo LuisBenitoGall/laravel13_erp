@@ -12,6 +12,7 @@ use Database\Factories\StoreFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
 /**
@@ -32,6 +33,7 @@ use Illuminate\Database\Eloquent\SoftDeletes;
  * @property string|null $height_m
  * @property string|null $usable_volume
  * @property bool $usable_volume_manual
+ * @property bool $has_map
  */
 class Store extends Model
 {
@@ -52,6 +54,7 @@ class Store extends Model
         'height_m',
         'usable_volume',
         'usable_volume_manual',
+        'has_map',
     ];
 
     protected function casts(): array
@@ -65,6 +68,7 @@ class Store extends Model
             'height_m' => 'decimal:3',
             'usable_volume' => 'decimal:3',
             'usable_volume_manual' => 'boolean',
+            'has_map' => 'boolean',
         ];
     }
 
@@ -78,6 +82,18 @@ class Store extends Model
     public function town(): BelongsTo
     {
         return $this->belongsTo(Town::class);
+    }
+
+    /** @return HasMany<StoreZone, $this> */
+    public function zones(): HasMany
+    {
+        return $this->hasMany(StoreZone::class);
+    }
+
+    /** @return HasMany<StoreBin, $this> */
+    public function bins(): HasMany
+    {
+        return $this->hasMany(StoreBin::class);
     }
 
     protected static function newFactory(): StoreFactory

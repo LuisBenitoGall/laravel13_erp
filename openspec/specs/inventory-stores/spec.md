@@ -8,10 +8,10 @@ tipología, dirección y cubicaje opcionales, y CRUD bajo Stocks.
 ### Requirement: Store por Company
 El sistema SHALL persistir almacenes en `stores` con `company_id`,
 `name`, `slug`, `type`, `featured`, `status` Active/Inactive,
-dirección y cubicaje opcionales, Auditable y soft delete. Cada company
-SHALL poder tener N almacenes. Listados y mutaciones SHALL respetar
-R-TEN-05. El alta SHALL exigir nombre y tipo. El alta SHALL dejar
-`featured` en falso y `status` Active.
+`has_map`, dirección y cubicaje opcionales, Auditable y soft delete.
+Cada company SHALL poder tener N almacenes. Listados y mutaciones
+SHALL respetar R-TEN-05. El alta SHALL exigir nombre y tipo. El alta
+SHALL dejar `featured` en falso, `status` Active y `has_map` en falso.
 
 #### Scenario: Alta con tipo
 - **WHEN** un actor autorizado crea un almacén con nombre y tipo
@@ -29,6 +29,10 @@ R-TEN-05. El alta SHALL exigir nombre y tipo. El alta SHALL dejar
 #### Scenario: Aislamiento cruzado
 - **WHEN** un actor intenta operar un almacén de otra company
 - **THEN** la operación no aplica (R-TEN-05)
+
+#### Scenario: Alta sin mapa
+- **WHEN** un actor autorizado crea un almacén con nombre y tipo
+- **THEN** el almacén queda con `has_map` en falso
 
 ### Requirement: Slug auto e inmutable
 El slug SHALL generarse en servidor desde el nombre en el alta
@@ -113,7 +117,8 @@ servidor SHALL NOT pisar un usable manual sin esa elección.
 El sistema SHALL exponer Index `<ServerTable>`, Create, Edit, status,
 featured y soft delete bajo `/admin/stocks/stores*` con Policy y
 permisos `stores.*`. SHALL NOT exponer página Show. URIs SHALL cumplir
-R-URL-01. Create y Edit SHALL usar el kit de formularios del ERP.
+R-URL-01. Create SHALL usar el kit de formularios del ERP. Edit SHALL
+usar tabs General y Zonas según `inventory-store-zones`.
 
 #### Scenario: Index Tabulator
 - **WHEN** un actor con `stores.view` abre el Index
@@ -123,12 +128,29 @@ R-URL-01. Create y Edit SHALL usar el kit de formularios del ERP.
 - **WHEN** un actor autorizado crea, edita o elimina un almacén
 - **THEN** la mutación aplica solo a registros de su company de sesión
 
+#### Scenario: Edit con tab Zonas
+- **WHEN** un actor autorizado abre Edit de un almacén
+- **THEN** puede pasar del tab General al tab Zonas de ese almacén
+
 ### Requirement: Fuera de alcance de este corte
-Este capability SHALL NOT gestionar stock, kardex, reservas, lotes,
-ubicaciones internas, vínculo almacén↔producto, código, teléfono,
-fax, observaciones ni flags v1 (`sale_store`, `calculate_stock`,
-`modify_cost_price`, clave de reruns). SHALL NOT migrar datos v1.
+Este capability SHALL NOT gestionar reservas, lotes, vínculo
+almacén↔producto en UI, código, teléfono, fax, observaciones
+ni flags v1 (`sale_store`, `calculate_stock`,
+`modify_cost_price`, clave de reruns). SHALL NOT migrar datos
+v1. El CRUD de almacenes SHALL NOT ofrecer canvas ni
+pantallas de kardex. El contrato persistible del mapa vive
+en `inventory-store-map-contract`. Las zonas viven en
+`inventory-store-zones`. Los huecos en UI viven en
+`inventory-store-bins`. El generador vive en
+`inventory-store-bin-generator`. Ampliar vive en
+`inventory-store-bin-expand`. El kardex persistible vive en
+`inventory-stock-kardex`. Create de almacén SHALL NOT
+mostrar el mapa. Edit SHALL ofrecer el tab Zonas.
 
 #### Scenario: Sin stock ni flags
 - **WHEN** se revisan rutas y UI de almacenes de este corte
-- **THEN** no hay kardex, mapa de ubicaciones, código ni flags v1
+- **THEN** no hay kardex, canvas, código ni flags v1
+
+#### Scenario: Create y Edit sin mapa
+- **WHEN** un actor abre Create de un almacén
+- **THEN** no ve control para encender el mapa ni zonas ni huecos

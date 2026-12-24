@@ -122,7 +122,11 @@
 | Almacén | `Store` | Store | Continuidad v1 (no `Warehouse`). Dominio Inventory; tabla `stores`; Functionality `stores`; Module `stocks` |
 | Tipo de almacén | `StoreType` | type `r`/`i`/`c` | Enum PHP: `regular` / `incident` / `internal_consumption` |
 | Principal (almacén) | `featured` | featured | ≤1 por company **y** tipología; manual; puede haber cero |
-| Kardex / movimiento stock | `Stock` (movimiento) | Stock | Histórico inmutable, sin soft delete |
+| Mapa (almacén) | `has_map` | — | Bool en `stores`; default `false`; opt-in; sin mapa el almacén es un saco |
+| Zona (almacén) | `StoreZone` | — | Dominio Inventory; tabla `store_zones`; código único por almacén; plantilla propia; ≠ `WorksiteLocation` |
+| Hueco (almacén) | `StoreBin` | — | Dominio Inventory; tabla `store_bins`; `code` = ruta completa; único por almacén; `status` Active/Inactive; no `Location` |
+| Tipo de movimiento de stock | `StockMovement` | StockMovements | Catálogo global Admin (sin `company_id`); Functionality `stock-movements`; Configuración; signos `s`/`r`/`x`/`y` |
+| Kardex / movimiento stock | `Stock` (movimiento) | Stock | Histórico inmutable, sin soft delete; línea con `store_id`; saldo `result` por producto+almacén |
 | Stock consolidado | `StockTotal` | StockTotal | |
 | Reserva de stock | `StockReserve` | StockReserve | |
 | Rotura de stock | `StockOut` | rotura | |

@@ -47,6 +47,7 @@ it('CRUD de almacenes: slug auto; Active; no featured; update no toca slug; soft
         ->and($store->type)->toBe(StoreType::Regular)
         ->and($store->status)->toBe(StoreStatus::Active)
         ->and($store->featured)->toBeFalse()
+        ->and($store->has_map)->toBeFalse()
         ->and($store->created_by)->toBe($user->id)
         ->and($store->updated_by)->toBe($user->id);
 
@@ -87,7 +88,8 @@ it('CRUD de almacenes: slug auto; Active; no featured; update no toca slug; soft
         ->assertInertia(fn ($page) => $page
             ->component('Inventory/Stores/Edit')
             ->where('store.slug', $originalSlug)
-            ->where('store.status', 'inactive'));
+            ->where('store.status', 'inactive')
+            ->where('store.has_map', false));
 
     $this->delete(route('stocks.stores.destroy', $store))
         ->assertRedirect(route('stocks.stores.index'));
@@ -95,6 +97,51 @@ it('CRUD de almacenes: slug auto; Active; no featured; update no toca slug; soft
     expect(Store::query()->whereKey($store->id)->exists())->toBeFalse()
         ->and(Store::withTrashed()->whereKey($store->id)->exists())->toBeTrue()
         ->and(Store::withTrashed()->whereKey($store->id)->value('updated_by'))->toBe($user->id);
+});
+
+it('el alta HTTP no acepta has_map y deja el mapa apagado', function () {
+    actingStoresUser(Company::factory()->create());
+
+    $this->from(route('stocks.stores.create'))
+        ->post(route('stocks.stores.store'), [
+            'name' => 'Nave con mapa',
+            'type' => StoreType::Regular->value,
+            'has_map' => true,
+        ])
+        ->assertRedirect()
+        ->assertSessionHasErrors(['has_map']);
+
+    expect(Store::query()->where('name', 'Nave con mapa')->exists())->toBeFalse();
+});
+
+it('el PUT de almacén no acepta has_map y deja el mapa apagado', function () {
+    $company = Company::factory()->create();
+    actingStoresUser($company);
+
+    $store = Store::factory()->create([
+        'company_id' => $company->id,
+        'name' => 'Nave edit',
+        'type' => StoreType::Regular,
+        'status' => StoreStatus::Active,
+        'has_map' => false,
+    ]);
+
+    $this->from(route('stocks.stores.edit', $store))
+        ->put(route('stocks.stores.update', $store), [
+            'name' => 'Nave edit plus',
+            'type' => StoreType::Incident->value,
+            'status' => StoreStatus::Inactive->value,
+            'has_map' => true,
+        ])
+        ->assertRedirect()
+        ->assertSessionHasErrors(['has_map']);
+
+    $store->refresh();
+
+    expect($store->has_map)->toBeFalse()
+        ->and($store->name)->toBe('Nave edit')
+        ->and($store->type)->toBe(StoreType::Regular)
+        ->and($store->status)->toBe(StoreStatus::Active);
 });
 
 it('Index y Create renderizan páginas Inertia de Stores', function () {
@@ -134,7 +181,60 @@ it('Index marca principal con estrella y Edit no muestra slug en el resumen', fu
         ->and($form)->not->toContain("t('slug')")
         ->and($form)->not->toContain('store-slug')
         ->and($form)->toContain('fieldKey="width_m"')
-        ->and($form)->toContain('fieldKey="height_m"');
+        ->and($form)->toContain('fieldKey="height_m"')
+        ->and($index)->not->toContain('has_map')
+        ->and($edit)->toContain('RecordEditLayout')
+        ->and($edit)->toContain("labelKey: 'zonas'")
+        ->and($edit)->toContain('has_map')
+        ->and($edit)->toContain("labelKey: 'anadir_zona'")
+        ->and($edit)->not->toContain('router.reload')
+        ->and($edit)->not->toContain('key={tableKey}')
+        ->and($form)->not->toContain('has_map')
+        ->and($form)->not->toContain("t('has_map')");
+});
+
+it('Edit expone has_map y tabs; Create no muestra el mapa', function () {
+    $company = Company::factory()->create();
+    actingStoresUser($company);
+    $store = Store::factory()->create(['company_id' => $company->id]);
+
+    $this->get(route('stocks.stores.edit', $store))
+        ->assertOk()
+        ->assertInertia(fn ($page) => $page
+            ->component('Inventory/Stores/Edit')
+            ->where('store.has_map', false));
+
+    $create = (string) file_get_contents(resource_path('js/Pages/Inventory/Stores/Create.tsx'));
+    $panel = (string) file_get_contents(resource_path('js/Pages/Inventory/Stores/components/StoreZonesPanel.tsx'));
+    $dialog = (string) file_get_contents(resource_path('js/Pages/Inventory/Stores/components/StoreZoneDialog.tsx'));
+
+    expect($create)->not->toContain('RecordEditLayout')
+        ->and($create)->not->toContain('has_map')
+        ->and($create)->not->toContain('encender_mapa')
+        ->and($panel)->toContain('reloadNonce')
+        ->and($panel)->not->toContain('anadir_zona')
+        ->and($panel)->not->toContain('key={refreshKey}')
+        ->and($panel)->not->toContain('key={tableKey}')
+        ->and($dialog)->not->toContain("labelKey: 'eliminar'")
+        ->and($dialog)->toContain('vista_previa');
+});
+
+it('PATCH map enciende has_map y un almacén de otra company responde 404', function () {
+    $companyA = Company::factory()->create();
+    $companyB = Company::factory()->create();
+    actingStoresUser($companyA);
+
+    $store = Store::factory()->create(['company_id' => $companyA->id]);
+    $foreign = Store::factory()->create(['company_id' => $companyB->id]);
+
+    $this->patchJson(route('stocks.stores.map.enable', $store))
+        ->assertOk()
+        ->assertJsonPath('has_map', true);
+
+    expect($store->fresh()->has_map)->toBeTrue();
+
+    $this->patchJson(route('stocks.stores.map.enable', $foreign))->assertNotFound();
+    expect(Store::withoutGlobalScopes()->whereKey($foreign->id)->value('has_map'))->toBeFalsy();
 });
 
 it('Index con solo stores.view no recibe can de create update ni delete', function () {

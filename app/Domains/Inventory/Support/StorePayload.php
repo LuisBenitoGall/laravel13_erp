@@ -19,6 +19,8 @@ final class StorePayload
             }
         }
 
+        unset($data['has_map']);
+
         return $data;
     }
 

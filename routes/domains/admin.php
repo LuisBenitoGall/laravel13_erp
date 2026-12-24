@@ -38,6 +38,7 @@ use App\Domains\Admin\Http\Controllers\ProviderController;
 use App\Domains\Admin\Http\Controllers\ProviderPatternController;
 use App\Domains\Admin\Http\Controllers\ProvinceController;
 use App\Domains\Admin\Http\Controllers\SectorController;
+use App\Domains\Admin\Http\Controllers\StockMovementController;
 use App\Domains\Admin\Http\Controllers\TableFilterPresetController;
 use App\Domains\Admin\Http\Controllers\TownController;
 use App\Domains\Admin\Http\Controllers\UnitController;
@@ -200,6 +201,13 @@ Route::middleware(['auth', 'company', 'module:settings'])->prefix('settings')->n
     Route::put('units/default', [UnitController::class, 'setDefault'])->name('units.default');
     Route::patch('units/{unit}/status', [UnitController::class, 'updateStatus'])->name('units.status');
     Route::resource('units', UnitController::class)->only(['index', 'store', 'update', 'destroy']);
+
+    // Tipos de movimiento globales (catálogo plano); permisos `stock-movements.*`.
+    Route::get('stock-movements/table', [StockMovementController::class, 'table'])->name('stock-movements.table');
+    Route::patch('stock-movements/{stock_movement}/status', [StockMovementController::class, 'updateStatus'])
+        ->name('stock-movements.status');
+    Route::resource('stock-movements', StockMovementController::class)
+        ->only(['index', 'store', 'update', 'destroy']);
 
     // Cuentas SaaS globales (plantillas); permisos `accounts.*`. ≠ Module cuenta / AccountingAccount.
     Route::get('accounts/table', [AccountController::class, 'table'])->name('accounts.table');

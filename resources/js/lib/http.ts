@@ -6,6 +6,28 @@ export function xsrfToken(): string {
 }
 
 /**
+ * Error HTTP JSON: mensaje (primer error Laravel) + mapa `errors` del 422.
+ * `postJson` / `putJson` / `patchJson` / `deleteJson` siguen lanzando Error
+ * con el mismo mensaje; el caller puede leer `errors` si es instancia de esta clase.
+ */
+export class HttpJsonError extends Error {
+    readonly status: number;
+
+    readonly errors: Record<string, string[]>;
+
+    constructor(message: string, status: number, errors: Record<string, string[]> = {}) {
+        super(message);
+        this.name = 'HttpJsonError';
+        this.status = status;
+        this.errors = errors;
+    }
+}
+
+export function isHttpJsonError(error: unknown): error is HttpJsonError {
+    return error instanceof HttpJsonError;
+}
+
+/**
  * GET JSON same-origin (p. ej. vista rápida de listados).
  */
 export async function getJson<TResponse = unknown>(
@@ -48,11 +70,13 @@ async function writeJson<TResponse = unknown>(
 
     if (!response.ok) {
         let message = `HTTP ${response.status}`;
+        let errors: Record<string, string[]> = {};
         try {
             const payload = (await response.json()) as {
                 message?: string;
                 errors?: Record<string, string[]>;
             };
+            errors = payload.errors ?? {};
             const firstError = payload.errors
                 ? Object.values(payload.errors).flat()[0]
                 : undefined;
@@ -61,7 +85,7 @@ async function writeJson<TResponse = unknown>(
             // keep status message
         }
 
-        throw new Error(message);
+        throw new HttpJsonError(message, response.status, errors);
     }
 
     return (await response.json()) as TResponse;
@@ -107,11 +131,13 @@ export async function deleteJson(url: string): Promise<void> {
 
     if (!response.ok) {
         let message = `HTTP ${response.status}`;
+        let errors: Record<string, string[]> = {};
         try {
             const payload = (await response.json()) as {
                 message?: string;
                 errors?: Record<string, string[]>;
             };
+            errors = payload.errors ?? {};
             const firstError = payload.errors
                 ? Object.values(payload.errors).flat()[0]
                 : undefined;
@@ -120,6 +146,6 @@ export async function deleteJson(url: string): Promise<void> {
             // keep status message
         }
 
-        throw new Error(message);
+        throw new HttpJsonError(message, response.status, errors);
     }
 }

@@ -109,9 +109,12 @@
 - Replicar Productos Premium a otros maestros; checkbox PVP global.
 - Tarifas tipológicas A/B/C; resolución en pedido (Fases 4–5).
 - Thumbs en Index; MediaPicker/Galería; OCR/preview/versionado docs.
-- Consumo Sales/Inventory/Purchasing; entrega cross-company (R-TEN-10).
-- Kardex, CRUD de lotes, Functionality Batch, Index de flags,
-  candados al apagar flags con movimientos, lote único oculto.
+- Entrega cross-company (R-TEN-10). Inventory lee Product
+  (`stock_management`, unidad) para el kardex persistible;
+  Catalog no expone pantallas de kardex.
+- Pantallas de kardex, CRUD de lotes, Functionality Batch,
+  Index de flags, candados al apagar flags con movimientos,
+  lote único oculto.
 
 **Entra (Index):** filtros avanzados ServerTable en Artículos (`catalog.products`)
 con presets personales (máx. 5) + filterable name/type/status/familia/

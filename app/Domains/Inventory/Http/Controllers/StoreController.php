@@ -8,10 +8,12 @@ use App\Domains\Admin\Models\Province;
 use App\Domains\Admin\Models\Town;
 use App\Domains\Inventory\Actions\CreateStore;
 use App\Domains\Inventory\Actions\DeleteStore;
+use App\Domains\Inventory\Actions\EnableStoreMap;
 use App\Domains\Inventory\Actions\MarkStoreFeatured;
 use App\Domains\Inventory\Actions\UpdateStore;
 use App\Domains\Inventory\Actions\UpdateStoreStatus;
 use App\Domains\Inventory\Enums\StoreStatus;
+use App\Domains\Inventory\Http\Requests\EnableStoreMapRequest;
 use App\Domains\Inventory\Http\Requests\MarkStoreFeaturedRequest;
 use App\Domains\Inventory\Http\Requests\StoreStoreRequest;
 use App\Domains\Inventory\Http\Requests\StoreTableRequest;
@@ -112,6 +114,22 @@ class StoreController extends Controller
             'status' => $updated->status->value,
             'featured' => (bool) $updated->featured,
         ]);
+    }
+
+    public function enableMap(
+        EnableStoreMapRequest $request,
+        Store $store,
+        EnableStoreMap $action,
+    ): JsonResponse|RedirectResponse {
+        $updated = $action->handle($store);
+
+        if ($request->wantsJson()) {
+            return response()->json([
+                'has_map' => (bool) $updated->has_map,
+            ]);
+        }
+
+        return back()->with('success', __('mapa_encendido'));
     }
 
     public function markFeatured(

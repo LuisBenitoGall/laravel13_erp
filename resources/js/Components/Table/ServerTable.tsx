@@ -291,6 +291,10 @@ type ServerTableProps<T extends object> = {
     >;
     /** Callback al dismiss de un chip (lista sin ese field, o undefined si queda vacía). */
     onAdvancedFiltersChange?: (filters: TableFilter[] | undefined) => void;
+    /**
+     * R-FE-10: al cambiar, recarga datos in situ (`setData`) sin remontar la tabla.
+     */
+    reloadNonce?: number;
 } & (
     | {
           advancedFilters?: undefined;
@@ -323,6 +327,7 @@ export default function ServerTable<T extends object = Record<string, unknown>>(
     onAdvancedFiltersChange,
     advancedFilters,
     advancedFilterMode,
+    reloadNonce = 0,
 }: ServerTableProps<T>) {
     const { t, i18n } = useTranslation();
     const { auth } = usePage<AuthPage>().props;
@@ -335,6 +340,7 @@ export default function ServerTable<T extends object = Record<string, unknown>>(
     const advancedFiltersRef = useRef(advancedFilters);
     const advancedFilterModeRef = useRef(advancedFilterMode);
     const skipAdvancedReload = useRef(true);
+    const skipReloadNonce = useRef(true);
     const sortRef = useRef<Array<{ field: string; dir: string }>>([]);
     const selectedIdsRef = useRef<Set<string>>(new Set());
     const headerSelectRef = useRef<HTMLInputElement | null>(null);
@@ -974,6 +980,16 @@ export default function ServerTable<T extends object = Record<string, unknown>>(
 
         void tableRef.current?.setData();
     }, [advancedFilters, advancedFilterMode]);
+
+    useEffect(() => {
+        if (skipReloadNonce.current) {
+            skipReloadNonce.current = false;
+
+            return;
+        }
+
+        void tableRef.current?.setData();
+    }, [reloadNonce]);
 
     useEffect(() => {
         const table = tableRef.current;

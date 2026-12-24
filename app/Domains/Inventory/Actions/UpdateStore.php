@@ -18,7 +18,7 @@ class UpdateStore
         return DB::transaction(function () use ($store, $data): Store {
             $data = StorePayload::normalize($data);
             $choice = $data['usable_volume_choice'] ?? null;
-            unset($data['slug'], $data['featured'], $data['usable_volume_choice']);
+            unset($data['slug'], $data['featured'], $data['usable_volume_choice'], $data['has_map']);
 
             $nextType = StoreType::from((string) $data['type']);
             if ($store->featured && $nextType !== $store->type) {

@@ -52,6 +52,7 @@ class UpdateStoreRequest extends FormRequest
             'usable_volume_choice' => ['nullable', 'string', Rule::in(['recalculate', 'keep'])],
             'slug' => ['prohibited'],
             'featured' => ['prohibited'],
+            'has_map' => ['prohibited'],
         ];
     }
 }

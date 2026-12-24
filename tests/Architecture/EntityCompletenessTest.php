@@ -74,6 +74,22 @@ it('EntityCompleteness: todos los modelos de dominio tienen artefactos Siempre',
             continue;
         }
 
+        // Kardex persistible sin HTTP/UI en este corte (c2026-12-23-inventory-stock-kardex).
+        if ($domain === 'Inventory' && $entity === 'Stock') {
+            $required = [
+                database_path('factories/StockFactory.php'),
+                base_path('tests/Feature/Inventory/StockTest.php'),
+            ];
+
+            foreach ($required as $path) {
+                if (! $fs->exists($path)) {
+                    $failures[] = $path;
+                }
+            }
+
+            continue;
+        }
+
         // Opción A (numbering-patterns-products): model Admin NumberingPattern;
         // HTTP/UI/tests viven en Catalog como ProductPattern* (doc_type=product).
         if ($domain === 'Admin' && $entity === 'NumberingPattern') {
@@ -113,14 +129,23 @@ it('EntityCompleteness: todos los modelos de dominio tienen artefactos Siempre',
             resource_path("js/types/{$domainSnake}.d.ts"),
         ];
 
-        // CRUD anidado sin Index genérico: Functionality (Module Edit), WorksiteLocation (tab Direcciones del Edit Worksite), Premium nested en Edit tarifa/margen.
-        if (! in_array($entity, ['Functionality', 'WorksiteLocation', 'TariffProductExclusion', 'ProfitMarginProductExclusion'], true)) {
+        // CRUD anidado sin Index genérico: Functionality (Module Edit), WorksiteLocation (tab Direcciones del Edit Worksite), StoreZone (tab Zonas del Edit almacén), StoreBin (página nested de huecos), Premium nested en Edit tarifa/margen.
+        if (! in_array($entity, ['Functionality', 'WorksiteLocation', 'StoreZone', 'StoreBin', 'TariffProductExclusion', 'ProfitMarginProductExclusion'], true)) {
             $required[] = resource_path("js/Pages/{$domain}/{$entityPlural}/Index.tsx");
         }
 
         // D4: tab Premium = tabla de detalle, no ServerTable; no exigir *TableRequest.
         if (! in_array($entity, ['TariffProductExclusion', 'ProfitMarginProductExclusion'], true)) {
             $required[] = app_path("Domains/{$domain}/Http/Requests/{$entity}TableRequest.php");
+        }
+
+        // StoreBin: nested HTTP sin PUT de código (D6); página en Inventory/Stores/Bins.
+        if ($domain === 'Inventory' && $entity === 'StoreBin') {
+            $required = array_values(array_filter(
+                $required,
+                fn (string $path): bool => ! str_ends_with($path, 'UpdateStoreBinRequest.php'),
+            ));
+            $required[] = resource_path('js/Pages/Inventory/Stores/Bins/Index.tsx');
         }
 
         foreach ($required as $path) {

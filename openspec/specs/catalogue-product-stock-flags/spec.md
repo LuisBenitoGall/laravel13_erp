@@ -1,8 +1,8 @@
 ## Purpose
 
 Flags de producto que declaran si un artículo físico acepta gestión
-de stock y, solo entonces, gestión de lotes. Sin kardex ni CRUD de
-lotes en este capability.
+de stock y, solo entonces, gestión de lotes. Sin pantallas de
+kardex ni CRUD de lotes en este capability.
 
 ## Requirements
 
@@ -78,12 +78,13 @@ Edit SHALL cumplir R-URL-01 bajo `/admin/products`.
 - **THEN** recibe 403
 
 ### Requirement: Fuera de alcance de este corte
-Este capability SHALL NOT gestionar kardex, reservas, CRUD de
-lotes, nº de serie, Index de flags, Functionality Batch, candados
-por movimientos ni el lote único oculto cuando `batch_management`
-es `false`.
+Este capability SHALL NOT gestionar pantallas de kardex,
+reservas, CRUD de lotes, nº de serie, Index de flags,
+Functionality Batch, candados por movimientos ni el lote
+único oculto cuando `batch_management` es `false`. El
+kardex persistible SHALL vivir en `inventory-stock-kardex`.
 
 #### Scenario: Sin kardex ni Index
 - **WHEN** se revisan rutas y UI de este corte
-- **THEN** no hay kardex, CRUD de lotes ni columnas nuevas en el
-  Index de productos
+- **THEN** no hay kardex, CRUD de lotes ni columnas nuevas
+  en el Index de productos

@@ -19,7 +19,7 @@ class CreateStore
             $companyId = app(CurrentCompany::class)->id();
             $data = StorePayload::normalize($data);
 
-            unset($data['slug'], $data['featured'], $data['usable_volume_manual'], $data['usable_volume_choice']);
+            unset($data['slug'], $data['featured'], $data['usable_volume_manual'], $data['usable_volume_choice'], $data['has_map']);
 
             Store::query()
                 ->where('company_id', $companyId)
@@ -28,6 +28,7 @@ class CreateStore
 
             $data['status'] = StoreStatus::Active->value;
             $data['featured'] = false;
+            $data['has_map'] = false;
             $data = StorePayload::applyUsableOnCreate($data);
 
             $attempts = 0;

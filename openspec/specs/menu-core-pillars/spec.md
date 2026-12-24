@@ -5,7 +5,7 @@ Directorio + Centros de trabajo + Configuración de la empresa), `usuarios`
 (Usuarios empresa → Index ServerTable; Todos los usuarios; company-roles),
 `cuenta` (Mi cuenta = `/admin/account` + CTA renew; Mis módulos),
 `dashboard` (hoja) y `configuracion` (SA AdminOnly: Módulos, Roles, Permisos,
-Países, Monedas, Bancos, Unidades, Tipos de IVA, Grupos contables, Métodos de
+Países, Monedas, Bancos, Unidades, Tipos de movimiento, Tipos de IVA, Grupos contables, Métodos de
 pago, Contenidos, Galería, Cuentas, Autorizaciones). La ficha Edit del propio
 user (`/admin/profile`) no es ítem de menú lateral (acceso vía avatar). Sin
 bloques sintéticos ni slugs `admin`/`workspace`.
@@ -19,7 +19,7 @@ El sistema SHALL exponer en el menú los pilares como Modules del catálogo:
 (Mi cuenta = `/admin/account` + CTA renew; Mis módulos / `company-modules`), `dashboard`
 (hoja) y `configuracion` solo vía Module AdminOnly (visible para Super Admin con
 excepción de capas), con subítems al menos Módulos, Roles, Permisos, Países,
-Monedas, Bancos, Unidades, Tipos de IVA, Grupos contables y Autorización de
+Monedas, Bancos, Unidades, Tipos de movimiento, Tipos de IVA, Grupos contables y Autorización de
 módulos. SHALL NOT incluir un ítem de menú genérico «Funcionalidades» (Index
 independiente): la gestión de funcionalidades queda anclada a Module/Edit. Mis
 empresas SHALL seguir listando solo companies vinculadas; el cambio es de
@@ -41,7 +41,7 @@ user (`/admin/profile`) desde el menú lateral.
 #### Scenario: SA ve Configuración
 - **WHEN** un Super Admin obtiene el menú
 - **THEN** ve Configuración como el Module `configuracion` con Módulos, Roles,
-  Permisos, Países, Monedas, Bancos, Unidades, Tipos de IVA y Grupos contables,
+  Permisos, Países, Monedas, Bancos, Unidades, Tipos de movimiento, Tipos de IVA y Grupos contables,
   y no ve un ítem genérico Funcionalidades ni un bloque sintético ajeno al
   catálogo
 
@@ -95,6 +95,17 @@ El sistema SHALL incluir bajo el Module `configuracion` un ítem Unidades
 #### Scenario: SA abre Unidades desde el menú
 - **WHEN** Super Admin abre Unidades desde Configuración
 - **THEN** navega al Index de units
+
+### Requirement: Ítem tipos de movimiento en Configuración
+El sistema SHALL incluir bajo Configuración (Module
+`settings`) un ítem de tipos de movimiento
+(Functionality `stock-movements`) que enlaza el Index
+del catálogo global.
+
+#### Scenario: SA abre tipos desde el menú
+- **WHEN** Super Admin abre tipos de movimiento desde
+  Configuración
+- **THEN** navega al Index de stock-movements
 
 ### Requirement: Ítem Tipos de IVA en Configuración
 El sistema SHALL incluir bajo el Module `configuracion` un ítem Tipos de IVA

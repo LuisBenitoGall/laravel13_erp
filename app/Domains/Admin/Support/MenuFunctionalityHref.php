@@ -31,6 +31,7 @@ final class MenuFunctionalityHref
             'exchange-rates' => route('admin.exchange-rates.index', absolute: false),
             'banks' => route('admin.banks.index', absolute: false),
             'units' => route('admin.units.index', absolute: false),
+            'stock-movements' => route('admin.stock-movements.index', absolute: false),
             'sectors' => route('admin.sectors.index', absolute: false),
             'payment-methods' => route('admin.payment-methods.index', absolute: false),
             'contents' => route('admin.contents.index', absolute: false),

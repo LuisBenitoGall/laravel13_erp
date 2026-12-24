@@ -51,6 +51,7 @@ class StoreStoreRequest extends FormRequest
             'slug' => ['prohibited'],
             'featured' => ['prohibited'],
             'status' => ['prohibited'],
+            'has_map' => ['prohibited'],
         ];
     }
 }
