@@ -185,6 +185,7 @@ it('Index marca principal con estrella y Edit no muestra slug en el resumen', fu
         ->and($index)->not->toContain('has_map')
         ->and($edit)->toContain('RecordEditLayout')
         ->and($edit)->toContain("labelKey: 'zonas'")
+        ->and($edit)->toContain("labelKey: 'existencias'")
         ->and($edit)->toContain('has_map')
         ->and($edit)->toContain("labelKey: 'anadir_zona'")
         ->and($edit)->not->toContain('router.reload')

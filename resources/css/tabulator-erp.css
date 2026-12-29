@@ -159,14 +159,17 @@
 }
 
 /* Acciones: primario teal; eliminar = rojo pastel; toggle a la izquierda. */
-.tabulator.tabulator-erp .tabulator-actions-wrap {
+.tabulator.tabulator-erp .tabulator-actions-wrap,
+.tabulator-actions-wrap {
+    --st-action-size: 1.75rem;
     display: flex;
     align-items: center;
     justify-content: flex-end;
     gap: 0.35rem;
 }
 
-.tabulator.tabulator-erp .tabulator-actions-btn {
+.tabulator.tabulator-erp .tabulator-actions-btn,
+.tabulator-actions-btn {
     display: inline-flex;
     height: var(--st-action-size);
     width: var(--st-action-size);
@@ -181,7 +184,8 @@
     padding: 0;
 }
 
-.tabulator.tabulator-erp .tabulator-actions-btn:hover {
+.tabulator.tabulator-erp .tabulator-actions-btn:hover,
+.tabulator-actions-btn:hover {
     background: #0d9488;
     border-color: #0d9488;
 }

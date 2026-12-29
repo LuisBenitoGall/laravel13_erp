@@ -10,7 +10,6 @@ use App\Domains\Catalog\Models\Product;
 use App\Domains\Inventory\Actions\RecordStock;
 use App\Domains\Inventory\Enums\StoreBinStatus;
 use App\Domains\Inventory\Models\Stock;
-use App\Domains\Inventory\Models\StockTotal;
 use App\Domains\Inventory\Models\Store;
 use App\Domains\Inventory\Models\StoreBin;
 use App\Domains\Inventory\Models\StoreZone;
@@ -268,9 +267,7 @@ it('no expone rutas ni UI de kardex en Stocks', function () {
         ->and($edit)->not->toContain('kardex');
 });
 
-it('no hay StockTotal ni persistencia de signo x', function () {
-    expect(class_exists(StockTotal::class))->toBeFalse();
-
+it('RecordStock sigue rechazando el traspaso x', function () {
     expect(fn () => recordStock(['stock_movement_id' => $this->ta->id]))
         ->toThrow(ValidationException::class);
 

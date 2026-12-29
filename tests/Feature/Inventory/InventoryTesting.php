@@ -15,7 +15,7 @@ use Spatie\Permission\Models\Permission;
  * Helpers compartidos de los tests Feature de Inventory (no es un test).
  */
 if (! function_exists('ensureStocksCatalog')) {
-    /** Module `stocks` Optional Active + Functionality `stores` (+ permisos Spatie). */
+    /** Module `stocks` Optional Active + Functionalities `stores` e `inventory`. */
     function ensureStocksCatalog(): Module
     {
         $module = Module::query()->where('slug', 'stocks')->first();
@@ -38,6 +38,18 @@ if (! function_exists('ensureStocksCatalog')) {
                 'slug' => 'stores',
                 'label' => ['es' => 'Almacenes', 'en' => 'Stores', 'ca' => 'Magatzems'],
                 'status' => FunctionalityStatus::Active->value,
+                'sort' => 10,
+            ]);
+        }
+
+        if (! Functionality::withTrashed()->where('slug', 'inventory')->exists()) {
+            app(CreateFunctionality::class)->handle([
+                'module_id' => $module->id,
+                'name' => 'Inventory',
+                'slug' => 'inventory',
+                'label' => ['es' => 'Inventario', 'en' => 'Inventory', 'ca' => 'Inventari'],
+                'status' => FunctionalityStatus::Active->value,
+                'sort' => 20,
             ]);
         }
 
@@ -56,6 +68,47 @@ if (! function_exists('storesPermissions')) {
         }
 
         return $names;
+    }
+}
+
+if (! function_exists('inventoryPermissions')) {
+    /** @return list<string> */
+    function inventoryPermissions(): array
+    {
+        $names = ['stocks.access'];
+
+        foreach (['view', 'viewAny', 'create', 'update', 'delete'] as $ability) {
+            $names[] = "inventory.{$ability}";
+        }
+
+        return $names;
+    }
+}
+
+if (! function_exists('actingInventoryUser')) {
+    /**
+     * Usuario miembro de $company con `stocks` y permisos inventory.
+     *
+     * @param  list<string>|null  $permissions
+     */
+    function actingInventoryUser(Company $company, ?array $permissions = null): User
+    {
+        ensureStocksCatalog();
+        enableModuleForCompany($company, 'stocks');
+
+        $user = User::factory()->create(['status' => true]);
+        actingWithCompany($user, $company);
+
+        setPermissionsTeamId($company->id);
+        $user->givePermissionTo(
+            collect($permissions ?? inventoryPermissions())
+                ->map(fn (string $name) => Permission::findOrCreate($name))
+                ->all(),
+        );
+        $user->unsetRelation('roles');
+        $user->unsetRelation('permissions');
+
+        return $user;
     }
 }
 

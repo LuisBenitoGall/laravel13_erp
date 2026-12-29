@@ -6,7 +6,7 @@ use App\Support\Table\TableRequest;
 
 class StoreBinTableRequest extends TableRequest
 {
-    protected array $sortable = ['code', 'status', 'created_at'];
+    protected array $sortable = ['code', 'status', 'quantity', 'created_at'];
 
-    protected array $filterable = ['code', 'status', 'search'];
+    protected array $filterable = ['code', 'status', 'quantity', 'search'];
 }

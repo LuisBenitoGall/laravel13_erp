@@ -26,6 +26,20 @@
 Explore no implementa ni ejecuta OpenSpec. Flujo: debate → brief
 `docs/prompts/<Change>.md` → **sesión nueva** 10-architecture.
 
+## Rama por change (git)
+
+Cada change se trabaja **siempre** en su propia rama, nunca en `main`.
+
+1. **`/opsx-explore`**: no se crea rama ni se escribe código. El único fichero que puede escribirse es el brief `docs/prompts/<Change>.md`. El brief no se commitea en `main`.
+2. **Al arrancar `/opsx-propose`**, justo antes de generar `proposal`/`design`/`specs`/`tasks`:
+   - Toma el campo `Change:` del brief `docs/prompts/<Change>.md`; ese id (`cYYYY-MM-DD-<slug>`) es el nombre exacto de la rama.
+   - Comprueba que estás en `main` actualizado (pull si hay remoto) y que el único cambio pendiente es el brief. Si hay otros ficheros modificados o sin trackear, **para y avisa a Luis**; no los commitees, no los muevas de rama ni hagas stash.
+   - Crea y cambia a la rama `git switch -c <Change>` (el brief pendiente viaja con el checkout). Si la rama ya existe, reutilízala; no crees otra.
+   - Continúa con `/opsx-propose` en esa rama.
+3. **Ciclo completo en la rama**: `propose`, `apply`, revisiones, E2E y `archive` se hacen en esa rama. No se cambia a `main` ni se commitea en `main` a mitad del change.
+4. **Cierre**: con tests y calidad en verde y el `archive` hecho, haz en la rama el commit final de todo el change (código, tests, docs y artefactos OpenSpec) con el id del change en el mensaje. Después la rama se integra en `main` (lo hace Luis o lo autoriza expresamente) y se elimina; el siguiente `/opsx-explore` parte siempre de `main` actualizado. El agente no hace merge ni push por su cuenta.
+5. **Prohibido**: crear la rama antes de existir el brief, escribir artefactos o código del change en `main`, mezclar dos changes en una rama o commitear cambios ajenos al change.
+
 ## Modern Web Guidance (DX frontend)
 
 - Skill: `modern-web-guidance` (`.agents/skills/` · `.claude/skills/`). Instala /

@@ -1,6 +1,7 @@
 import { Expand, Layers, Plus } from 'lucide-react';
 import { useCallback, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { toast } from 'sonner';
 
 import RecordSummary from '@/Components/Records/RecordSummary';
 import ServerTable, { type ColumnDef, type RowAction } from '@/Components/Table/ServerTable';
@@ -8,7 +9,7 @@ import { fmt } from '@/Components/Table/formatters';
 import type { ViewAction } from '@/Components/ViewActionBar';
 import AppLayout from '@/Layouts/AppLayout';
 import { formatDate } from '@/lib/format';
-import { patchJson } from '@/lib/http';
+import { isHttpJsonError, patchJson } from '@/lib/http';
 import { auditRecordSummaryFields } from '@/lib/recordSummary';
 import type { StoreBinRow, StoreRow, StoreZoneRow } from '@/types/inventory';
 
@@ -73,6 +74,13 @@ export default function Index({ store, zone }: Props) {
                 headerFilterKind: 'string',
             },
             {
+                title: t('cantidad'),
+                field: 'quantity',
+                width: 140,
+                headerFilterKind: 'number',
+                formatter: fmt.number(3),
+            },
+            {
                 title: t('estado'),
                 field: 'status',
                 width: 120,
@@ -103,14 +111,26 @@ export default function Index({ store, zone }: Props) {
                 checked: row.status === 'active',
                 onToggle: async (_current, checked) => {
                     const status = checked ? 'active' : 'inactive';
-                    const result = await patchJson<{ status: string }>(
-                        `${baseUrl}/${row.id}/status`,
-                        { status },
-                    );
 
-                    return {
-                        status: result.status as StoreBinRow['status'],
-                    };
+                    try {
+                        const result = await patchJson<{ status: string }>(
+                            `${baseUrl}/${row.id}/status`,
+                            { status },
+                        );
+
+                        return {
+                            status: result.status as StoreBinRow['status'],
+                        };
+                    } catch (error) {
+                        toast.error(
+                            isHttpJsonError(error)
+                                ? error.message
+                                : error instanceof Error
+                                  ? error.message
+                                  : String(error),
+                        );
+                        throw error;
+                    }
                 },
             },
         ],

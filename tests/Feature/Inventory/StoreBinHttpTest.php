@@ -137,7 +137,8 @@ it('crea un hueco HTTP por tramos y lista solo los de la zona', function () {
     $this->getJson(route('stocks.stores.zones.bins.table', [$store, $zone]))
         ->assertOk()
         ->assertJsonPath('total', 1)
-        ->assertJsonPath('data.0.code', 'PCK-A-03-02-B');
+        ->assertJsonPath('data.0.code', 'PCK-A-03-02-B')
+        ->assertJsonPath('data.0.quantity', '0.000');
 });
 
 it('rechaza tramos incompletos, código libre y unique', function () {

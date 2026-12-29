@@ -36,13 +36,14 @@ it('el seeder registra Module stocks Optional Active con Functionality stores y 
 
     expect($module->level)->toBe(ModuleLevel::Optional)
         ->and($module->status)->toBe(ModuleStatus::Active)
-        ->and(Functionality::query()->where('module_id', $module->id)->pluck('slug')->all())
-        ->toContain('stores')
-        ->and(Functionality::query()->where('slug', 'stores')->where('status', '!=', FunctionalityStatus::Active)->exists())->toBeFalse();
+        ->and(Functionality::query()->where('module_id', $module->id)->orderBy('sort')->pluck('slug')->all())
+        ->toBe(['stores', 'inventory'])
+        ->and(Functionality::query()->where('slug', 'stores')->where('status', '!=', FunctionalityStatus::Active)->exists())->toBeFalse()
+        ->and(Functionality::query()->where('slug', 'inventory')->where('status', '!=', FunctionalityStatus::Active)->exists())->toBeFalse();
 
     $names = Permission::query()->pluck('name');
 
-    foreach (storesPermissions() as $permission) {
+    foreach ([...storesPermissions(), ...inventoryPermissions()] as $permission) {
         expect($names)->toContain($permission);
     }
 
@@ -67,8 +68,11 @@ it('menú Stocks incluye Almacenes con href /admin/stocks/stores', function () {
     $items = collect($entry['functionalities'] ?? [])->keyBy('slug');
 
     expect($items->has('stores'))->toBeTrue()
+        ->and($items->has('inventory'))->toBeTrue()
+        ->and($items->keys()->all())->toBe(['stores', 'inventory'])
         ->and($items['stores']['href'])->toBe(route('stocks.stores.index', absolute: false))
-        ->and($items['stores']['href'])->toBe('/admin/stocks/stores');
+        ->and($items['stores']['href'])->toBe('/admin/stocks/stores')
+        ->and($items['inventory']['href'])->toBe('/admin/stocks/inventory');
 
     $user = User::factory()->create(['status' => true]);
     actingWithCompany($user, $company);
@@ -98,7 +102,7 @@ it('manager de una company autorizada recibe los permisos de stores', function (
     setPermissionsTeamId($company->id);
     $manager = Role::query()->where('name', 'manager')->where('company_id', $company->id)->firstOrFail();
 
-    foreach (storesPermissions() as $permission) {
+    foreach ([...storesPermissions(), ...inventoryPermissions()] as $permission) {
         expect($manager->hasPermissionTo($permission))->toBeTrue();
     }
 });

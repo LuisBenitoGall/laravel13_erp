@@ -62,7 +62,7 @@ class RealignMenuCatalog
         'account' => ['company-modules', 'profile'],
         'rrhh' => ['contract-types', 'employees', 'calendars', 'day-types'],
         'products' => ['catalogue', 'families', 'categories', 'tags', 'tariffs', 'profit-margins', 'product-patterns'],
-        'stocks' => ['stores'],
+        'stocks' => ['stores', 'inventory'],
     ];
 
     public function __construct(
@@ -897,34 +897,48 @@ class RealignMenuCatalog
         $this->fillMissingFunctionalitySort(self::FUNCTIONALITY_MAP['stocks']);
     }
 
-    /** Functionality de oleada 1 de Stocks (Module Optional `stocks`). */
+    /** Functionalities de Stocks: Almacenes e Inventario (Module Optional `stocks`). */
     private function ensureStocksFunctionalities(Module $stocks): void
     {
-        $label = ['es' => 'Almacenes', 'en' => 'Stores', 'ca' => 'Magatzems'];
-        $existing = Functionality::withTrashed()->where('slug', 'stores')->first();
+        $defs = [
+            [
+                'slug' => 'stores',
+                'name' => 'Stores',
+                'label' => ['es' => 'Almacenes', 'en' => 'Stores', 'ca' => 'Magatzems'],
+            ],
+            [
+                'slug' => 'inventory',
+                'name' => 'Inventory',
+                'label' => ['es' => 'Inventario', 'en' => 'Inventory', 'ca' => 'Inventari'],
+            ],
+        ];
 
-        if ($existing !== null) {
-            if ($existing->trashed()) {
-                $existing->restore();
+        foreach ($defs as $def) {
+            $existing = Functionality::withTrashed()->where('slug', $def['slug'])->first();
+
+            if ($existing !== null) {
+                if ($existing->trashed()) {
+                    $existing->restore();
+                }
+
+                $existing->forceFill([
+                    'module_id' => $stocks->id,
+                    'name' => $def['name'],
+                    'label' => $def['label'],
+                    'status' => FunctionalityStatus::Active,
+                ])->save();
+
+                continue;
             }
 
-            $existing->forceFill([
+            $this->createFunctionality->handle([
                 'module_id' => $stocks->id,
-                'name' => 'Stores',
-                'label' => $label,
-                'status' => FunctionalityStatus::Active,
-            ])->save();
-
-            return;
+                'name' => $def['name'],
+                'slug' => $def['slug'],
+                'label' => $def['label'],
+                'status' => FunctionalityStatus::Active->value,
+            ]);
         }
-
-        $this->createFunctionality->handle([
-            'module_id' => $stocks->id,
-            'name' => 'Stores',
-            'slug' => 'stores',
-            'label' => $label,
-            'status' => FunctionalityStatus::Active->value,
-        ]);
     }
 
     /**

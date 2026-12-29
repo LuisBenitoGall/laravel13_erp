@@ -20,8 +20,10 @@ use App\Domains\Inventory\Http\Resources\StoreZoneResource;
 use App\Domains\Inventory\Models\Store;
 use App\Domains\Inventory\Models\StoreBin;
 use App\Domains\Inventory\Models\StoreZone;
+use App\Domains\Inventory\Support\StockBalance;
 use App\Http\Controllers\Controller;
 use App\Support\Table\TableBuilder;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Inertia\Inertia;
@@ -50,10 +52,11 @@ class StoreBinController extends Controller
         Store $store,
         StoreZone $zone,
         TableBuilder $table,
+        StockBalance $balance,
     ): JsonResponse {
         $this->authorize('viewAny', [StoreBin::class, $zone]);
 
-        $query = $zone->bins()->getQuery();
+        $query = $balance->zoneBinsWithQuantityQuery($zone->bins()->getQuery());
 
         if ($request->sorts() === []) {
             $query->orderBy('code');
@@ -61,6 +64,9 @@ class StoreBinController extends Controller
 
         return $table->for($query)
             ->searchable(['code'])
+            ->filterUsing('quantity', function (Builder $query, string $type, mixed $value): void {
+                $query->whereRaw('(quantity + 0) = (? + 0)', [StockBalance::format($value)]);
+            })
             ->request($request)
             ->through(StoreBinResource::class)
             ->json();

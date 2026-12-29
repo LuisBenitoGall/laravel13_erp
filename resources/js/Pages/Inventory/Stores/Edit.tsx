@@ -12,6 +12,7 @@ import { auditRecordSummaryFields } from '@/lib/recordSummary';
 import type { GeoOption, StoreRow, StoreZoneRow } from '@/types/inventory';
 
 import StoreForm from './components/StoreForm';
+import StoreStockPanel from './components/StoreStockPanel';
 import StoreZoneDialog from './components/StoreZoneDialog';
 import StoreZonesPanel from './components/StoreZonesPanel';
 
@@ -26,7 +27,7 @@ type ZoneDialogState = {
     zone: StoreZoneRow | null;
 };
 
-const STORE_EDIT_TABS = ['general', 'zonas'] as const;
+const STORE_EDIT_TABS = ['general', 'zonas', 'existencias'] as const;
 
 type StoreEditTabId = (typeof STORE_EDIT_TABS)[number];
 
@@ -141,6 +142,11 @@ export default function Edit({ store: initialStore, countries }: Props) {
                                 }
                             />
                         ),
+                    },
+                    {
+                        id: 'existencias',
+                        labelKey: 'existencias',
+                        panel: <StoreStockPanel store={store} />,
                     },
                 ]}
             />

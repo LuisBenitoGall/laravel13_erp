@@ -166,6 +166,96 @@ Change: `c2026-12-23-inventory-stock-kardex`. Fichas: Inventory + Admin.
 | Tests mínimos | semilla · CRUD tipos · RecordStock s/r/y · rechazo x/Inactive/sin flag · saldo − · R-TEN-05 · V-21 tipos |
 | No cargar | StockTotal; lotes; canvas; UI saldo |
 
+## Ejemplo de referencia: Inventory / existencias (oleada 7)
+
+Change: `c2026-12-24-inventory-stock-inventory`. Ficha: Inventory.
+
+| Qué | Cargar |
+|---|---|
+| Dominio | Inventory; Functionality `inventory`; lee Catalog Product |
+| Entidades | `Stock` (lectura); `Store` / `StoreBin`; sin tabla nueva |
+| Standards | kernel · playbook · frontend (ServerTable) · glossary |
+| Specs del change | `inventory-stock-inventory` · `inventory-stock-kardex` · `inventory-stores` · `inventory-store-bins` · `inventory-store-zones` · `inventory-store-map-contract` · `stocks-module` |
+| Reutilizar | ServerTable · RecordEditLayout tabs · UpdateStoreBinStatus |
+| Skills | `tenancy-rbac` · `openspec-*` · `laravel-best-practices` · `inertia-react-development` · `v1-reference` |
+| Tests mínimos | Index oculta 0 · negativo · detalle celdas · sin mapa · tab Existencias · candado · guest solo Index · R-TEN-05 · V-21 · i18n Celda |
+| No cargar | histórico; alta; StockTotal; lotes; canvas |
+
+## Ejemplo de referencia: Inventory / alta de stock (oleada alta)
+
+Change: `c2026-12-24-inventory-stock-entry`. Ficha: Inventory.
+
+| Qué | Cargar |
+|---|---|
+| Dominio | Inventory; alta HTTP en `inventory`; lee Catalog Product y Admin tipos |
+| Entidades | `Stock` (+`operation`); `StockTotal`; sin histórico UI |
+| Standards | kernel · playbook · frontend (ViewActionBar, form kit) · glossary · R-BD-02/03 |
+| Specs del change | `inventory-stock-entry` · `inventory-stock-kardex` · `inventory-stock-inventory` · `stocks-module` |
+| Reutilizar | RecordStock · StockBalance · RecordEditLayout · Inventory Index |
+| Skills | `tenancy-rbac` · `openspec-*` · `laravel-best-practices` · `inertia-react-development` · `form-layout-polish` · `v1-reference` |
+| Tests mínimos | CTA create · 403 · tipos Active · DI suma · traspaso · mismo almacén · celda x · StockTotal · negativo origen · R-TEN-05 · V-21 · V-01 cuadre |
+| No cargar | histórico; lotes; canvas; pantalla StockTotal |
+
+## Ejemplo de referencia: Inventory / histórico (oleada histórico)
+
+Change: `c2026-12-25-inventory-stock-history`. Ficha: Inventory.
+
+| Qué | Cargar |
+|---|---|
+| Dominio | Inventory; lectura de `Stock`; Functionality `inventory` |
+| Entidades | `Stock` (solo lectura); sin tabla nueva |
+| Standards | kernel · playbook · frontend (ServerTable) · glossary |
+| Specs del change | `inventory-stock-history` · `inventory-stock-inventory` · `inventory-stock-kardex` · `inventory-stock-entry` · `stocks-module` |
+| Reutilizar | Inventory Index/Show · StockBalance · ServerTable date_between |
+| Skills | `tenancy-rbac` · `openspec-*` · `laravel-best-practices` · `inertia-react-development` · `v1-reference` |
+| Tests mínimos | CTA Acciones · todos los almacenes · signo · filtros fecha · Index muestra 0 · guest histórico · guest no detalle · R-TEN-05 · V-21 |
+| No cargar | lotes; canvas; pantalla StockTotal; listado empresa |
+
+## Ejemplo de referencia: Inventory / puesto de movimientos
+
+Change: `c2026-12-26-inventory-stock-movements`. Ficha: Inventory.
+
+| Qué | Cargar |
+|---|---|
+| Dominio | Inventory; alta HTTP en `inventory`; lee Catalog Product y Admin tipos |
+| Entidades | `Stock`; sin tabla nueva |
+| Standards | kernel · playbook · frontend (ViewActionBar, form kit) · glossary |
+| Specs del change | `inventory-stock-movements` · `inventory-stock-entry` · `inventory-stock-inventory` · `inventory-stock-kardex` · `stocks-module` |
+| Reutilizar | RecordStock · TransferStock · StockBalance · Inventory Index · bins JSON |
+| Skills | `tenancy-rbac` · `openspec-*` · `laravel-best-practices` · `inertia-react-development` · `form-layout-polish` · `v1-reference` |
+| Tests mínimos | CTA puesto vacío · fila solo artículo · carga sin Mostrar · traspaso origen · recordar contexto · últimos 5 company · `/create` ausente · 403 · R-TEN-05 · V-21 · V-01 |
+| No cargar | lotes; canvas; pantalla StockTotal; listado empresa |
+
+## Ejemplo de referencia: Inventory / layout del puesto
+
+Change: `c2026-12-26-inventory-movements-layout`. Ficha: Inventory.
+
+| Qué | Cargar |
+|---|---|
+| Dominio | Inventory; misma URI del puesto |
+| Entidades | `Stock`; sin tabla nueva |
+| Standards | kernel · playbook · frontend · glossary |
+| Specs del change | `inventory-stock-movements` |
+| Reutilizar | Movements.tsx · InventoryMovementForm · bins JSON |
+| Skills | `tenancy-rbac` · `openspec-*` · `inertia-react-development` · `form-layout-polish` · `v1-reference` |
+| Tests mínimos | layout escritorio/móvil · CTA Tabulator + Warehouse · cabecera Acciones centrada · título Movimiento en {almacén} · fila · aviso · scroll si cabe/no cabe · resalte ≤ 0 · últimos 5 a la izquierda · 403 · R-TEN-05 · V-21 |
+| No cargar | lotes; canvas; pantalla StockTotal; listado empresa |
+
+## Ejemplo de referencia: Inventory / lotes maestro+kardex
+
+Change: `c2026-12-29-inventory-lots`. Ficha: Inventory.
+
+| Qué | Cargar |
+|---|---|
+| Dominio | Inventory; lee Catalog Product (`stock_management`, `batch_management`) |
+| Entidades | `Lot`; `Stock` (`lot_id`, `result` por lote); `StockTotal` suma |
+| Standards | kernel · playbook · glossary · R-BD-02/03 · R-TEN-05 |
+| Specs del change | `inventory-stock-lots` · `inventory-stock-kardex` · `inventory-stock-inventory` · `inventory-stock-history` · `inventory-stock-entry` · `inventory-stock-movements` · `catalogue-product-stock-flags` |
+| Reutilizar | RecordStock · TransferStock · StockBalance · StockTotalSync |
+| Skills | `tenancy-rbac` · `openspec-*` · `laravel-best-practices` · `v1-reference` |
+| Tests mínimos | lote nace con cantidad · `1` oculto · `1` reservado · result por lote · Index suma · FIFO parte líneas · traspaso hereda · negativo último lote · R-TEN-05 · V-21 · sin UI lote |
+| No cargar | patrones; caducidad; selector de lote; canvas; series |
+
 ## Mantenimiento
 
 - Cada módulo nuevo añade una fila “Ejemplo” o amplía la tabla de patrones si

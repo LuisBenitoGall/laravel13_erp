@@ -48,8 +48,89 @@ export interface StoreBinRow {
     store_zone_id: number;
     code: string;
     status: StoreBinStatus;
+    quantity: string;
     created_at?: string | null;
     updated_at?: string | null;
+}
+
+export interface InventoryRow {
+    id: number;
+    product_id: number;
+    product_name: string | null;
+    store_id: number;
+    store_name: string | null;
+    quantity: string;
+    unit_id: number;
+    unit_name: string | null;
+}
+
+export interface InventoryBinRow {
+    id: number;
+    code: string;
+    quantity: string;
+}
+
+export interface InventoryHistoryRow {
+    id: number;
+    created_at: string | null;
+    store_id: number;
+    store_name: string | null;
+    stock_movement_id: number;
+    movement_name: string | null;
+    quantity: string;
+    result: string;
+    bin_code: string | null;
+}
+
+export interface InventoryProductOption {
+    id: number;
+    name: string;
+    ref?: string | null;
+    manual_ref?: string | null;
+    unit_name: string | null;
+}
+
+export interface InventoryDeskStore {
+    id: number;
+    name: string;
+    has_map: boolean;
+    quantity: string;
+}
+
+export interface InventoryRecentMovement {
+    id: number;
+    product_name: string | null;
+    movement_name: string | null;
+    quantity: string;
+    store_name: string | null;
+}
+
+export interface InventoryMovementOption {
+    id: number;
+    acronym: string;
+    name: string;
+    sign: 's' | 'r' | 'x' | 'y';
+}
+
+export interface InventoryStoreOption {
+    id: number;
+    name: string;
+    has_map: boolean;
+}
+
+export interface InventoryBinOption {
+    id: number;
+    code: string;
+}
+
+export interface StoreStockRow {
+    id: number;
+    product_id: number;
+    product_name: string | null;
+    store_bin_id: number | null;
+    bin_code: string | null;
+    quantity: string;
+    unit_name: string | null;
 }
 
 export type GeoOption = { id: number; name: string };

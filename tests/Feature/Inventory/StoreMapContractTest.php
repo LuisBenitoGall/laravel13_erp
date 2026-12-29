@@ -60,7 +60,7 @@ it('no expone canvas ni Functionality propia de huecos bajo stocks', function ()
         ->values();
 
     expect($stockRoutes)->not->toBeEmpty()
-        ->and($stockRoutes->every(fn (string $uri) => str_starts_with($uri, 'admin/stocks/stores')))->toBeTrue()
+        ->and($stockRoutes->every(fn (string $uri) => str_starts_with($uri, 'admin/stocks/stores') || str_starts_with($uri, 'admin/stocks/inventory')))->toBeTrue()
         ->and($stockRoutes->contains(fn (string $uri) => str_contains($uri, 'canvas')))->toBeFalse()
         ->and(Route::has('stocks.stores.zones.bins.generate'))->toBeTrue()
         ->and(Route::has('stocks.stores.zones.bins.expand'))->toBeTrue()

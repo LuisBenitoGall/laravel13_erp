@@ -124,15 +124,16 @@
 | Principal (almacén) | `featured` | featured | ≤1 por company **y** tipología; manual; puede haber cero |
 | Mapa (almacén) | `has_map` | — | Bool en `stores`; default `false`; opt-in; sin mapa el almacén es un saco |
 | Zona (almacén) | `StoreZone` | — | Dominio Inventory; tabla `store_zones`; código único por almacén; plantilla propia; ≠ `WorksiteLocation` |
-| Hueco (almacén) | `StoreBin` | — | Dominio Inventory; tabla `store_bins`; `code` = ruta completa; único por almacén; `status` Active/Inactive; no `Location` |
+| Celda (almacén) | `StoreBin` | Bin | UI ES Celda, CA Cel·la, EN Bin. Interno `StoreBin` / `store_bins`; `code` = ruta completa; único por almacén; `status` Active/Inactive; no `Location` |
 | Tipo de movimiento de stock | `StockMovement` | StockMovements | Catálogo global Admin (sin `company_id`); Functionality `stock-movements`; Configuración; signos `s`/`r`/`x`/`y` |
-| Kardex / movimiento stock | `Stock` (movimiento) | Stock | Histórico inmutable, sin soft delete; línea con `store_id`; saldo `result` por producto+almacén |
-| Stock consolidado | `StockTotal` | StockTotal | |
+| Kardex / movimiento stock | `Stock` (movimiento) | Stock | Histórico inmutable, sin soft delete; línea con `store_id` y `lot_id`; saldo `result` por producto+almacén+lote; `operation` efectiva `s`/`r` (traspaso: origen `r`, destino `s`). UI de consulta: histórico del producto en Inventario. UI de alta: puesto de movimientos en Inventario (layout v1: búsqueda y últimos 5 a la izquierda) |
+| Stock consolidado | `StockTotal` | StockTotal | Grano producto × almacén; `total` = suma de `result` vigentes de los lotes; unique por company+producto+almacén; sin pantalla en el alta |
 | Reserva de stock | `StockReserve` | StockReserve | |
 | Rotura de stock | `StockOut` | rotura | |
 | Gestión de stock (producto) | `stock_management` | stock_management | Bool en `products`; default `false`; solo `physical`; Edit General |
 | Gestión de lotes (producto) | `batch_management` | batch | Bool en `products`; default `false`; solo si `stock_management`; ≠ CRUD `Lot` |
-| Lote / Nº de serie | `Lot` / `SerialNumber` | ídem | |
+| Lote | `Lot` | Batch (v1) | Dominio Inventory; tabla `lots`; unique `(company_id, product_id, code)`; nace con la primera cantidad; código de arranque reservado `1`; sin saldo propio (sale del kardex); sin CRUD en el corte `c2026-12-29-inventory-lots` |
+| Nº de serie | `SerialNumber` | ídem | |
 | Catálogo de proveedor | `ProductProvider` | ProductProviders | |
 
 ## Fiscal, plataforma y otros

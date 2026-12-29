@@ -74,11 +74,49 @@ it('EntityCompleteness: todos los modelos de dominio tienen artefactos Siempre',
             continue;
         }
 
+        // Consolidado producto × almacén sin pantalla (c2026-12-24-inventory-stock-entry D6).
+        if ($domain === 'Inventory' && $entity === 'StockTotal') {
+            $required = [
+                database_path('factories/StockTotalFactory.php'),
+                base_path('tests/Feature/Inventory/StockEntryTest.php'),
+            ];
+
+            foreach ($required as $path) {
+                if (! $fs->exists($path)) {
+                    $failures[] = $path;
+                }
+            }
+
+            continue;
+        }
+
+        // Maestro de lote sin HTTP/UI en este corte (c2026-12-29-inventory-lots D2).
+        if ($domain === 'Inventory' && $entity === 'Lot') {
+            $required = [
+                database_path('factories/LotFactory.php'),
+                base_path('tests/Feature/Inventory/LotTest.php'),
+                app_path('Domains/Inventory/Policies/LotPolicy.php'),
+            ];
+
+            foreach ($required as $path) {
+                if (! $fs->exists($path)) {
+                    $failures[] = $path;
+                }
+            }
+
+            continue;
+        }
+
         // Kardex persistible sin HTTP/UI en este corte (c2026-12-23-inventory-stock-kardex).
         if ($domain === 'Inventory' && $entity === 'Stock') {
             $required = [
                 database_path('factories/StockFactory.php'),
                 base_path('tests/Feature/Inventory/StockTest.php'),
+                app_path('Domains/Inventory/Policies/StockPolicy.php'),
+                app_path('Domains/Inventory/Http/Controllers/InventoryController.php'),
+                base_path('tests/Feature/Inventory/InventoryTest.php'),
+                resource_path('js/Pages/Inventory/Inventory/Index.tsx'),
+                resource_path('js/Pages/Inventory/Inventory/Show.tsx'),
             ];
 
             foreach ($required as $path) {

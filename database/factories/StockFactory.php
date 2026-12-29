@@ -6,6 +6,7 @@ use App\Domains\Admin\Models\Company;
 use App\Domains\Admin\Models\StockMovement;
 use App\Domains\Admin\Models\Unit;
 use App\Domains\Catalog\Models\Product;
+use App\Domains\Inventory\Models\Lot;
 use App\Domains\Inventory\Models\Stock;
 use App\Domains\Inventory\Models\Store;
 use Illuminate\Database\Eloquent\Factories\Factory;
@@ -27,6 +28,7 @@ class StockFactory extends Factory
             'unit_id' => Unit::factory(),
             'qty' => '1.000',
             'result' => '1.000',
+            'operation' => 's',
         ];
     }
 
@@ -34,6 +36,7 @@ class StockFactory extends Factory
     {
         return $this->afterMaking(function (Stock $stock): void {
             $this->syncTenant($stock);
+            $this->syncLot($stock);
         });
     }
 
@@ -52,5 +55,34 @@ class StockFactory extends Factory
                 $stock->company_id ??= $product->company_id;
             }
         }
+    }
+
+    private function syncLot(Stock $stock): void
+    {
+        if ($stock->lot_id !== null || $stock->product_id === null) {
+            return;
+        }
+
+        $product = Product::withoutGlobalScopes()->find($stock->product_id);
+
+        if ($product === null) {
+            return;
+        }
+
+        $lot = Lot::withoutGlobalScopes()
+            ->where('product_id', $product->id)
+            ->orderBy('id')
+            ->first();
+
+        if ($lot === null) {
+            $lot = Lot::factory()->create([
+                'company_id' => $product->company_id,
+                'product_id' => $product->id,
+                'code' => Lot::STARTUP_CODE,
+            ]);
+        }
+
+        $stock->lot_id = $lot->id;
+        $stock->company_id ??= $product->company_id;
     }
 }

@@ -5,6 +5,7 @@ namespace App\Domains\Inventory\Actions;
 use App\Domains\Inventory\Enums\StoreBinStatus;
 use App\Domains\Inventory\Models\StoreBin;
 use App\Domains\Inventory\Models\StoreZone;
+use App\Domains\Inventory\Support\StockBalance;
 use App\Domains\Inventory\Support\StoreMapAccess;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -30,6 +31,12 @@ class UpdateStoreBinStatus
             if (! $bin->status->canTransitionTo($status)) {
                 throw ValidationException::withMessages([
                     'status' => __('transicion_estado_no_permitida'),
+                ]);
+            }
+
+            if ($status === StoreBinStatus::Inactive && ! StockBalance::isZero(app(StockBalance::class)->binTotal($bin))) {
+                throw ValidationException::withMessages([
+                    'status' => __('celda_con_stock_no_desactivable'),
                 ]);
             }
 

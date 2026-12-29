@@ -1,7 +1,9 @@
 <?php
 
+use App\Domains\Inventory\Http\Controllers\InventoryController;
 use App\Domains\Inventory\Http\Controllers\StoreBinController;
 use App\Domains\Inventory\Http\Controllers\StoreController;
+use App\Domains\Inventory\Http\Controllers\StoreStockController;
 use App\Domains\Inventory\Http\Controllers\StoreZoneController;
 use Illuminate\Support\Facades\Route;
 
@@ -17,6 +19,20 @@ Route::middleware(['auth', 'company', 'module:stocks'])
             ->name('stores.geo.provinces');
         Route::get('stores/geo/provinces/{province}/towns', [StoreController::class, 'townOptions'])
             ->name('stores.geo.towns');
+
+        Route::get('inventory/table', [InventoryController::class, 'table'])->name('inventory.table');
+        Route::get('inventory/movements', [InventoryController::class, 'movements'])->name('inventory.movements');
+        Route::get('inventory/products/search', [InventoryController::class, 'searchProducts'])->name('inventory.products.search');
+        Route::get('inventory/products/{product}/stores', [InventoryController::class, 'productStores'])->name('inventory.products.stores');
+        Route::get('inventory/stores/{store}/bins', [InventoryController::class, 'bins'])->name('inventory.bins');
+        Route::post('inventory', [InventoryController::class, 'store'])->name('inventory.store');
+        Route::get('inventory', [InventoryController::class, 'index'])->name('inventory.index');
+        Route::get('inventory/{product}/history/table', [InventoryController::class, 'historyTable'])->name('inventory.history.table');
+        Route::get('inventory/{product}/history', [InventoryController::class, 'history'])->name('inventory.history');
+        Route::get('inventory/{product}/{store}/table', [InventoryController::class, 'showTable'])->name('inventory.show.table');
+        Route::get('inventory/{product}/{store}', [InventoryController::class, 'show'])->name('inventory.show');
+
+        Route::get('stores/{store}/stock/table', [StoreStockController::class, 'table'])->name('stores.stock.table');
 
         Route::get('stores/table', [StoreController::class, 'table'])->name('stores.table');
         Route::get('stores', [StoreController::class, 'index'])->name('stores.index');

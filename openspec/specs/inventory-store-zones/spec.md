@@ -1,21 +1,23 @@
 ## Purpose
 
 Permite encender el mapa de un almacén y mantener sus zonas y
-plantillas desde la edición de ese almacén. Los huecos en UI
-viven en `inventory-store-bins`.
+plantillas desde la edición de ese almacén. Las celdas en UI
+viven en `inventory-store-bins`. El tab Existencias vive en
+`inventory-stock-inventory`.
 
 ## Requirements
 
 ### Requirement: Edit de almacén con tab Zonas
 El Edit de un almacén SHALL usar tabs. SHALL existir el tab General
-con la ficha vigente y el tab Zonas para el mapa de ese almacén.
-SHALL NOT haber Index de zonas de toda la company. Las URIs SHALL
-cumplir R-URL-01. El listado de zonas SHALL limitarse a ese
-almacén.
+con la ficha vigente, el tab Zonas para el mapa de ese almacén y el
+tab Existencias según `inventory-stock-inventory`. SHALL NOT haber
+Index de zonas de toda la company. Las URIs SHALL cumplir R-URL-01.
+El listado de zonas SHALL limitarse a ese almacén.
 
 #### Scenario: Edit muestra tabs
 - **WHEN** un actor con permiso de edición abre un almacén
-- **THEN** ve los tabs General y Zonas de ese almacén
+- **THEN** ve los tabs General, Zonas y Existencias de ese
+  almacén
 
 #### Scenario: Zonas de otro almacén
 - **WHEN** se listan o mutan zonas desde el Edit de un almacén
