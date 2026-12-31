@@ -15,8 +15,20 @@ CTA arriba para apuntar un movimiento de stock. SHALL
 exigir `inventory.create`. El CTA SHALL abrir el
 puesto de movimientos, no la página Create. El
 formulario SHALL pedir tipo, cantidad y, si el
-almacén tiene mapa, celda. SHALL NOT pedir lote
-en este corte. El artículo se elige en
+almacén tiene mapa, celda. Si
+`batch_management`, SHALL pedir lote: en
+entrada y devolución obligatorio (existente o
+código nuevo); en salida y traspaso opcional.
+`lot_id` y `new_lot_code` SHALL ser
+mutuamente excluyentes. `lot_code` SHALL
+seguir prohibido. Crear lote desde el puesto
+SHALL exigir también `lots.create`; sin ese
+permiso SHALL responder 403. Elegir `lot_id`
+SHALL NOT exigir `lots.create`. Sin flag,
+`lot_id` y `new_lot_code` SHALL estar
+prohibidos. Las mismas reglas SHALL
+aplicarse en `RecordStock` y `TransferStock`.
+El artículo se elige en
 el puesto. SHALL NOT pedir observaciones. El
 producto SHALL poder elegirse aunque aún no figure
 en el Index de Inventario. Las URIs SHALL vivir
@@ -39,6 +51,37 @@ Guardar SHALL permanecer en el puesto.
 - **WHEN** un actor autorizado apunta el primer
   movimiento de un producto con `stock_management`
 - **THEN** el producto pasa a constar en Inventario
+
+#### Scenario: Entrada con gestión de lotes
+- **WHEN** un actor con `inventory.create`
+  apunta una entrada con `batch_management`
+- **THEN** debe informar o crear el lote
+
+#### Scenario: Entrada sin lote
+- **WHEN** el producto tiene `batch_management`
+  y la entrada no informa ni crea lote
+- **THEN** el movimiento se rechaza
+
+#### Scenario: Sin flag no pide lote
+- **WHEN** el producto tiene `batch_management`
+  falso
+- **THEN** el formulario no pide lote
+
+#### Scenario: lot_id y new_lot_code juntos
+- **WHEN** una entrada con `batch_management`
+  envía `lot_id` y `new_lot_code`
+- **THEN** el movimiento se rechaza
+
+#### Scenario: new_lot_code en salida
+- **WHEN** una salida con `batch_management`
+  envía `new_lot_code`
+- **THEN** el movimiento se rechaza
+
+#### Scenario: new_lot_code inválido
+- **WHEN** una entrada informa `new_lot_code`
+  con formato inválido, `1` o duplicado vivo
+- **THEN** el error de validación está en
+  `new_lot_code`
 
 ### Requirement: Tipos Active en el alta
 El desplegable de tipos SHALL listar todos los tipos

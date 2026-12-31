@@ -9,6 +9,7 @@ use App\Domains\Inventory\Models\Stock;
 use App\Domains\Inventory\Support\StockEntryRules;
 use App\Domains\Inventory\Support\StockLineAppender;
 use App\Domains\Inventory\Support\StockLotAllocator;
+use App\Domains\Inventory\Support\StockLotRules;
 use App\Domains\Inventory\Support\StockTotalSync;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -20,6 +21,7 @@ class RecordStock
         private readonly StockEntryRules $rules,
         private readonly StockTotalSync $totals,
         private readonly StockLotAllocator $lots,
+        private readonly StockLotRules $lotRules,
         private readonly StockLineAppender $lines,
     ) {}
 
@@ -52,7 +54,7 @@ class RecordStock
                 : StockOperation::Subtract;
 
             if ($operation === StockOperation::Sum) {
-                $lot = $this->lots->lastCreatedOrStartup($companyId, $product->id);
+                $lot = $this->lotRules->inboundLot($product, $companyId, $data);
                 $line = $this->lines->append(
                     $product->id,
                     $store->id,
@@ -65,12 +67,14 @@ class RecordStock
                     $groupId,
                 );
             } else {
+                $chosenLotId = $this->lotRules->outboundLotId($product, $data);
                 $slices = $this->lots->allocateOutbound(
                     $companyId,
                     $product->id,
                     $store->id,
                     $binId,
                     $qty,
+                    $chosenLotId,
                 );
                 $line = null;
 

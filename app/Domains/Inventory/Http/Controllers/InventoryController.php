@@ -19,6 +19,7 @@ use App\Domains\Inventory\Http\Resources\InventoryBinResource;
 use App\Domains\Inventory\Http\Resources\InventoryHistoryResource;
 use App\Domains\Inventory\Http\Resources\InventoryIndexResource;
 use App\Domains\Inventory\Http\Resources\StoreResource;
+use App\Domains\Inventory\Models\Lot;
 use App\Domains\Inventory\Models\Stock;
 use App\Domains\Inventory\Models\Store;
 use App\Domains\Inventory\Models\StoreBin;
@@ -84,6 +85,7 @@ class InventoryController extends Controller
 
         $product = $this->resolveDeskProduct($request->query('product'));
         $storeId = $this->resolveDeskStoreId($request->query('store'));
+        $lotId = $this->resolveDeskLotId($product, $request->query('lot'));
 
         return Inertia::render('Inventory/Inventory/Movements', [
             'product' => $product !== null ? $this->productOption($product) : null,
@@ -93,8 +95,12 @@ class InventoryController extends Controller
                 'store_id' => $storeId,
                 'movement_id' => $this->optionalPositiveInt($request->query('movement')),
                 'bin_id' => $this->optionalPositiveInt($request->query('bin')),
+                'lot_id' => $lotId,
             ],
             'stores' => $product !== null ? $this->productStoreRows($product, $balance) : [],
+            'can' => [
+                'create_lot' => $request->user()?->can('lots.create') ?? false,
+            ],
         ]);
     }
 
@@ -136,6 +142,30 @@ class InventoryController extends Controller
         return response()->json([
             'data' => $this->productStoreRows($product, $balance),
         ]);
+    }
+
+    public function productLots(Product $product): JsonResponse
+    {
+        $this->authorize('create', Stock::class);
+        abort_unless(
+            $product->belongsToCurrentCompany()
+            && $product->stock_management
+            && $product->batch_management,
+            404,
+        );
+
+        $lots = Lot::query()
+            ->where('product_id', $product->id)
+            ->orderByRaw('LOWER(code)')
+            ->orderBy('id')
+            ->get(['id', 'code'])
+            ->map(fn (Lot $lot): array => [
+                'id' => $lot->id,
+                'code' => $lot->code,
+            ])
+            ->values();
+
+        return response()->json(['data' => $lots]);
     }
 
     public function bins(Store $store): JsonResponse
@@ -187,6 +217,12 @@ class InventoryController extends Controller
             }
         } elseif (! empty($payload['store_bin_id'])) {
             $query['bin'] = $payload['store_bin_id'];
+        }
+
+        $rememberedLotId = $this->rememberedLotId($payload);
+
+        if ($rememberedLotId !== null) {
+            $query['lot'] = $rememberedLotId;
         }
 
         return to_route('stocks.inventory.movements', $query)
@@ -359,7 +395,7 @@ class InventoryController extends Controller
     }
 
     /**
-     * @return array{id: int, name: string, ref: string|null, manual_ref: string|null, unit_name: string|null}
+     * @return array{id: int, name: string, ref: string|null, manual_ref: string|null, unit_name: string|null, batch_management: bool}
      */
     private function productOption(Product $product, ?Unit $defaultUnit = null): array
     {
@@ -374,7 +410,47 @@ class InventoryController extends Controller
             'ref' => $product->ref,
             'manual_ref' => $product->manual_ref,
             'unit_name' => $unit?->name,
+            'batch_management' => (bool) $product->batch_management,
         ];
+    }
+
+    private function resolveDeskLotId(?Product $product, mixed $lotId): ?int
+    {
+        $id = $this->optionalPositiveInt($lotId);
+
+        if ($id === null || $product === null || ! $product->batch_management) {
+            return null;
+        }
+
+        $lot = Lot::query()
+            ->whereKey($id)
+            ->where('product_id', $product->id)
+            ->first();
+
+        return $lot?->id;
+    }
+
+    /**
+     * @param  array<string, mixed>  $payload
+     */
+    private function rememberedLotId(array $payload): ?int
+    {
+        if (! empty($payload['lot_id'])) {
+            return (int) $payload['lot_id'];
+        }
+
+        $code = isset($payload['new_lot_code']) ? trim((string) $payload['new_lot_code']) : '';
+
+        if ($code === '') {
+            return null;
+        }
+
+        $lot = Lot::query()
+            ->where('product_id', $payload['product_id'])
+            ->whereRaw('LOWER(code) = ?', [mb_strtolower($code)])
+            ->first();
+
+        return $lot?->id;
     }
 
     private function defaultUnit(): ?Unit

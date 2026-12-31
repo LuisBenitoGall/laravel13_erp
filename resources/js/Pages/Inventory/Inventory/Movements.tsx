@@ -21,6 +21,7 @@ type DeskContext = {
     store_id: number | null;
     movement_id: number | null;
     bin_id: number | null;
+    lot_id: number | null;
 };
 
 type Props = {
@@ -29,9 +30,10 @@ type Props = {
     recent: InventoryRecentMovement[];
     context: DeskContext;
     stores: InventoryDeskStore[];
+    can?: { create_lot?: boolean };
 };
 
-export default function Movements({ product, movements, recent, context, stores }: Props) {
+export default function Movements({ product, movements, recent, context, stores, can }: Props) {
     const { t, i18n } = useTranslation();
     const [query, setQuery] = useState('');
     const [debouncedQuery, setDebouncedQuery] = useState('');
@@ -298,13 +300,15 @@ export default function Movements({ product, movements, recent, context, stores 
 
                     {product && selectedStore ? (
                         <InventoryMovementForm
-                            key={`${product.id}-${selectedStore.id}-${context.movement_id ?? ''}-${context.bin_id ?? ''}-${recent[0]?.id ?? 0}`}
+                            key={`${product.id}-${selectedStore.id}-${context.movement_id ?? ''}-${context.bin_id ?? ''}-${context.lot_id ?? ''}-${recent[0]?.id ?? 0}`}
                             product={product}
                             movements={movements}
                             stores={stores}
                             selectedStore={selectedStore}
                             initialMovementId={context.movement_id}
                             initialBinId={context.bin_id}
+                            initialLotId={context.lot_id}
+                            canCreateLot={can?.create_lot ?? false}
                             submitUrl="/admin/stocks/inventory"
                         />
                     ) : null}

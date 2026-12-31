@@ -8,6 +8,7 @@ import { getJson } from '@/lib/http';
 import type {
     InventoryBinOption,
     InventoryDeskStore,
+    InventoryLotOption,
     InventoryMovementOption,
     InventoryProductOption,
 } from '@/types/inventory';
@@ -22,6 +23,9 @@ type InventoryMovementFormData = {
     destination_store_id: string;
     origin_store_bin_id: string;
     destination_store_bin_id: string;
+    lot_id: string;
+    new_lot_code: string;
+    lot_mode: 'existing' | 'new';
 };
 
 type Props = {
@@ -31,6 +35,8 @@ type Props = {
     selectedStore: InventoryDeskStore;
     initialMovementId: number | null;
     initialBinId: number | null;
+    initialLotId: number | null;
+    canCreateLot: boolean;
     submitUrl: string;
 };
 
@@ -41,9 +47,12 @@ export default function InventoryMovementForm({
     selectedStore,
     initialMovementId,
     initialBinId,
+    initialLotId,
+    canCreateLot,
     submitUrl,
 }: Props) {
     const { t } = useTranslation();
+    const [lots, setLots] = useState<InventoryLotOption[]>([]);
     const [originBins, setOriginBins] = useState<{ storeId: number; rows: InventoryBinOption[] }>({
         storeId: 0,
         rows: [],
@@ -67,12 +76,17 @@ export default function InventoryMovementForm({
         destination_store_id: '',
         origin_store_bin_id: initialBinId ? String(initialBinId) : '',
         destination_store_bin_id: '',
+        lot_id: initialLotId ? String(initialLotId) : '',
+        new_lot_code: '',
+        lot_mode: 'existing',
     });
 
     const selectedMovement = movements.find(
         (movement) => String(movement.id) === form.data.stock_movement_id,
     );
     const isTransfer = selectedMovement?.sign === 'x';
+    const isInbound = selectedMovement?.sign === 's' || selectedMovement?.sign === 'y';
+    const batchManagement = product.batch_management === true;
     const destinationStore = stores.find(
         (store) => String(store.id) === form.data.destination_store_id,
     );
@@ -92,6 +106,22 @@ export default function InventoryMovementForm({
                 .map((store) => ({ value: String(store.id), label: store.name })),
         [selectedStore.id, stores],
     );
+
+    useEffect(() => {
+        if (!batchManagement) {
+            return;
+        }
+
+        const controller = new AbortController();
+        void getJson<{ data: InventoryLotOption[] }>(
+            `/admin/stocks/inventory/products/${product.id}/lots`,
+            { signal: controller.signal },
+        )
+            .then((payload) => setLots(payload.data))
+            .catch(() => setLots([]));
+
+        return () => controller.abort();
+    }, [batchManagement, product.id]);
 
     useEffect(() => {
         if (isTransfer || !selectedStore.has_map) {
@@ -161,6 +191,12 @@ export default function InventoryMovementForm({
         event.preventDefault();
 
         form.transform((data) => {
+            const lotPayload = batchManagement
+                ? isInbound && data.lot_mode === 'new'
+                    ? { new_lot_code: data.new_lot_code, lot_id: null }
+                    : { lot_id: data.lot_id || null, new_lot_code: null }
+                : {};
+
             if (isTransfer) {
                 return {
                     product_id: data.product_id,
@@ -172,6 +208,7 @@ export default function InventoryMovementForm({
                     destination_store_bin_id: destinationStore?.has_map
                         ? data.destination_store_bin_id
                         : null,
+                    ...lotPayload,
                 };
             }
 
@@ -181,6 +218,7 @@ export default function InventoryMovementForm({
                 qty: data.qty,
                 store_id: String(selectedStore.id),
                 store_bin_id: selectedStore.has_map ? data.store_bin_id : null,
+                ...lotPayload,
             };
         });
 
@@ -341,6 +379,70 @@ export default function InventoryMovementForm({
                         </div>
                     </>
                 )}
+
+                {batchManagement ? (
+                    <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+                        {isInbound && canCreateLot ? (
+                            <Field
+                                label={t('lote')}
+                                htmlFor="inventory-lot-mode"
+                                fieldKey="lot_mode"
+                            >
+                                <Select
+                                    id="inventory-lot-mode"
+                                    options={[
+                                        { value: 'existing', label: t('lote_elegir') },
+                                        { value: 'new', label: t('lote_crear') },
+                                    ]}
+                                    value={form.data.lot_mode}
+                                    onChange={(value) =>
+                                        form.setData(
+                                            'lot_mode',
+                                            value === 'new' ? 'new' : 'existing',
+                                        )
+                                    }
+                                />
+                            </Field>
+                        ) : null}
+                        {isInbound && canCreateLot && form.data.lot_mode === 'new' ? (
+                            <Field
+                                label={t('lote_nuevo_codigo')}
+                                htmlFor="inventory-new-lot-code"
+                                fieldKey="new_lot_code"
+                                error={form.errors.new_lot_code}
+                                required
+                            >
+                                <Input
+                                    id="inventory-new-lot-code"
+                                    value={form.data.new_lot_code}
+                                    maxLength={50}
+                                    onChange={(event) =>
+                                        form.setData('new_lot_code', event.target.value)
+                                    }
+                                />
+                            </Field>
+                        ) : (
+                            <Field
+                                label={t('lote')}
+                                htmlFor="inventory-lot"
+                                fieldKey="lot_id"
+                                error={form.errors.lot_id}
+                                required={isInbound}
+                            >
+                                <Select
+                                    id="inventory-lot"
+                                    options={lots.map((lot) => ({
+                                        value: String(lot.id),
+                                        label: lot.code,
+                                    }))}
+                                    value={form.data.lot_id}
+                                    onChange={(value) => form.setData('lot_id', value)}
+                                    placeholder={t('elegir')}
+                                />
+                            </Field>
+                        )}
+                    </div>
+                ) : null}
 
                 <FormActions>
                     <Button type="submit" disabled={form.processing}>

@@ -57,6 +57,7 @@ final class MenuFunctionalityHref
             'product-patterns' => route('products.patterns.index', absolute: false),
             'stores' => route('stocks.stores.index', absolute: false),
             'inventory' => route('stocks.inventory.index', absolute: false),
+            'lots' => route('stocks.lots.index', absolute: false),
             default => '#',
         };
     }

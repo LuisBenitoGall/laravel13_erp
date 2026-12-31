@@ -92,6 +92,28 @@ function recordLotStock(array $ctx, array $overrides = []): Stock
 
 function seedTwoLots(array $ctx): array
 {
+    $flagOn = (bool) $ctx['product']->fresh()->batch_management;
+
+    if ($flagOn) {
+        $first = app(CreateLot::class)->handle([
+            'company_id' => $ctx['company']->id,
+            'product_id' => $ctx['product']->id,
+            'code' => Lot::STARTUP_CODE,
+        ], systemBootstrap: true);
+        recordLotStock($ctx, ['qty' => '6', 'lot_id' => $first->id]);
+        $second = Lot::factory()->create([
+            'company_id' => $ctx['company']->id,
+            'product_id' => $ctx['product']->id,
+            'code' => 'L-2',
+        ]);
+        recordLotStock($ctx, ['qty' => '8', 'lot_id' => $second->id]);
+
+        return [
+            'first' => $first->fresh(),
+            'second' => $second,
+        ];
+    }
+
     recordLotStock($ctx, ['qty' => '6']);
     $second = Lot::factory()->create([
         'company_id' => $ctx['company']->id,
@@ -222,6 +244,7 @@ it('producto sin movimientos no tiene lote y la primera entrada crea 1', functio
 
 it('rechaza alta manual del código 1', function () {
     $ctx = lotSetup();
+    $ctx['product']->forceFill(['batch_management' => true])->save();
 
     expect(fn () => app(CreateLot::class)->handle([
         'product_id' => $ctx['product']->id,
@@ -504,12 +527,9 @@ it('el puesto no pide lote ni muestra el código 1', function () {
             ->where('stores.0.quantity', '3.000'));
 
     $form = (string) file_get_contents(resource_path('js/Pages/Inventory/Inventory/components/InventoryMovementForm.tsx'));
-    $desk = (string) file_get_contents(resource_path('js/Pages/Inventory/Inventory/Movements.tsx'));
 
-    expect($form)->not->toContain('lot_id')
-        ->and($form)->not->toContain('lote')
-        ->and($desk)->not->toContain('lot_id')
-        ->and($desk)->not->toContain('lote');
+    expect($form)->toContain('batchManagement')
+        ->and($form)->toContain('product.batch_management');
 
     $this->post(route('stocks.inventory.store'), [
         'product_id' => $ctx['product']->id,
@@ -520,22 +540,33 @@ it('el puesto no pide lote ni muestra el código 1', function () {
     ])->assertSessionHasErrors('lot_id');
 });
 
-it('batch_management verdadero tampoco pide lote', function () {
+it('batch_management verdadero exige lote en el puesto', function () {
     $ctx = lotHttpSetup();
     $ctx['product']->forceFill(['batch_management' => true])->save();
+    actingInventoryUser($ctx['company'], [...inventoryPermissions(), 'lots.create']);
 
     $this->get(route('stocks.inventory.movements', ['product' => $ctx['product']->id]))
         ->assertOk()
-        ->assertInertia(fn ($page) => $page->missing('lots')->missing('lot'));
+        ->assertInertia(fn ($page) => $page
+            ->where('product.batch_management', true)
+            ->has('can.create_lot'));
 
     $this->post(route('stocks.inventory.store'), [
         'product_id' => $ctx['product']->id,
         'store_id' => $ctx['store']->id,
         'stock_movement_id' => $ctx['em']->id,
         'qty' => '2',
+    ])->assertSessionHasErrors('lot_id');
+
+    $this->post(route('stocks.inventory.store'), [
+        'product_id' => $ctx['product']->id,
+        'store_id' => $ctx['store']->id,
+        'stock_movement_id' => $ctx['em']->id,
+        'qty' => '2',
+        'new_lot_code' => 'BAT-1',
     ])->assertRedirect();
 
-    expect(Lot::query()->where('product_id', $ctx['product']->id)->value('code'))->toBe(Lot::STARTUP_CODE)
+    expect(Lot::query()->where('product_id', $ctx['product']->id)->value('code'))->toBe('BAT-1')
         ->and(Stock::query()->count())->toBe(1);
 });
 
@@ -697,10 +728,13 @@ it('Index no ordena por result y el histórico sí conserva result', function ()
         ->and($historySortable)->toContain('result');
 });
 
-it('no hay rutas ni pantallas de CRUD de lote', function () {
+it('hay CRUD de Lotes y no hay CRUD de patrones de lote', function () {
     $uris = collect(Route::getRoutes())->map(fn ($route) => $route->uri());
 
-    expect($uris->contains(fn (string $uri) => str_contains($uri, 'lots') || str_contains($uri, 'lotes')))
+    expect(Route::has('stocks.lots.index'))->toBeTrue()
+        ->and(route('stocks.lots.index', absolute: false))->toBe('/admin/stocks/lots')
+        ->and($uris->contains(fn (string $uri) => str_contains($uri, 'lot-pattern') || str_contains($uri, 'lote-patron')))
         ->toBeFalse()
-        ->and(Route::has('stocks.lots.index'))->toBeFalse();
+        ->and(Route::has('stocks.lots.edit'))->toBeFalse()
+        ->and(Route::has('stocks.lots.update'))->toBeFalse();
 });

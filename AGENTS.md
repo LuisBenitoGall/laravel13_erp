@@ -40,6 +40,28 @@ Cada change se trabaja **siempre** en su propia rama, nunca en `main`.
 4. **Cierre**: con tests y calidad en verde y el `archive` hecho, haz en la rama el commit final de todo el change (código, tests, docs y artefactos OpenSpec) con el id del change en el mensaje. Después la rama se integra en `main` (lo hace Luis o lo autoriza expresamente) y se elimina; el siguiente `/opsx-explore` parte siempre de `main` actualizado. El agente no hace merge ni push por su cuenta.
 5. **Prohibido**: crear la rama antes de existir el brief, escribir artefactos o código del change en `main`, mezclar dos changes en una rama o commitear cambios ajenos al change.
 
+## Gates de test (Test Architecture)
+
+Además de 10/20/25/30/40, Test Architecture actúa como revisor independiente.
+Las órdenes se lanzan **a mano** por Luis; no se invocan solas entre agentes.
+
+1. **Gate A** — tras 10 `/opsx-propose` y antes de 20 `/opsx-apply`.
+   En solo lectura revisa brief, `proposal`, `design` (D1–Dn), `specs`, `tasks` y
+   código real; ejecuta `openspec validate`. Dictamina **OK** o **correcciones
+   antes de apply** (testabilidad, tenancy, V-21, R-TEN-05, R-URL-01, UI,
+   i18n, MySQL vs SQLite, impacto en tests existentes). Si hay correcciones,
+   10 las aplica en la rama y se repite Gate A.
+2. **`test-design`** — con Gate A OK, escribe la matriz `docs/tests/<Change>.md`
+   (desde `docs/tests/_template.md`) y deja las piezas de proceso. 20 **no**
+   empieza sin matriz.
+3. **Gate B / `test-hardening`** — tras 20 completar tasks y suite en verde.
+   Ejecuta suite, hace gap-analysis contra la matriz y specs, y endurece/añade
+   tests. No cambia reglas de negocio ni amplía alcance; devuelve fallos reales
+   a 20/25/10. Actualiza el registro Gate B de la matriz.
+4. **Gate C** — tras 25 y 40 (si aplica) y antes de 30 `/opsx-archive`.
+   Verifica informe de 25, E2E, DoD y matriz cubierta; deja informe en
+   `docs/audits/<Change>-review.md`. 30 no archiva sin Gate C OK.
+
 ## Modern Web Guidance (DX frontend)
 
 - Skill: `modern-web-guidance` (`.agents/skills/` · `.claude/skills/`). Instala /

@@ -132,7 +132,8 @@
 | Rotura de stock | `StockOut` | rotura | |
 | Gestión de stock (producto) | `stock_management` | stock_management | Bool en `products`; default `false`; solo `physical`; Edit General |
 | Gestión de lotes (producto) | `batch_management` | batch | Bool en `products`; default `false`; solo si `stock_management`; ≠ CRUD `Lot` |
-| Lote | `Lot` | Batch (v1) | Dominio Inventory; tabla `lots`; unique `(company_id, product_id, code)`; nace con la primera cantidad; código de arranque reservado `1`; sin saldo propio (sale del kardex); sin CRUD en el corte `c2026-12-29-inventory-lots` |
+| Lote | `Lot` | Batch (v1) | Dominio Inventory; tabla `lots`; unique `(company_id, product_id, code)`; lotes nombrados pueden nacer vacíos; código de arranque reservado `1`; sin saldo propio (sale del kardex); Functionality `lots` |
+| Lotes | Functionality `lots` | lots | CRUD de `Lot` bajo Module `stocks`; menú Stocks → Lotes tras Inventario; rutas `/admin/stocks/lots*` |
 | Nº de serie | `SerialNumber` | ídem | |
 | Catálogo de proveedor | `ProductProvider` | ProductProviders | |
 

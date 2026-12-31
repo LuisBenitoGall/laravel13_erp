@@ -1,6 +1,7 @@
 <?php
 
 use App\Domains\Inventory\Http\Controllers\InventoryController;
+use App\Domains\Inventory\Http\Controllers\LotController;
 use App\Domains\Inventory\Http\Controllers\StoreBinController;
 use App\Domains\Inventory\Http\Controllers\StoreController;
 use App\Domains\Inventory\Http\Controllers\StoreStockController;
@@ -24,6 +25,16 @@ Route::middleware(['auth', 'company', 'module:stocks'])
         Route::get('inventory/movements', [InventoryController::class, 'movements'])->name('inventory.movements');
         Route::get('inventory/products/search', [InventoryController::class, 'searchProducts'])->name('inventory.products.search');
         Route::get('inventory/products/{product}/stores', [InventoryController::class, 'productStores'])->name('inventory.products.stores');
+        Route::get('inventory/products/{product}/lots', [InventoryController::class, 'productLots'])->name('inventory.products.lots');
+
+        Route::get('lots/table', [LotController::class, 'table'])->name('lots.table');
+        Route::get('lots/create', [LotController::class, 'create'])->name('lots.create');
+        Route::get('lots/products/{product}/lots', [LotController::class, 'productLots'])->name('lots.products.lots');
+        Route::get('lots/{lot}/history/table', [LotController::class, 'historyTable'])->name('lots.history.table');
+        Route::get('lots/{lot}/history', [LotController::class, 'history'])->name('lots.history');
+        Route::get('lots', [LotController::class, 'index'])->name('lots.index');
+        Route::post('lots', [LotController::class, 'store'])->name('lots.store');
+        Route::delete('lots/{lot}', [LotController::class, 'destroy'])->name('lots.destroy');
         Route::get('inventory/stores/{store}/bins', [InventoryController::class, 'bins'])->name('inventory.bins');
         Route::post('inventory', [InventoryController::class, 'store'])->name('inventory.store');
         Route::get('inventory', [InventoryController::class, 'index'])->name('inventory.index');

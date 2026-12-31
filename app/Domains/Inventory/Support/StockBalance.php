@@ -167,7 +167,7 @@ final class StockBalance
      *
      * @return Builder<Stock>
      */
-    public function historyQuery(Product $product): Builder
+    public function historyQuery(Product $product, ?int $lotId = null): Builder
     {
         return Stock::query()
             ->select('stocks.*')
@@ -179,7 +179,8 @@ final class StockBalance
             ->join('stock_movements', 'stock_movements.id', '=', 'stocks.stock_movement_id')
             ->leftJoin('store_bins', 'store_bins.id', '=', 'stocks.store_bin_id')
             ->with(['store', 'movement', 'bin'])
-            ->where('stocks.product_id', $product->id);
+            ->where('stocks.product_id', $product->id)
+            ->when($lotId !== null, fn (Builder $query) => $query->where('stocks.lot_id', $lotId));
     }
 
     public static function signedQty(Stock $line): string

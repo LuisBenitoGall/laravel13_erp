@@ -78,8 +78,14 @@ Edit SHALL cumplir R-URL-01 bajo `/admin/products`.
 - **THEN** recibe 403
 
 ### Requirement: Fuera de alcance de este corte
+Catalog SHALL NOT crear pantallas de lote.
+El CRUD visible de `Lot` SHALL vivir en
+Inventory (`inventory-lots`). Catalog SHALL
+seguir persistiendo `batch_management`.
+Siguen fuera kardex, reservas, nº de serie
+e Index de flags en Catalog.
 Este capability SHALL NOT gestionar pantallas de kardex,
-reservas, CRUD de lotes, nº de serie, Index de flags
+reservas, nº de serie, Index de flags
 ni Functionality Batch. El lote de arranque oculto
 cuando `batch_management` es `false` SHALL vivir en
 `inventory-stock-lots`. El
@@ -88,8 +94,8 @@ Apagar `batch_management` con lotes existentes SHALL
 seguir permitido.
 
 #### Scenario: Sin kardex ni Index
-- **WHEN** se revisan rutas y UI de este corte
-- **THEN** no hay kardex, CRUD de lotes ni columnas nuevas
+- **WHEN** se revisan rutas y UI de Catalog
+- **THEN** no hay kardex ni columnas nuevas
   en el Index de productos
 
 #### Scenario: Lote oculto fuera de Catalog
@@ -97,3 +103,12 @@ seguir permitido.
   `batch_management` falso
 - **THEN** Catalog no crea pantallas de lote; el
   maestro de lote vive en Inventory
+
+#### Scenario: Catalog sin CRUD de lotes
+- **WHEN** se revisan rutas de Catalog
+- **THEN** no hay alta ni listado de lotes
+
+#### Scenario: Flag on no abre Catalog
+- **WHEN** un producto guarda
+  `batch_management` verdadero
+- **THEN** Catalog no crea pantallas de lote

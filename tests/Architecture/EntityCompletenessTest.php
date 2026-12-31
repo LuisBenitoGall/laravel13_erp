@@ -90,12 +90,20 @@ it('EntityCompleteness: todos los modelos de dominio tienen artefactos Siempre',
             continue;
         }
 
-        // Maestro de lote sin HTTP/UI en este corte (c2026-12-29-inventory-lots D2).
+        // CRUD Lotes sin Edit/Update (c2026-12-30-inventory-lots-crud D1).
         if ($domain === 'Inventory' && $entity === 'Lot') {
             $required = [
-                database_path('factories/LotFactory.php'),
-                base_path('tests/Feature/Inventory/LotTest.php'),
                 app_path('Domains/Inventory/Policies/LotPolicy.php'),
+                database_path('factories/LotFactory.php'),
+                app_path('Domains/Inventory/Http/Requests/StoreLotRequest.php'),
+                app_path('Domains/Inventory/Http/Requests/LotTableRequest.php'),
+                app_path('Domains/Inventory/Http/Resources/LotResource.php'),
+                app_path('Domains/Inventory/Http/Controllers/LotController.php'),
+                base_path('tests/Feature/Inventory/LotTest.php'),
+                base_path('tests/Feature/Inventory/LotCrudTest.php'),
+                resource_path('js/types/inventory.d.ts'),
+                resource_path('js/Pages/Inventory/Lots/Index.tsx'),
+                resource_path('js/Pages/Inventory/Lots/Create.tsx'),
             ];
 
             foreach ($required as $path) {

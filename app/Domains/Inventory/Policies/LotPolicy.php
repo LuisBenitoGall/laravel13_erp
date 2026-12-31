@@ -9,16 +9,21 @@ class LotPolicy
 {
     public function viewAny(User $user): bool
     {
-        return $user->can('inventory.view');
+        return $user->can('lots.view');
     }
 
     public function view(User $user, Lot $lot): bool
     {
-        return $user->can('inventory.viewAny') && $lot->belongsToCurrentCompany();
+        return $user->can('lots.viewAny') && $lot->belongsToCurrentCompany();
     }
 
     public function create(User $user): bool
     {
-        return $user->can('inventory.create');
+        return $user->can('lots.create');
+    }
+
+    public function delete(User $user, Lot $lot): bool
+    {
+        return $user->can('lots.delete') && $lot->belongsToCurrentCompany();
     }
 }

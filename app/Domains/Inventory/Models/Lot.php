@@ -14,7 +14,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
 /**
- * Maestro de lote por producto y company (sin saldo propio; nace con la primera cantidad).
+ * Maestro de lote por producto y company (sin saldo propio; los nombrados pueden nacer vacíos).
  *
  * @property int $id
  * @property int $company_id

@@ -537,7 +537,7 @@ it('no expone listado de empresa, usuario, documento ni pantalla StockTotal', fu
         ->map(fn ($route) => $route->uri())
         ->filter(fn (string $uri) => str_starts_with($uri, 'admin/stocks'));
 
-    expect($uris->contains(fn (string $uri) => str_contains($uri, 'history') && ! str_contains($uri, '{product}')))
+    expect($uris->contains(fn (string $uri) => str_contains($uri, 'history') && ! str_contains($uri, '{product}') && ! str_contains($uri, '{lot}')))
         ->toBeFalse()
         ->and(Route::has('stocks.inventory.history.index'))->toBeFalse()
         ->and(Route::has('stocks.stock-totals.index'))->toBeFalse()

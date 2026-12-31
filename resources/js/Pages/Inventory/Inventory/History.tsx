@@ -9,10 +9,12 @@ import type { InventoryHistoryRow } from '@/types/inventory';
 
 type Props = {
     product: { id: number; name: string };
+    lot?: { id: number; code: string };
 };
 
-export default function History({ product }: Props) {
+export default function History({ product, lot }: Props) {
     const { t, i18n } = useTranslation();
+    const isLotHistory = lot !== undefined;
 
     const columns = useMemo<ColumnDef[]>(
         () => [
@@ -62,22 +64,33 @@ export default function History({ product }: Props) {
     return (
         <AppLayout
             breadcrumb={{
-                optionKey: 'inventario',
-                suboptionKey: 'inventario_historico',
-                optionHref: '/admin/stocks/inventory',
+                optionKey: isLotHistory ? 'lotes' : 'inventario',
+                suboptionKey: isLotHistory ? 'lote_historico' : 'inventario_historico',
+                optionHref: isLotHistory ? '/admin/stocks/lots' : '/admin/stocks/inventory',
             }}
-            backHref="/admin/stocks/inventory"
+            backHref={isLotHistory ? '/admin/stocks/lots' : '/admin/stocks/inventory'}
         >
             <RecordSummary
-                titleKey="inventario_historico_titulo"
-                titleParams={{ name: product.name }}
-                fields={[{ labelKey: 'producto', value: product.name }]}
+                titleKey={isLotHistory ? 'lote_historico_titulo' : 'inventario_historico_titulo'}
+                titleParams={isLotHistory ? { code: lot.code } : { name: product.name }}
+                fields={[
+                    { labelKey: 'producto', value: product.name },
+                    ...(isLotHistory ? [{ labelKey: 'lote', value: lot.code }] : []),
+                ]}
             />
 
             <ServerTable<InventoryHistoryRow>
-                endpoint={`/admin/stocks/inventory/${product.id}/history/table`}
+                endpoint={
+                    isLotHistory
+                        ? `/admin/stocks/lots/${lot.id}/history/table`
+                        : `/admin/stocks/inventory/${product.id}/history/table`
+                }
                 columns={columns}
-                persistKey={`inventory.inventory.${product.id}.history`}
+                persistKey={
+                    isLotHistory
+                        ? `inventory.lots.${lot.id}.history`
+                        : `inventory.inventory.${product.id}.history`
+                }
                 exportable={false}
             />
         </AppLayout>

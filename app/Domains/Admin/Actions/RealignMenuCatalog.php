@@ -62,7 +62,7 @@ class RealignMenuCatalog
         'account' => ['company-modules', 'profile'],
         'rrhh' => ['contract-types', 'employees', 'calendars', 'day-types'],
         'products' => ['catalogue', 'families', 'categories', 'tags', 'tariffs', 'profit-margins', 'product-patterns'],
-        'stocks' => ['stores', 'inventory'],
+        'stocks' => ['stores', 'inventory', 'lots'],
     ];
 
     public function __construct(
@@ -897,7 +897,7 @@ class RealignMenuCatalog
         $this->fillMissingFunctionalitySort(self::FUNCTIONALITY_MAP['stocks']);
     }
 
-    /** Functionalities de Stocks: Almacenes e Inventario (Module Optional `stocks`). */
+    /** Functionalities de Stocks: Almacenes, Inventario y Lotes (Module Optional `stocks`). */
     private function ensureStocksFunctionalities(Module $stocks): void
     {
         $defs = [
@@ -910,6 +910,11 @@ class RealignMenuCatalog
                 'slug' => 'inventory',
                 'name' => 'Inventory',
                 'label' => ['es' => 'Inventario', 'en' => 'Inventory', 'ca' => 'Inventari'],
+            ],
+            [
+                'slug' => 'lots',
+                'name' => 'Lots',
+                'label' => ['es' => 'Lotes', 'en' => 'Lots', 'ca' => 'Lots'],
             ],
         ];
 

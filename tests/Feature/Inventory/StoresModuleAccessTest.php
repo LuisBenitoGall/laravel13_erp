@@ -2,6 +2,7 @@
 
 use App\Domains\Admin\Actions\AuthorizeModuleForCompany;
 use App\Domains\Admin\Actions\DisableModuleForCompany;
+use App\Domains\Admin\Actions\RealignMenuCatalog;
 use App\Domains\Admin\Actions\RevokeModuleAuthorizationForCompany;
 use App\Domains\Admin\Actions\SyncManagerPermissionsForCompany;
 use App\Domains\Admin\Enums\FunctionalityStatus;
@@ -37,13 +38,14 @@ it('el seeder registra Module stocks Optional Active con Functionality stores y 
     expect($module->level)->toBe(ModuleLevel::Optional)
         ->and($module->status)->toBe(ModuleStatus::Active)
         ->and(Functionality::query()->where('module_id', $module->id)->orderBy('sort')->pluck('slug')->all())
-        ->toBe(['stores', 'inventory'])
+        ->toBe(['stores', 'inventory', 'lots'])
         ->and(Functionality::query()->where('slug', 'stores')->where('status', '!=', FunctionalityStatus::Active)->exists())->toBeFalse()
-        ->and(Functionality::query()->where('slug', 'inventory')->where('status', '!=', FunctionalityStatus::Active)->exists())->toBeFalse();
+        ->and(Functionality::query()->where('slug', 'inventory')->where('status', '!=', FunctionalityStatus::Active)->exists())->toBeFalse()
+        ->and(Functionality::query()->where('slug', 'lots')->where('status', '!=', FunctionalityStatus::Active)->exists())->toBeFalse();
 
     $names = Permission::query()->pluck('name');
 
-    foreach ([...storesPermissions(), ...inventoryPermissions()] as $permission) {
+    foreach ([...storesPermissions(), ...inventoryPermissions(), ...lotsPermissions()] as $permission) {
         expect($names)->toContain($permission);
     }
 
@@ -69,10 +71,12 @@ it('menú Stocks incluye Almacenes con href /admin/stocks/stores', function () {
 
     expect($items->has('stores'))->toBeTrue()
         ->and($items->has('inventory'))->toBeTrue()
-        ->and($items->keys()->all())->toBe(['stores', 'inventory'])
+        ->and($items->has('lots'))->toBeTrue()
+        ->and($items->keys()->all())->toBe(['stores', 'inventory', 'lots'])
         ->and($items['stores']['href'])->toBe(route('stocks.stores.index', absolute: false))
         ->and($items['stores']['href'])->toBe('/admin/stocks/stores')
-        ->and($items['inventory']['href'])->toBe('/admin/stocks/inventory');
+        ->and($items['inventory']['href'])->toBe('/admin/stocks/inventory')
+        ->and($items['lots']['href'])->toBe('/admin/stocks/lots');
 
     $user = User::factory()->create(['status' => true]);
     actingWithCompany($user, $company);
@@ -83,6 +87,17 @@ it('menú Stocks incluye Almacenes con href /admin/stocks/stores', function () {
 
     $entry = collect(app(MenuBuilder::class)->forUser($user))->firstWhere('slug', 'stocks');
     expect(collect($entry['functionalities'])->pluck('slug')->all())->toBe(['stores']);
+
+    $lotsUser = User::factory()->create(['status' => true]);
+    actingWithCompany($lotsUser, $company);
+    setPermissionsTeamId($company->id);
+    $lotsUser->givePermissionTo(['stocks.access', 'lots.view']);
+    $lotsUser->unsetRelation('roles');
+    $lotsUser->unsetRelation('permissions');
+
+    $lotsEntry = collect(app(MenuBuilder::class)->forUser($lotsUser))->firstWhere('slug', 'stocks');
+    expect(collect($lotsEntry['functionalities'])->pluck('slug')->all())->toBe(['lots'])
+        ->and(collect($lotsEntry['functionalities'])->firstWhere('slug', 'lots')['href'])->toBe('/admin/stocks/lots');
 
     $user->revokePermissionTo('stocks.access');
     $user->unsetRelation('permissions');
@@ -102,7 +117,7 @@ it('manager de una company autorizada recibe los permisos de stores', function (
     setPermissionsTeamId($company->id);
     $manager = Role::query()->where('name', 'manager')->where('company_id', $company->id)->firstOrFail();
 
-    foreach ([...storesPermissions(), ...inventoryPermissions()] as $permission) {
+    foreach ([...storesPermissions(), ...inventoryPermissions(), ...lotsPermissions()] as $permission) {
         expect($manager->hasPermissionTo($permission))->toBeTrue();
     }
 });
@@ -177,6 +192,21 @@ it('V-21 bloquea stores si stocks está apagado para la company', function (stri
 
     $this->get(route($route))->assertForbidden();
 })->with('stores routes');
+
+it('RealignMenuCatalog deja lots tras inventory y es idempotente', function () {
+    $this->seed(AdminCatalogSeeder::class);
+
+    Functionality::query()->where('slug', 'lots')->delete();
+
+    app(RealignMenuCatalog::class)->handle();
+    app(RealignMenuCatalog::class)->handle();
+
+    $module = Module::query()->where('slug', 'stocks')->firstOrFail();
+    $slugs = Functionality::query()->where('module_id', $module->id)->orderBy('sort')->pluck('slug')->all();
+
+    expect($slugs)->toBe(['stores', 'inventory', 'lots'])
+        ->and(Functionality::query()->where('slug', 'lots')->where('status', FunctionalityStatus::Active)->exists())->toBeTrue();
+});
 
 it('revocar autorización de stocks deniega el Index', function () {
     $company = Company::factory()->create();

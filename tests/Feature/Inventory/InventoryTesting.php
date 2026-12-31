@@ -15,7 +15,7 @@ use Spatie\Permission\Models\Permission;
  * Helpers compartidos de los tests Feature de Inventory (no es un test).
  */
 if (! function_exists('ensureStocksCatalog')) {
-    /** Module `stocks` Optional Active + Functionalities `stores` e `inventory`. */
+    /** Module `stocks` Optional Active + Functionalities `stores`, `inventory` y `lots`. */
     function ensureStocksCatalog(): Module
     {
         $module = Module::query()->where('slug', 'stocks')->first();
@@ -53,6 +53,17 @@ if (! function_exists('ensureStocksCatalog')) {
             ]);
         }
 
+        if (! Functionality::withTrashed()->where('slug', 'lots')->exists()) {
+            app(CreateFunctionality::class)->handle([
+                'module_id' => $module->id,
+                'name' => 'Lots',
+                'slug' => 'lots',
+                'label' => ['es' => 'Lotes', 'en' => 'Lots', 'ca' => 'Lots'],
+                'status' => FunctionalityStatus::Active->value,
+                'sort' => 30,
+            ]);
+        }
+
         return $module;
     }
 }
@@ -82,6 +93,47 @@ if (! function_exists('inventoryPermissions')) {
         }
 
         return $names;
+    }
+}
+
+if (! function_exists('lotsPermissions')) {
+    /** @return list<string> */
+    function lotsPermissions(): array
+    {
+        $names = ['stocks.access'];
+
+        foreach (['view', 'viewAny', 'create', 'update', 'delete'] as $ability) {
+            $names[] = "lots.{$ability}";
+        }
+
+        return $names;
+    }
+}
+
+if (! function_exists('actingLotsUser')) {
+    /**
+     * Usuario miembro de $company con `stocks` y permisos lots.
+     *
+     * @param  list<string>|null  $permissions
+     */
+    function actingLotsUser(Company $company, ?array $permissions = null): User
+    {
+        ensureStocksCatalog();
+        enableModuleForCompany($company, 'stocks');
+
+        $user = User::factory()->create(['status' => true]);
+        actingWithCompany($user, $company);
+
+        setPermissionsTeamId($company->id);
+        $user->givePermissionTo(
+            collect($permissions ?? lotsPermissions())
+                ->map(fn (string $name) => Permission::findOrCreate($name))
+                ->all(),
+        );
+        $user->unsetRelation('roles');
+        $user->unsetRelation('permissions');
+
+        return $user;
     }
 }
 

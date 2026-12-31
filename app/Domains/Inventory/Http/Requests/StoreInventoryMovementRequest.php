@@ -8,9 +8,11 @@ use App\Domains\Admin\Models\StockMovement;
 use App\Domains\Catalog\Models\Product;
 use App\Domains\Inventory\Enums\StoreBinStatus;
 use App\Domains\Inventory\Enums\StoreStatus;
+use App\Domains\Inventory\Models\Lot;
 use App\Domains\Inventory\Models\Stock;
 use App\Domains\Inventory\Models\Store;
 use App\Domains\Inventory\Models\StoreBin;
+use App\Domains\Inventory\Support\LotCode;
 use App\Support\Tenancy\CurrentCompany;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
@@ -20,7 +22,17 @@ class StoreInventoryMovementRequest extends FormRequest
 {
     public function authorize(): bool
     {
-        return $this->user()?->can('create', Stock::class) ?? false;
+        $user = $this->user();
+
+        if ($user === null || ! $user->can('create', Stock::class)) {
+            return false;
+        }
+
+        if ($this->filled('new_lot_code') && ! $user->can('lots.create')) {
+            return false;
+        }
+
+        return true;
     }
 
     protected function prepareForValidation(): void
@@ -32,6 +44,8 @@ class StoreInventoryMovementRequest extends FormRequest
             'destination_store_id' => $this->filled('destination_store_id') ? $this->input('destination_store_id') : null,
             'origin_store_bin_id' => $this->filled('origin_store_bin_id') ? $this->input('origin_store_bin_id') : null,
             'destination_store_bin_id' => $this->filled('destination_store_bin_id') ? $this->input('destination_store_bin_id') : null,
+            'lot_id' => $this->filled('lot_id') ? $this->input('lot_id') : null,
+            'new_lot_code' => $this->filled('new_lot_code') ? LotCode::normalize($this->input('new_lot_code')) : null,
         ]);
     }
 
@@ -109,7 +123,8 @@ class StoreInventoryMovementRequest extends FormRequest
             'observations' => ['prohibited'],
             'notes' => ['prohibited'],
             'unit_id' => ['prohibited'],
-            'lot_id' => ['prohibited'],
+            'lot_id' => ['nullable', 'integer'],
+            'new_lot_code' => ['nullable', 'string'],
             'lot_code' => ['prohibited'],
             'operation_group_id' => ['prohibited'],
         ];
@@ -130,11 +145,11 @@ class StoreInventoryMovementRequest extends FormRequest
 
             if ($movement->sign === StockMovementSign::Transfer) {
                 $this->assertTransferStores($validator);
-
-                return;
+            } else {
+                $this->assertSingleStore($validator);
             }
 
-            $this->assertSingleStore($validator);
+            $this->assertLotContract($validator, $movement);
         });
     }
 
@@ -159,6 +174,8 @@ class StoreInventoryMovementRequest extends FormRequest
                 'destination_store_id' => $validated['destination_store_id'],
                 'origin_store_bin_id' => $validated['origin_store_bin_id'] ?? null,
                 'destination_store_bin_id' => $validated['destination_store_bin_id'] ?? null,
+                'lot_id' => $validated['lot_id'] ?? null,
+                'new_lot_code' => $validated['new_lot_code'] ?? null,
             ];
         }
 
@@ -168,7 +185,77 @@ class StoreInventoryMovementRequest extends FormRequest
             'qty' => $validated['qty'],
             'store_id' => $validated['store_id'],
             'store_bin_id' => $validated['store_bin_id'] ?? null,
+            'lot_id' => $validated['lot_id'] ?? null,
+            'new_lot_code' => $validated['new_lot_code'] ?? null,
         ];
+    }
+
+    private function assertLotContract(Validator $validator, StockMovement $movement): void
+    {
+        $product = Product::query()->find($this->integer('product_id'));
+
+        if ($product === null) {
+            return;
+        }
+
+        $lotId = $this->filled('lot_id') ? $this->integer('lot_id') : null;
+        $newCode = $this->filled('new_lot_code') ? LotCode::normalize($this->input('new_lot_code')) : null;
+        $inbound = $movement->sign->increasesBalance();
+
+        if (! $product->batch_management) {
+            if ($lotId !== null) {
+                $validator->errors()->add('lot_id', __('kardex_lote_no_permitido'));
+            }
+
+            if ($newCode !== null) {
+                $validator->errors()->add('new_lot_code', __('kardex_lote_no_permitido'));
+            }
+
+            return;
+        }
+
+        if ($inbound) {
+            if (($lotId === null) === ($newCode === null)) {
+                $validator->errors()->add('lot_id', __('kardex_lote_requerido'));
+
+                return;
+            }
+        } elseif ($newCode !== null) {
+            $validator->errors()->add('new_lot_code', __('kardex_lote_no_permitido'));
+
+            return;
+        }
+
+        if ($lotId !== null) {
+            $lot = Lot::query()
+                ->whereKey($lotId)
+                ->where('product_id', $product->id)
+                ->first();
+
+            if ($lot === null) {
+                $validator->errors()->add('lot_id', __('kardex_lote_no_encontrado'));
+            }
+        }
+
+        if ($newCode !== null) {
+            if (LotCode::isReserved($newCode) || ! LotCode::isValidFormat($newCode)) {
+                $validator->errors()->add(
+                    'new_lot_code',
+                    LotCode::isReserved($newCode) ? __('kardex_lote_codigo_reservado') : __('kardex_lote_codigo_invalido'),
+                );
+
+                return;
+            }
+
+            $live = Lot::query()
+                ->where('product_id', $product->id)
+                ->whereRaw('LOWER(code) = ?', [mb_strtolower($newCode)])
+                ->exists();
+
+            if ($live) {
+                $validator->errors()->add('new_lot_code', __('kardex_lote_duplicado'));
+            }
+        }
     }
 
     private function assertSingleStore(Validator $validator): void

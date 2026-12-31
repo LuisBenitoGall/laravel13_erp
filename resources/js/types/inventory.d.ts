@@ -88,6 +88,40 @@ export interface InventoryProductOption {
     ref?: string | null;
     manual_ref?: string | null;
     unit_name: string | null;
+    batch_management?: boolean;
+}
+
+export interface LotProductRow {
+    id: number;
+    product_name: string | null;
+    product_ref: string | null;
+    lots_count: number;
+}
+
+export interface LotLocation {
+    store_id: number;
+    store_name: string;
+    balance: string;
+}
+
+export interface LotSubline {
+    id: number;
+    code: string;
+    created_at: string | null;
+    balance: string;
+    locations: LotLocation[];
+    can_delete: boolean;
+}
+
+export interface LotProductOption {
+    id: number;
+    name: string;
+    ref: string | null;
+}
+
+export interface InventoryLotOption {
+    id: number;
+    code: string;
 }
 
 export interface InventoryDeskStore {

@@ -176,7 +176,7 @@ it('el seeder registra Functionality inventory tras stores y el SA ve el ítem',
     $module = Module::query()->where('slug', 'stocks')->firstOrFail();
     $slugs = Functionality::query()->where('module_id', $module->id)->orderBy('sort')->pluck('slug')->all();
 
-    expect($slugs)->toBe(['stores', 'inventory']);
+    expect($slugs)->toBe(['stores', 'inventory', 'lots']);
 
     foreach (inventoryPermissions() as $permission) {
         expect(Permission::query()->where('name', $permission)->exists())->toBeTrue();
@@ -191,8 +191,9 @@ it('el seeder registra Functionality inventory tras stores y el SA ve el ítem',
     $entry = collect(app(MenuBuilder::class)->forUser($sa))->firstWhere('slug', 'stocks');
     $items = collect($entry['functionalities'] ?? []);
 
-    expect($items->pluck('slug')->all())->toBe(['stores', 'inventory'])
-        ->and($items->firstWhere('slug', 'inventory')['href'])->toBe('/admin/stocks/inventory');
+    expect($items->pluck('slug')->all())->toBe(['stores', 'inventory', 'lots'])
+        ->and($items->firstWhere('slug', 'inventory')['href'])->toBe('/admin/stocks/inventory')
+        ->and($items->firstWhere('slug', 'lots')['href'])->toBe('/admin/stocks/lots');
 });
 
 it('el Index muestra saldo 0, negativo y oculta producto sin movimientos', function () {

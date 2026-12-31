@@ -118,6 +118,7 @@ class AdminCatalogSeeder extends Seeder
                 ['module' => 'products', 'name' => 'Profit margins', 'slug' => 'profit-margins', 'label' => ['es' => 'Márgenes de beneficio', 'en' => 'Profit margins', 'ca' => 'Marges de benefici']],
                 ['module' => 'stocks', 'name' => 'Stores', 'slug' => 'stores', 'label' => ['es' => 'Almacenes', 'en' => 'Stores', 'ca' => 'Magatzems']],
                 ['module' => 'stocks', 'name' => 'Inventory', 'slug' => 'inventory', 'label' => ['es' => 'Inventario', 'en' => 'Inventory', 'ca' => 'Inventari']],
+                ['module' => 'stocks', 'name' => 'Lots', 'slug' => 'lots', 'label' => ['es' => 'Lotes', 'en' => 'Lots', 'ca' => 'Lots']],
             ] as $item) {
                 $module = $bySlug[$item['module']];
                 $status = $item['status'] ?? FunctionalityStatus::Active;

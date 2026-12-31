@@ -9,7 +9,7 @@ use App\Domains\Inventory\Models\Stock;
 use Illuminate\Support\Collection;
 
 /**
- * Asignación oculta de lote: último creado / arranque `1` / FIFO.
+ * Asignación de lote: último creado / arranque `1` / FIFO sobre lotes vivos.
  */
 class StockLotAllocator
 {
@@ -36,6 +36,15 @@ class StockLotAllocator
         ], systemBootstrap: true);
     }
 
+    public function findLiveLot(int $productId, int $lotId): ?Lot
+    {
+        return Lot::query()
+            ->whereKey($lotId)
+            ->where('product_id', $productId)
+            ->lockForUpdate()
+            ->first();
+    }
+
     /**
      * Reparte una salida FIFO. Cada ítem: lot_id + qty a restar.
      *
@@ -47,17 +56,22 @@ class StockLotAllocator
         int $storeId,
         ?int $binId,
         string $qty,
+        ?int $lotId = null,
     ): array {
+        if ($lotId !== null) {
+            return [['lot_id' => $lotId, 'qty' => $qty]];
+        }
+
         $orderedLotIds = $this->fifoLotIds($productId, $storeId, $binId);
         $remaining = $qty;
         $slices = [];
         $lastTouched = null;
 
-        foreach ($orderedLotIds as $lotId) {
+        foreach ($orderedLotIds as $fifoLotId) {
             if ($binId !== null) {
-                $current = $this->lotBinBalance($productId, $storeId, $binId, $lotId);
+                $current = $this->lotBinBalance($productId, $storeId, $binId, $fifoLotId);
             } else {
-                $current = $this->lotResult($productId, $storeId, $lotId);
+                $current = $this->lotResult($productId, $storeId, $fifoLotId);
             }
 
             if (bccomp($current, '0', 3) <= 0) {
@@ -65,9 +79,9 @@ class StockLotAllocator
             }
 
             $take = bccomp($current, $remaining, 3) < 0 ? $current : $remaining;
-            $slices[] = ['lot_id' => $lotId, 'qty' => $take];
+            $slices[] = ['lot_id' => $fifoLotId, 'qty' => $take];
             $remaining = bcsub($remaining, $take, 3);
-            $lastTouched = $lotId;
+            $lastTouched = $fifoLotId;
 
             if (bccomp($remaining, '0', 3) === 0) {
                 break;
@@ -75,9 +89,7 @@ class StockLotAllocator
         }
 
         if (bccomp($remaining, '0', 3) > 0) {
-            $fallback = $lastTouched
-                ?? ($orderedLotIds !== [] ? $orderedLotIds[array_key_last($orderedLotIds)] : null)
-                ?? $this->lastCreatedOrStartup($companyId, $productId)->id;
+            $fallback = $lastTouched ?? $this->lastCreatedOrStartup($companyId, $productId)->id;
 
             $slices[] = ['lot_id' => $fallback, 'qty' => $remaining];
         }
@@ -120,13 +132,15 @@ class StockLotAllocator
     private function fifoLotIds(int $productId, int $storeId, ?int $binId): array
     {
         $query = Stock::query()
-            ->where('product_id', $productId)
-            ->where('store_id', $storeId)
-            ->where('operation', StockOperation::Sum)
-            ->when($binId !== null, fn ($inner) => $inner->where('store_bin_id', $binId))
-            ->groupBy('lot_id')
-            ->select('lot_id')
-            ->selectRaw('MIN(id) as first_in')
+            ->join('lots', 'lots.id', '=', 'stocks.lot_id')
+            ->where('stocks.product_id', $productId)
+            ->where('stocks.store_id', $storeId)
+            ->where('stocks.operation', StockOperation::Sum)
+            ->whereNull('lots.deleted_at')
+            ->when($binId !== null, fn ($inner) => $inner->where('stocks.store_bin_id', $binId))
+            ->groupBy('stocks.lot_id')
+            ->select('stocks.lot_id')
+            ->selectRaw('MIN(stocks.id) as first_in')
             ->orderBy('first_in');
 
         /** @var Collection<int, Stock> $rows */

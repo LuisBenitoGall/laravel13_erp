@@ -10,6 +10,7 @@ use App\Domains\Inventory\Models\Store;
 use App\Domains\Inventory\Support\StockEntryRules;
 use App\Domains\Inventory\Support\StockLineAppender;
 use App\Domains\Inventory\Support\StockLotAllocator;
+use App\Domains\Inventory\Support\StockLotRules;
 use App\Domains\Inventory\Support\StockTotalSync;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -21,6 +22,7 @@ class TransferStock
         private readonly StockEntryRules $rules,
         private readonly StockTotalSync $totals,
         private readonly StockLotAllocator $lots,
+        private readonly StockLotRules $lotRules,
         private readonly StockLineAppender $lines,
     ) {}
 
@@ -89,12 +91,14 @@ class TransferStock
             $unit = $this->rules->resolveUnit($product);
             $groupId = (string) Str::uuid();
 
+            $chosenLotId = $this->lotRules->outboundLotId($product, $data);
             $slices = $this->lots->allocateOutbound(
                 $companyId,
                 $product->id,
                 $origin->id,
                 $originBinId,
                 $qty,
+                $chosenLotId,
             );
 
             if ($slices === []) {
