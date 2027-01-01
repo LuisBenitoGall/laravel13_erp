@@ -24,7 +24,23 @@
 | Toolchain / MCP / deps | `docs/agents/agent-setup.md` | `/setup` |
 
 Explore no implementa ni ejecuta OpenSpec. Flujo: debate → brief
-`docs/prompts/<Change>.md` → **sesión nueva** 10-architecture.
+`docs/prompts/<Change>.md` → **subagente nuevo** 10-architecture.
+
+## Una sesión por change
+
+Una sesión de Cursor y una de OpenCode por change, en la misma carpeta y rama,
+nunca trabajando a la vez. Orden completo: `docs/agents/README.md`
+§ "Sesiones y orden de lanzamiento".
+
+- Explore se debate en la sesión principal. Los roles 10/20/25/40/30 los lanza
+  Luis a mano, cada uno como **subagente nuevo**. Donde una norma diga «sesión
+  nueva», vale un subagente nuevo: lo que exige es contexto limpio.
+- Al lanzar un rol, la sesión principal le pasa solo el id del change y las rutas
+  de entrada. **No resume la conversación**: lo no escrito en ficheros no existe.
+- Correcciones: se reanuda el subagente 10 o 20 que hizo el trabajo, con la ruta
+  del informe. 25 siempre es nuevo.
+- 25 es de solo lectura: la sesión principal guarda su informe **literal** en
+  `docs/audits/<Change>-25.md`.
 
 ## Rama por change (git)
 
@@ -44,12 +60,15 @@ Cada change se trabaja **siempre** en su propia rama, nunca en `main`.
 
 Además de 10/20/25/30/40, Test Architecture actúa como revisor independiente.
 Las órdenes se lanzan **a mano** por Luis; no se invocan solas entre agentes.
+Son comandos de OpenCode (`.opencode/command/`); sin argumento toman el único
+change abierto.
 
-1. **Gate A** — tras 10 `/opsx-propose` y antes de 20 `/opsx-apply`.
+1. **Gate A / `gate-a`** — tras 10 `/opsx-propose` y antes de 20 `/opsx-apply`.
    En solo lectura revisa brief, `proposal`, `design` (D1–Dn), `specs`, `tasks` y
    código real; ejecuta `openspec validate`. Dictamina **OK** o **correcciones
    antes de apply** (testabilidad, tenancy, V-21, R-TEN-05, R-URL-01, UI,
-   i18n, MySQL vs SQLite, impacto en tests existentes). Si hay correcciones,
+   i18n, MySQL vs SQLite, impacto en tests existentes). Deja informe en
+   `docs/audits/<Change>-gate-a.md`, su única escritura. Si hay correcciones,
    10 las aplica en la rama y se repite Gate A.
 2. **`test-design`** — con Gate A OK, escribe la matriz `docs/tests/<Change>.md`
    (desde `docs/tests/_template.md`) y deja las piezas de proceso. 20 **no**
@@ -58,8 +77,8 @@ Las órdenes se lanzan **a mano** por Luis; no se invocan solas entre agentes.
    Ejecuta suite, hace gap-analysis contra la matriz y specs, y endurece/añade
    tests. No cambia reglas de negocio ni amplía alcance; devuelve fallos reales
    a 20/25/10. Actualiza el registro Gate B de la matriz.
-4. **Gate C** — tras 25 y 40 (si aplica) y antes de 30 `/opsx-archive`.
-   Verifica informe de 25, E2E, DoD y matriz cubierta; deja informe en
+4. **Gate C / `gate-c`** — tras 25 y 40 (si aplica) y antes de 30 `/opsx-archive`.
+   Verifica informe de 25 (`docs/audits/<Change>-25.md`), E2E, DoD y matriz cubierta; deja informe en
    `docs/audits/<Change>-review.md`. 30 no archiva sin Gate C OK.
 
 ## Modern Web Guidance (DX frontend)

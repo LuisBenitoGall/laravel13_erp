@@ -28,6 +28,29 @@ escribe; 30 no los redacta — los verifica y solo entonces archiva.
 Nomenclatura de comandos: en Claude Code son `/opsx:propose`, `/opsx:apply`, `/opsx:archive`,
 `/opsx:sync`; en Cursor/Codex, `/opsx-propose`, `/opsx-apply`, etc. Son las mismas skills.
 
+## Sesiones y orden de lanzamiento
+
+Una sesión de Cursor y una de OpenCode por change. Dentro de ellas, cada fase corre
+como subagente nuevo, con contexto limpio. Luis lanza cada paso a mano. Reglas:
+`AGENTS.md` § "Una sesión por change" y § "Gates de test".
+
+| # | Dónde | Qué se lanza | Qué deja escrito |
+|---|---|---|---|
+| 1 | Cursor, sesión principal | `/opsx-explore` | `docs/prompts/<Change>.md` |
+| 2 | Cursor | `/10-architecture` + brief | `openspec/changes/<Change>/` |
+| 3 | OpenCode | `/gate-a` | `docs/audits/<Change>-gate-a.md` |
+| 4 | OpenCode | `/test-design` | `docs/tests/<Change>.md` |
+| 5 | Cursor | `/20-implementation` + change | Código, tests y `tasks.md` |
+| 6 | OpenCode | `/test-hardening` (Gate B) | Tests y registro Gate B en la matriz |
+| 7 | Cursor | `/25-architecture-review` + change | `docs/audits/<Change>-25.md` (lo guarda la sesión principal) |
+| 8 | Cursor | `/40-playwright` + change, si hay tasks E2E | `tests/Browser/` |
+| 9 | OpenCode | `/gate-c` | `docs/audits/<Change>-review.md` |
+| 10 | Cursor | `/30-testing` + change | Acta `docs/audits/<Change>-30.md` y archive |
+
+La sesión se renombra con el id del change al existir el brief, y se archiva tras el
+merge. Si un Gate o 25 pide correcciones, se reanuda el subagente 10 o 20 con la ruta
+del informe y se repite esa revisión.
+
 ## Agent Setup & Settings (fuera del ciclo OpenSpec)
 
 Especialista de **toolchain**: instalar/configurar dependencias del canon, calidad
