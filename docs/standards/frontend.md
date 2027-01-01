@@ -193,6 +193,16 @@ grid mediático 6 cols, sin ServerTable — `c2026-11-20-admin-gallery`):
 - `ServerTable` es el único wrapper Tabulator (R-FE-07). Estilos: solo `tabulator-erp.css`.
 - Formatters tipados en `Components/Table/formatters.tsx` — no HTML strings ad-hoc.
 - Edición inline de Tabulator: PROHIBIDA en listados.
+8. **Filas anidadas (opt-in `nestedRows`)**: Nested Tables de Tabulator
+   (`rowFormatter` + Tabulator hija con columnas propias). Sin la prop, el
+   listado permanece plano. La hija no es un segundo ServerTable paginado:
+   datos locales, sin `ajaxURL`, toolbar, header filters, persistencia,
+   export ni mass actions; sin Data Tree. Solo `ServerTable` instancia la
+   tabla padre y la hija (R-FE-07). Campos obligatorios: `load`, `columns`,
+   `emptyLabelKey`, `expandLabelKey`. Opcionales: `rowActions`, `accordion`
+   (default `true`), `reloadNonce`. El chevron de Acciones es el único
+   disparador; fondo del holder en `tabulator-erp.css`. Primer consumidor:
+   Index de Lotes.
 
 ## 4. Catálogo de componentes genéricos
 
@@ -201,7 +211,7 @@ módulo, comprobar aquí. Al añadir uno nuevo: fila en esta tabla + template si
 
 | Componente | Propósito / contrato resumido |
 |---|---|
-| `Table/ServerTable` | Listados server-side (§3): header filters, `rowActions`, `massActions` opt-in, toolbar (`onOpenAdvancedSearch` + chips/badge `advancedFilterChips`), export, i18n Tabulator; referencia = Admin Modules |
+| `Table/ServerTable` | Listados server-side (§3): header filters, `rowActions`, `massActions` opt-in, `nestedRows` opt-in (Nested Tables, hija no paginada, R-FE-07), toolbar (`onOpenAdvancedSearch` + chips/badge `advancedFilterChips`), export, i18n Tabulator; referencia = Admin Modules |
 | `Table/AdvancedSearchModal` | Modal filtros avanzados (`max-w-none modal-lg`; `fields`/`children` + Limpiar/Aplicar + presets si `tableKey`). Multi/`in` en consumidor; chips «Filtrado por» + badge en `ServerTable` |
 | `Table/formatters` | Formatters tipados: `money(dec)`, `date`, `number(dec)`, `boolean` (+ ampliar por dominio); con `valueKind`/`headerFilterKind` date|number → header center + value right |
 | `Form/Field` + kit MVP | **Implementado** (`…` + `c2026-11-20-helptip-company-nif` + `c2026-11-20-helptip-auto-code`): `Field`/`FormField` + kit (Input, Textarea, Wysiwyg, Select, MultiSelect, Switch, RadioGroup, LangTabs, …). **Labels de opciones** en Select/MultiSelect/RadioGroup: siempre capitalizar en UI (`lib/capitalizeLabel`; el valor guardado no se muta). **HelpTip en campos:** envolver el form con `FormHelpScope value="{scope}"`; el Field deriva `code = {scope}.{fieldKey}` (`fieldKey` prop → `name` → último segmento de `htmlFor` tras `-`). Override: `helpCode` explícito. Hint textual `help` bajo el label es independiente. Icono solo si existe Help Active. **Grupo booleanos/radios:** `flex … gap-x-8` (mín. `gap-x-6`). |

@@ -134,6 +134,7 @@
 | Gestión de lotes (producto) | `batch_management` | batch | Bool en `products`; default `false`; solo si `stock_management`; ≠ CRUD `Lot` |
 | Lote | `Lot` | Batch (v1) | Dominio Inventory; tabla `lots`; unique `(company_id, product_id, code)`; lotes nombrados pueden nacer vacíos; código de arranque reservado `1`; sin saldo propio (sale del kardex); Functionality `lots` |
 | Lotes | Functionality `lots` | lots | CRUD de `Lot` bajo Module `stocks`; menú Stocks → Lotes tras Inventario; rutas `/admin/stocks/lots*` |
+| Filas anidadas (ServerTable) | `nestedRows` | `row.child()` DataTables | Opción opt-in de `ServerTable`; Nested Tables de Tabulator (`rowFormatter` + Tabulator hija); ≠ Data Tree; ≠ segundo ServerTable paginado |
 | Nº de serie | `SerialNumber` | ídem | |
 | Catálogo de proveedor | `ProductProvider` | ProductProviders | |
 

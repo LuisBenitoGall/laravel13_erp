@@ -274,3 +274,21 @@
 .tabulator.tabulator-erp .tabulator-footer .tabulator-paginator {
     margin-left: auto;
 }
+
+/* Nested Tables: holder de sublíneas bajo la fila madre. */
+.tabulator.tabulator-erp .tabulator-nested-holder {
+    background: #E6F6F2;
+    padding: 0.5rem 0.75rem 0.75rem;
+}
+
+.tabulator.tabulator-erp .tabulator-nested-holder .tabulator {
+    background: #E6F6F2;
+    border: 1px solid #cce8e0;
+}
+
+/* Nested abierto: el holder sigue el contenido; sin scroll interno. */
+.tabulator.tabulator-erp:has(.tabulator-nested-holder) > .tabulator-tableholder,
+.tabulator.tabulator-erp .tabulator-nested-holder .tabulator > .tabulator-tableholder {
+    height: auto !important;
+    max-height: none;
+}

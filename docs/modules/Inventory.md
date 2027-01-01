@@ -17,7 +17,9 @@
 > `c2026-12-29-inventory-lots` (maestro de lote +
 > kardex con lote);
 > `c2026-12-30-inventory-lots-crud` (CRUD Lotes +
-> selector en el puesto).
+> selector en el puesto);
+> `c2027-01-01-inventory-lots-nested-rows`
+> (sublíneas de Lotes dentro del ServerTable).
 > Module SaaS slug: **`stocks`**. Dominio PHP: `App\Domains\Inventory`.
 > Functionalities: **`stores`** (Almacenes), **`inventory`** (Inventario)
 > y **`lots`** (Lotes).
@@ -153,6 +155,22 @@
 - Puesto: con flag, entrada/`y` exigen lote;
   salida/traspaso lote opcional o FIFO.
 
+**Entra (sublíneas anidadas en Lotes, archivado):**
+
+- El despliegue de lotes de un producto queda
+  dentro del mismo ServerTable del Index, no
+  en un bloque debajo del paginador.
+- Un solo producto abierto a la vez; el
+  chevron de Acciones es el único disparador.
+- Producto con flag y cero lotes: se despliega
+  vacío, aviso dentro de la fila.
+- Fondo de sublíneas `#E6F6F2`.
+- `ServerTable` gana la opción opt-in
+  `nestedRows` (Nested Tables de Tabulator).
+  Este corte solo la usa en Lotes.
+- Columnas, Ver/Eliminar, JSON y rutas de
+  sublíneas no cambian.
+
 **No entra (siguen fuera):**
 
 - Listado de histórico de toda la empresa.
@@ -223,6 +241,34 @@ No clonar Livewire/Blade/yajra.
 ## Migración de datos v1→v2
 
 **No aplica.**
+
+## Checklist de vinculaciones (§6) — sublíneas anidadas Lotes
+
+| Id | ¿Aplica? | Nota |
+|---|---|---|
+| V-01 | No | Este corte no mueve stock ni reservas |
+| V-02 | No | Sin asientos |
+| V-03 | No | Sin efectos |
+| V-04 | No | Sin numeración |
+| V-05 | No | Sin PDF/Excel propio |
+| V-06 | No | Sin notificaciones |
+| V-07 | No | Sin permisos nuevos; siguen `lots.*` |
+| V-08 | No | Sin ítem de menú nuevo |
+| V-09 | No | Module `stocks` ya existe |
+| V-10 | No | Sin precios |
+| V-11 | No | Sin obras |
+| V-12 | No | Sin translatable de entidad |
+| V-13 | No | Sin fiscalidad |
+| V-14 | No | Sin portal |
+| V-15 | No | Sin migración v1 |
+| V-16 | No | Sin cron |
+| V-17 | No | Sin colas |
+| V-18 | No | Sin onboarding |
+| V-19 | No | Sin API externa |
+| V-20 | No | Sin activity nueva |
+| V-21 | Sí | Rutas `/admin/stocks/lots*` siguen bajo `module:stocks`; sin URI nueva |
+| R-TEN-05 | Sí | Sublíneas e Index siguen scoped a la company de sesión |
+| E2E | N/A | No toca flujos de `e2e.md` §4 |
 
 ## Checklist de vinculaciones (§6) — CRUD Lotes + selector
 
@@ -370,3 +416,8 @@ No clonar Livewire/Blade/yajra.
     vacíos (saldo 0 en todos los almacenes);
     código único case-insensitive; selector
     en el puesto si hay flag.
+19. Sublíneas de Lotes dentro del ServerTable
+    (Nested Tables); acordeón de un producto;
+    fondo `#E6F6F2`; opción `nestedRows`
+    reutilizable, usada solo en Lotes en
+    este corte.

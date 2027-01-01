@@ -205,6 +205,7 @@ it('table lista solo productos con flags y lots_count de vivos', function () {
         ->and($rows->firstWhere('id', $ctx['product']->id)['lots_count'])->toBe(1)
         ->and($rows->firstWhere('id', $empty->id)['lots_count'])->toBe(0)
         ->and($rows->firstWhere('id', $ctx['product']->id)['product_ref'])->toBe('REF-L')
+        ->and($rows->firstWhere('id', $ctx['product']->id))->not->toHaveKey('lots')
         ->and($live->code)->toBe('L-1');
 });
 
@@ -1182,13 +1183,64 @@ it('UI de Lotes y puesto cumple el contrato sin acciones extra', function () {
     $form = (string) file_get_contents(resource_path('js/Pages/Inventory/Inventory/components/InventoryMovementForm.tsx'));
 
     expect($index)->toContain('ServerTable')
+        ->and($index)->toContain('endpoint="/admin/stocks/lots/table"')
         ->and($index)->toContain('/admin/stocks/lots/table')
         ->and($index)->toContain('/admin/stocks/lots/products/')
+        ->and($index)->toContain('products/${row.id}/lots')
+        ->and($index)->toContain('persistKey="inventory.lots"')
+        ->and($index)->toContain('exportable={false}')
+        ->and($index)->toContain("field: 'product_name'")
+        ->and($index)->toContain("field: 'product_ref'")
+        ->and($index)->toContain("field: 'lots_count'")
+        ->and($index)->toContain("headerFilterKind: 'string'")
+        ->and($index)->toContain("headerFilterKind: 'number'")
         ->and($index)->toContain('canViewAny')
         ->and($index)->toContain('lot.can_delete')
         ->and($index)->toContain('canCreate')
+        ->and($index)->toContain('nestedRows')
+        ->and($index)->toContain('nestedRows={nestedRows}')
+        ->and($index)->toContain('lotes_sin_lotes')
+        ->and($index)->toContain('lotes_desplegar')
+        ->and($index)->toContain('payload.data')
+        ->and($index)->toContain('getJson')
+        ->and($index)->toContain("field: 'code'")
+        ->and($index)->toContain("field: 'created_at'")
+        ->and($index)->toContain('formatDate')
+        ->and($index)->toContain("field: 'balance'")
+        ->and($index)->toContain('formatDecimal')
+        ->and($index)->toContain("formatDecimal(String(cell.getValue() ?? ''), 3")
+        ->and($index)->toContain('store_name')
+        ->and($index)->toContain('formatDecimal(location.balance, 3')
+        ->and($index)->toContain("field: 'locations'")
+        ->and($index)->toContain('canViewAny')
+        ->and($index)->toContain('router.visit(`/admin/stocks/lots/${lot.id}/history`)')
+        ->and($index)->toContain("variant: 'danger'")
+        ->and($index)->toContain('/history')
+        ->and($index)->toContain('ConfirmDialog')
+        ->and($index)->toContain('pendingDelete?.code')
+        ->and($index)->toContain('description={pendingDelete?.code}')
+        ->and($index)->toContain('setPendingDelete(lot)')
+        ->and($index)->toContain('onSuccess: () => {')
+        ->and($index)->toContain('setReloadNonce((value) => value + 1)')
+        ->and($index)->toContain('setNestedReloadNonce((value) => value + 1)')
+        ->and($index)->toContain('reloadNonce={reloadNonce}')
+        ->and($index)->toContain('reloadNonce: nestedReloadNonce')
+        ->and($index)->toContain('errors?.lot')
+        ->and($index)->toContain('errors.lot')
         ->and($index)->not->toContain('usePermissions')
         ->and($index)->not->toContain('RecordEditLayout')
+        ->and($index)->not->toContain('rowActions={')
+        ->and($index)->not->toContain('<section')
+        ->and($index)->not->toContain('<table')
+        ->and($index)->not->toContain('expandedId')
+        ->and($index)->not->toContain('sublines')
+        ->and($index)->not->toContain('loadSublines')
+        ->and($index)->not->toContain('refreshKey')
+        ->and($index)->not->toContain('key={refreshKey}')
+        ->and($index)->not->toContain('tabulator-tables')
+        ->and($index)->not->toContain("id: 'expand'")
+        ->and($index)->not->toContain('confirm:')
+
         ->and($create)->toContain('/admin/stocks/lots')
         ->and($create)->toContain('product_id')
         ->and($create)->toContain("t('codigo')")
@@ -1201,6 +1253,22 @@ it('UI de Lotes y puesto cumple el contrato sin acciones extra', function () {
         ->and($form)->toContain('lot_id')
         ->and($form)->toContain('new_lot_code')
         ->and($form)->toContain('lote_crear');
+
+    $nestedStart = strpos($index, 'const nestedRows = useMemo');
+    $nestedEnd = strpos($index, 'const confirmDelete');
+
+    expect($nestedStart)->not->toBeFalse()
+        ->and($nestedEnd)->not->toBeFalse();
+
+    $nested = substr($index, (int) $nestedStart, (int) $nestedEnd - (int) $nestedStart);
+
+    expect($nested)->toContain('load: async (row) =>')
+        ->and($nested)->toContain('payload.data')
+        ->and($nested)->toContain('return payload.data;')
+        ->and($nested)->not->toContain('headerFilter')
+        ->and($nested)->not->toContain('ajaxURL')
+        ->and($nested)->not->toContain('persistKey')
+        ->and($nested)->not->toContain('dataTree');
 });
 
 it('claves i18n usadas por Lotes y puesto existen en los tres idiomas', function () {
@@ -1209,6 +1277,7 @@ it('claves i18n usadas por Lotes y puesto existen en los tres idiomas', function
         resource_path('js/Pages/Inventory/Lots/Create.tsx'),
         resource_path('js/Pages/Inventory/Inventory/History.tsx'),
         resource_path('js/Pages/Inventory/Inventory/components/InventoryMovementForm.tsx'),
+        resource_path('js/Components/Table/ServerTable.tsx'),
         app_path('Domains/Inventory/Http/Controllers/LotController.php'),
         app_path('Domains/Inventory/Actions/CreateLot.php'),
         app_path('Domains/Inventory/Http/Requests/StoreLotRequest.php'),

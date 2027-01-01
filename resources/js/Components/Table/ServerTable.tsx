@@ -1,5 +1,5 @@
 import { usePage } from '@inertiajs/react';
-import { X, type LucideIcon } from 'lucide-react';
+import { ChevronDown, ChevronRight, X, type LucideIcon } from 'lucide-react';
 import {
     createElement,
     useCallback,
@@ -116,6 +116,20 @@ export type MassAction<T = Record<string, unknown>> = {
     onAction: (rows: T[]) => void | Promise<void>;
 };
 
+/**
+ * Filas anidadas opt-in (Nested Tables). Ausente = listado plano.
+ * Obligatorios: load, columns, emptyLabelKey, expandLabelKey.
+ */
+export type NestedRowsConfig<T extends object, U extends object> = {
+    load: (row: T) => Promise<U[]>;
+    columns: ColumnDef[];
+    rowActions?: (nested: U, parent: T) => Array<RowAction<U> | false>;
+    emptyLabelKey: string;
+    expandLabelKey: string;
+    accordion?: boolean;
+    reloadNonce?: number;
+};
+
 function rowIdOf(row: object): string {
     const id = (row as { id?: unknown }).id;
 
@@ -151,6 +165,26 @@ function actionIconHtml<T>(action: RowAction<T>): string {
     }
 
     return ACTIONS_PENCIL_SVG;
+}
+
+/**
+ * Tabulator fija `.tabulator-tableholder` a la altura previa. Nested Tables
+ * hace crecer la fila y el holder recorta con scroll interno. Recalcular
+ * deja crecer la tabla; el único scroll queda en la página.
+ */
+function syncTabulatorHolderHeight(tableRoot: HTMLElement | null): void {
+    if (!tableRoot) {
+        return;
+    }
+
+    const holder = tableRoot.querySelector(':scope > .tabulator-tableholder');
+
+    if (!(holder instanceof HTMLElement)) {
+        return;
+    }
+
+    holder.style.height = '';
+    holder.style.height = `${holder.scrollHeight}px`;
 }
 
 function syncFooterTotal(host: HTMLElement | null, label: string): void {
@@ -217,6 +251,40 @@ function isRightAlignedValue(col: ColumnDef): boolean {
     return kind === 'date' || kind === 'number';
 }
 
+const NESTED_HOLDER_CLASS = 'tabulator-nested-holder';
+
+function nestedColumnDefinitions(columns: ColumnDef[]): ColumnDefinition[] {
+    return columns
+        .filter((col) => col.field && col.field !== 'acciones')
+        .map((col) => {
+            const definition: ColumnDefinition = {
+                ...col,
+                headerSort: false,
+            };
+
+            if (isRightAlignedValue(col)) {
+                definition.hozAlign = 'right';
+                definition.headerHozAlign = 'center';
+            }
+
+            return definition;
+        });
+}
+
+function buildNestedTabulatorOptions(
+    data: object[],
+    columns: ColumnDefinition[],
+    langs: Record<string, unknown>,
+): Record<string, unknown> {
+    return {
+        data,
+        columns,
+        layout: 'fitColumns',
+        langs,
+        locale: true,
+    };
+}
+
 function buildTabulatorLang(t: (key: string) => string): Record<string, unknown> {
     const ui = {
         columns: {
@@ -258,7 +326,7 @@ function buildTabulatorLang(t: (key: string) => string): Record<string, unknown>
     };
 }
 
-type ServerTableProps<T extends object> = {
+type ServerTableProps<T extends object, U extends object = Record<string, unknown>> = {
     endpoint: string;
     columns: ColumnDef[];
     persistKey?: string;
@@ -271,6 +339,11 @@ type ServerTableProps<T extends object> = {
     massActions?: MassAction<T>[];
     /** Techo de controles en Acciones para el ancho (default 4 = Countries). */
     actionsColumnSlots?: number;
+    /**
+     * Opt-in Nested Tables: Tabulator hija bajo la fila madre.
+     * Sin prop = listado plano. Chevron = único disparador.
+     */
+    nestedRows?: NestedRowsConfig<T, U>;
     pageSize?: number;
     className?: string;
     toolbarExtra?: ReactNode;
@@ -311,7 +384,10 @@ type ServerTableProps<T extends object> = {
       }
 );
 
-export default function ServerTable<T extends object = Record<string, unknown>>({
+export default function ServerTable<
+    T extends object = Record<string, unknown>,
+    U extends object = Record<string, unknown>,
+>({
     endpoint,
     columns,
     persistKey,
@@ -319,6 +395,7 @@ export default function ServerTable<T extends object = Record<string, unknown>>(
     rowActions,
     massActions,
     actionsColumnSlots = ACTIONS_DEFAULT_SLOTS,
+    nestedRows,
     pageSize: initialPageSize = 25,
     className,
     toolbarExtra,
@@ -328,7 +405,7 @@ export default function ServerTable<T extends object = Record<string, unknown>>(
     advancedFilters,
     advancedFilterMode,
     reloadNonce = 0,
-}: ServerTableProps<T>) {
+}: ServerTableProps<T, U>) {
     const { t, i18n } = useTranslation();
     const { auth } = usePage<AuthPage>().props;
     const userId = auth.user?.id ?? null;
@@ -346,6 +423,20 @@ export default function ServerTable<T extends object = Record<string, unknown>>(
     const headerSelectRef = useRef<HTMLInputElement | null>(null);
     const selectionFiltersKeyRef = useRef<string>('');
     const selectingAllRef = useRef(false);
+    const nestedRowsRef = useRef(nestedRows);
+    const nestedTableRef = useRef<Tabulator | null>(null);
+    const nestedMountedRowIdRef = useRef<string | null>(null);
+    const expandedIdRef = useRef<string | null>(null);
+    const nestedDataRef = useRef<U[] | null>(null);
+    const nestedLoadingRef = useRef(false);
+    const nestedParentRef = useRef<T | null>(null);
+    const nestedLoadTokenRef = useRef(0);
+    const nestedHolderSyncRef = useRef(false);
+    const skipNestedReloadNonce = useRef(true);
+    const reloadInPlaceRef = useRef(false);
+    const toggleNestedRef = useRef<(rowData: T, row: RowComponent) => void>(() => {});
+    const formatNestedRowRef = useRef<(row: RowComponent) => void>(() => {});
+    const closeNestedRef = useRef<(reformat: boolean) => void>(() => {});
 
     const persisted = useMemo(
         () => (persistKey ? readTableState(persistKey, userId) : null),
@@ -450,6 +541,345 @@ export default function ServerTable<T extends object = Record<string, unknown>>(
         },
         [persistKey, userId],
     );
+
+    const nestedRowsEnabled = nestedRows !== undefined;
+    const nestedExpandLabelKey = nestedRows?.expandLabelKey ?? '';
+
+    const destroyNestedTable = useCallback(() => {
+        if (nestedTableRef.current) {
+            nestedTableRef.current.destroy();
+            nestedTableRef.current = null;
+        }
+        nestedMountedRowIdRef.current = null;
+    }, []);
+
+    const findRowById = useCallback((id: string): RowComponent | undefined => {
+        return tableRef.current?.getRows().find((row) => rowIdOf(row.getData() as object) === id);
+    }, []);
+
+    const closeNested = useCallback(
+        (reformat: boolean) => {
+            const previousId = expandedIdRef.current;
+            nestedLoadTokenRef.current += 1;
+            destroyNestedTable();
+            expandedIdRef.current = null;
+            nestedDataRef.current = null;
+            nestedLoadingRef.current = false;
+            nestedParentRef.current = null;
+
+            if (reformat && previousId) {
+                findRowById(previousId)?.reformat();
+            }
+        },
+        [destroyNestedTable, findRowById],
+    );
+
+    const renderNestedActions = useCallback(
+        (cell: CellComponent, nested: U, parent: T): HTMLElement => {
+            const wrap = document.createElement('div');
+            wrap.className = 'tabulator-actions-wrap';
+            const config = nestedRowsRef.current;
+            const actions = (config?.rowActions?.(nested, parent) ?? []).filter(
+                (action): action is RowAction<U> => Boolean(action),
+            );
+            const ordered = [
+                ...actions.filter((action) => action.variant !== 'danger'),
+                ...actions.filter((action) => action.variant === 'danger'),
+            ];
+
+            for (const action of ordered) {
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.title = t(action.labelKey);
+                btn.setAttribute('aria-label', t(action.labelKey));
+                btn.className = cn(
+                    'tabulator-actions-btn',
+                    action.variant === 'danger' && 'tabulator-actions-btn-danger',
+                );
+                btn.innerHTML = actionIconHtml(action);
+                btn.addEventListener('click', (event) => {
+                    event.stopPropagation();
+
+                    const ctx: RowActionContext<U> = {
+                        updateRow: async (patch) => {
+                            await patchRowAndReformat(cell.getRow(), patch);
+                        },
+                        updateMatchingRows: async (match, patch) => {
+                            for (const other of cell.getTable().getRows('active')) {
+                                const data = other.getData() as U;
+                                if (match(data)) {
+                                    await patchRowAndReformat(other, patch);
+                                }
+                            }
+                        },
+                        removeRow: async () => {
+                            await cell.getRow().delete();
+                        },
+                    };
+
+                    const runClick = (): void => {
+                        btn.disabled = true;
+                        void Promise.resolve(action.onClick?.(nested, ctx)).finally(() => {
+                            btn.disabled = false;
+                        });
+                    };
+
+                    if (action.confirm) {
+                        const titleKey =
+                            typeof action.confirm === 'object'
+                                ? (action.confirm.titleKey ?? 'confirmar_eliminar')
+                                : 'confirmar_eliminar';
+                        const descriptionKey =
+                            typeof action.confirm === 'object'
+                                ? action.confirm.descriptionKey
+                                : undefined;
+                        setPendingDelete({
+                            titleKey,
+                            descriptionKey,
+                            confirmLabelKey: 'eliminar',
+                            destructive: action.variant === 'danger',
+                            onConfirm: runClick,
+                        });
+
+                        return;
+                    }
+
+                    runClick();
+                });
+                wrap.appendChild(btn);
+            }
+
+            return wrap;
+        },
+        [t],
+    );
+
+    const syncNestedHolders = useCallback((row: RowComponent) => {
+        row.normalizeHeight();
+        syncTabulatorHolderHeight(row.getTable().element);
+
+        const nestedRoot = row
+            .getElement()
+            .querySelector(`:scope > .${NESTED_HOLDER_CLASS} .tabulator`);
+
+        if (nestedRoot instanceof HTMLElement) {
+            syncTabulatorHolderHeight(nestedRoot);
+        }
+    }, []);
+
+    const scheduleNestedHolderSync = useCallback(
+        (row: RowComponent) => {
+            if (nestedHolderSyncRef.current) {
+                return;
+            }
+
+            nestedHolderSyncRef.current = true;
+            requestAnimationFrame(() => {
+                nestedHolderSyncRef.current = false;
+                syncNestedHolders(row);
+                requestAnimationFrame(() => {
+                    syncNestedHolders(row);
+                });
+            });
+        },
+        [syncNestedHolders],
+    );
+
+    const formatNestedRow = useCallback(
+        (row: RowComponent) => {
+            const config = nestedRowsRef.current;
+            if (!config) {
+                return;
+            }
+
+            const el = row.getElement();
+            const rowId = rowIdOf(row.getData() as object);
+            const existing = el.querySelector(`:scope > .${NESTED_HOLDER_CLASS}`);
+
+            if (existing) {
+                if (nestedMountedRowIdRef.current === rowId) {
+                    destroyNestedTable();
+                }
+                existing.remove();
+            }
+
+            if (expandedIdRef.current !== rowId) {
+                scheduleNestedHolderSync(row);
+
+                return;
+            }
+
+            const holder = document.createElement('div');
+            holder.className = NESTED_HOLDER_CLASS;
+            holder.addEventListener('click', (event) => {
+                event.stopPropagation();
+            });
+
+            if (nestedLoadingRef.current) {
+                const loading = document.createElement('p');
+                loading.textContent = t('cargando');
+                holder.appendChild(loading);
+                el.appendChild(holder);
+                scheduleNestedHolderSync(row);
+
+                return;
+            }
+
+            const data = nestedDataRef.current ?? [];
+
+            if (data.length === 0) {
+                const empty = document.createElement('p');
+                empty.textContent = t(config.emptyLabelKey);
+                holder.appendChild(empty);
+                el.appendChild(holder);
+                scheduleNestedHolderSync(row);
+
+                return;
+            }
+
+            const tableHost = document.createElement('div');
+            tableHost.className = 'tabulator-erp';
+            holder.appendChild(tableHost);
+            el.appendChild(holder);
+
+            const parent = (nestedParentRef.current ?? row.getData()) as T;
+            const nestedColumns = nestedColumnDefinitions(config.columns);
+
+            if (config.rowActions) {
+                nestedColumns.push({
+                    title: t('acciones'),
+                    field: 'acciones',
+                    headerSort: false,
+                    hozAlign: 'right',
+                    headerHozAlign: 'center',
+                    widthGrow: 0,
+                    formatter: (cell: CellComponent) =>
+                        renderNestedActions(cell, cell.getRow().getData() as U, parent),
+                });
+            }
+
+            nestedTableRef.current = new Tabulator(
+                tableHost,
+                buildNestedTabulatorOptions(data, nestedColumns, buildTabulatorLang(t)) as ConstructorParameters<
+                    typeof Tabulator
+                >[1],
+            );
+            nestedMountedRowIdRef.current = rowId;
+            nestedTableRef.current.on('tableBuilt', () => {
+                scheduleNestedHolderSync(row);
+            });
+            scheduleNestedHolderSync(row);
+        },
+        [destroyNestedTable, renderNestedActions, scheduleNestedHolderSync, t],
+    );
+
+    const toggleNested = useCallback(
+        (rowData: T, row: RowComponent) => {
+            const config = nestedRowsRef.current;
+            if (!config) {
+                return;
+            }
+
+            const id = rowIdOf(rowData);
+            if (!id) {
+                return;
+            }
+
+            if (expandedIdRef.current === id) {
+                closeNested(true);
+
+                return;
+            }
+
+            const accordion = config.accordion !== false;
+            if (accordion && expandedIdRef.current) {
+                const previousId = expandedIdRef.current;
+                destroyNestedTable();
+                expandedIdRef.current = null;
+                nestedDataRef.current = null;
+                nestedLoadingRef.current = false;
+                findRowById(previousId)?.reformat();
+            }
+
+            expandedIdRef.current = id;
+            nestedLoadingRef.current = true;
+            nestedDataRef.current = null;
+            nestedParentRef.current = rowData;
+            destroyNestedTable();
+            row.reformat();
+
+            const token = nestedLoadTokenRef.current + 1;
+            nestedLoadTokenRef.current = token;
+
+            void config
+                .load(rowData)
+                .then((data) => {
+                    if (token !== nestedLoadTokenRef.current || expandedIdRef.current !== id) {
+                        return;
+                    }
+
+                    nestedLoadingRef.current = false;
+                    nestedDataRef.current = data;
+                    row.reformat();
+                })
+                .catch((error: unknown) => {
+                    if (token !== nestedLoadTokenRef.current) {
+                        return;
+                    }
+
+                    const message =
+                        error instanceof Error && error.message ? error.message : t('error_carga');
+                    toast.error(message);
+                    closeNested(true);
+                });
+        },
+        [closeNested, destroyNestedTable, findRowById, t],
+    );
+
+    const reloadNestedIfOpen = useCallback(() => {
+        const config = nestedRowsRef.current;
+        const id = expandedIdRef.current;
+        const parent = nestedParentRef.current;
+
+        if (!config || !id || !parent) {
+            return;
+        }
+
+        const row = findRowById(id);
+        if (!row) {
+            closeNested(false);
+
+            return;
+        }
+
+        nestedLoadingRef.current = true;
+        row.reformat();
+
+        const token = nestedLoadTokenRef.current + 1;
+        nestedLoadTokenRef.current = token;
+
+        void config
+            .load(parent)
+            .then((data) => {
+                if (token !== nestedLoadTokenRef.current || expandedIdRef.current !== id) {
+                    return;
+                }
+
+                nestedLoadingRef.current = false;
+                nestedDataRef.current = data;
+                findRowById(id)?.reformat();
+            })
+            .catch((error: unknown) => {
+                if (token !== nestedLoadTokenRef.current) {
+                    return;
+                }
+
+                const message =
+                    error instanceof Error && error.message ? error.message : t('error_carga');
+                toast.error(message);
+                closeNested(true);
+            });
+    }, [closeNested, findRowById, t]);
 
     const syncRequestFilters = useCallback(() => {
         filtersRef.current = tableFiltersForRequest(
@@ -641,7 +1071,14 @@ export default function ServerTable<T extends object = Record<string, unknown>>(
             cols.push(definition);
         }
 
-        if (rowActions) {
+        if (rowActions || nestedRowsEnabled) {
+            const nestedSlot = nestedRowsEnabled ? 1 : 0;
+            const slotsPadre = rowActions ? actionsColumnSlots : 0;
+            const resolvedActionSlots = Math.max(
+                rowActions ? actionsColumnSlots : nestedSlot,
+                slotsPadre + nestedSlot,
+            );
+
             cols.push({
                 title: t('acciones'),
                 field: 'acciones',
@@ -649,7 +1086,7 @@ export default function ServerTable<T extends object = Record<string, unknown>>(
                 hozAlign: 'right',
                 headerHozAlign: 'center',
                 widthGrow: 0,
-                width: actionsColumnWidth(actionsColumnSlots),
+                width: actionsColumnWidth(resolvedActionSlots),
                 cssClass: 'tabulator-actions-col',
                 formatter: (cell: CellComponent) => {
                     const rowData = cell.getRow().getData() as T;
@@ -666,6 +1103,29 @@ export default function ServerTable<T extends object = Record<string, unknown>>(
 
                     const wrap = document.createElement('div');
                     wrap.className = 'tabulator-actions-wrap';
+
+                    if (nestedRowsEnabled && nestedExpandLabelKey !== '') {
+                        const expandLabel = t(nestedExpandLabelKey);
+                        const expanded = expandedIdRef.current === rowIdOf(rowData);
+                        const chevronBtn = document.createElement('button');
+                        chevronBtn.type = 'button';
+                        chevronBtn.title = expandLabel;
+                        chevronBtn.setAttribute('aria-label', expandLabel);
+                        chevronBtn.setAttribute('aria-expanded', expanded ? 'true' : 'false');
+                        chevronBtn.className = 'tabulator-actions-btn';
+                        chevronBtn.innerHTML = renderToStaticMarkup(
+                            createElement(expanded ? ChevronDown : ChevronRight, {
+                                size: 14,
+                                strokeWidth: 2,
+                                'aria-hidden': true,
+                            }),
+                        );
+                        chevronBtn.addEventListener('click', (event) => {
+                            event.stopPropagation();
+                            toggleNestedRef.current(rowData, cell.getRow());
+                        });
+                        wrap.appendChild(chevronBtn);
+                    }
 
                     for (const action of ordered) {
                         if (action.kind === 'toggle') {
@@ -811,6 +1271,8 @@ export default function ServerTable<T extends object = Record<string, unknown>>(
         dataColumns,
         hiddenColumns,
         rowActions,
+        nestedRowsEnabled,
+        nestedExpandLabelKey,
         massActionsEnabled,
         actionsColumnSlots,
         clearSelection,
@@ -824,6 +1286,13 @@ export default function ServerTable<T extends object = Record<string, unknown>>(
         advancedFiltersRef.current = advancedFilters;
         advancedFilterModeRef.current = advancedFilterMode;
     }, [advancedFilters, advancedFilterMode]);
+
+    useEffect(() => {
+        nestedRowsRef.current = nestedRows;
+        toggleNestedRef.current = toggleNested;
+        formatNestedRowRef.current = formatNestedRow;
+        closeNestedRef.current = closeNested;
+    }, [closeNested, formatNestedRow, nestedRows, toggleNested]);
 
     useEffect(() => {
         if (!ref.current) {
@@ -845,6 +1314,11 @@ export default function ServerTable<T extends object = Record<string, unknown>>(
             columns: tabulatorColumns,
             langs,
             locale: true,
+            rowFormatter: nestedRowsRef.current
+                ? (row: RowComponent) => {
+                      formatNestedRowRef.current(row);
+                  }
+                : undefined,
             ajaxURLGenerator: (_url, _config, params) => {
                 const sort = Array.isArray(params.sort)
                     ? params.sort.map((s: { field: string; dir: string }) => ({
@@ -928,6 +1402,23 @@ export default function ServerTable<T extends object = Record<string, unknown>>(
         table.on('dataProcessed', () => {
             syncFooterTotal(ref.current, t('total_registros', { count: lastTotalRef.current }));
 
+            if (nestedRowsRef.current) {
+                if (reloadInPlaceRef.current) {
+                    reloadInPlaceRef.current = false;
+                    const expanded = expandedIdRef.current;
+                    if (expanded) {
+                        const stillOnPage = table
+                            .getRows('active')
+                            .some((row) => rowIdOf(row.getData() as object) === expanded);
+                        if (!stillOnPage) {
+                            closeNestedRef.current(true);
+                        }
+                    }
+                } else {
+                    closeNestedRef.current(true);
+                }
+            }
+
             if (selectingAllRef.current) {
                 return;
             }
@@ -949,6 +1440,7 @@ export default function ServerTable<T extends object = Record<string, unknown>>(
         });
 
         return () => {
+            destroyNestedTable();
             table.destroy();
             tableRef.current = null;
         };
@@ -965,6 +1457,7 @@ export default function ServerTable<T extends object = Record<string, unknown>>(
         i18n.language,
         dataColumns,
         clearSelection,
+        destroyNestedTable,
     ]);
 
     useEffect(() => {
@@ -988,8 +1481,19 @@ export default function ServerTable<T extends object = Record<string, unknown>>(
             return;
         }
 
+        reloadInPlaceRef.current = true;
         void tableRef.current?.setData();
     }, [reloadNonce]);
+
+    useEffect(() => {
+        if (skipNestedReloadNonce.current) {
+            skipNestedReloadNonce.current = false;
+
+            return;
+        }
+
+        reloadNestedIfOpen();
+    }, [nestedRows?.reloadNonce, reloadNestedIfOpen]);
 
     useEffect(() => {
         const table = tableRef.current;
