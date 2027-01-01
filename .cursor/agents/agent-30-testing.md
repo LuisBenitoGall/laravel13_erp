@@ -1,5 +1,5 @@
 ---
-name: '30-testing'
+name: 30-testing
 description: >-
   Rol 30-testing del ERP v2 — verificación de un change implementado contra OpenSpec,
   endurecimiento con tests, comprobación del Definition of Done y archivado

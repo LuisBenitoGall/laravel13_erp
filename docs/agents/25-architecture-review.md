@@ -270,9 +270,11 @@ No son skills que haya que invocar ni ficheros que haya que buscar. Son el orden
   vuelta a 20-implementation. No continuar con 40-e2e ni con 30-testing hasta resolver
   los hallazgos bloqueantes.
 - **APPROVED** y **APPROVED WITH OBSERVATIONS:** entregar el informe. Si el change tiene
-  tasks E2E, sigue 40-e2e. Si no, sigue 30-testing. En el segundo veredicto, las
+  tasks E2E, sigue 40-e2e y después Gate C. Si no, sigue Gate C directamente.
+  30-testing entra con Gate C OK (`AGENTS.md`). En el segundo veredicto, las
   observaciones quedan registradas en el informe. 25 no archiva.
 
 ## Modelo recomendado
 
-El más potente disponible: la revisión es adversarial y el coste de un falso PASS es alto.
+Tier potente: la revisión es adversarial y el coste de un falso PASS es alto. En Cursor
+el modelo es fijo y obligatorio: `AGENTS.md` § "Modelos en Cursor".

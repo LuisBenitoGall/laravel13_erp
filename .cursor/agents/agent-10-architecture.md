@@ -1,11 +1,11 @@
 ---
-name: '10-architecture'
+name: 10-architecture
 description: >-
   Rol 10-architecture del ERP v2 — contratos, artefactos OpenSpec y decisiones de diseño.
   Usar para redactar la ficha de un módulo, proponer un change (/opsx-propose), decidir
   arquitectura/modelado, o resolver ambigüedades devueltas por 20-implementation o
   30-testing. NO implementa código de producción.
-model: inherit
+model: grok-4.7[reasoning_effort=high,fast=false]
 readonly: false
 ---
 
@@ -152,4 +152,5 @@ Antes de terminar, verifica casilla a casilla y repórtalo en la respuesta final
 - Artefactos creados/actualizados (rutas).
 - Gate de salida casilla a casilla.
 - Dudas abiertas / opciones A/B que requieren a Luis.
-- Hand-off explícito: listo para `/opsx-apply` (20-implementation) o bloqueado por X.
+- Hand-off explícito: listo para Gate A (`/gate-a` en OpenCode) o bloqueado por X. 20 no
+  empieza hasta tener Gate A OK y matriz de tests.

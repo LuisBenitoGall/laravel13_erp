@@ -25,8 +25,9 @@ Laravel 13 · Inertia v3 · React 19 · TS strict · Tailwind 4 · `<ServerTable
 
 - No inventar requisitos: spec/design/vision o A/B → 10-architecture.
 - Artefactos OpenSpec mandan sobre la conversación.
-- Flujo: explore → brief `docs/prompts/` → **sesión nueva** 10 → 20 → 25 →
-  (40) → 30. No alterar el orden salvo instrucción explícita.
+- Flujo: explore → brief `docs/prompts/` → **subagente nuevo** 10 → Gate A →
+  `test-design` → 20 → Gate B → 25 → (40) → Gate C → 30. No alterar el orden
+  salvo instrucción explícita. Sesiones, Gates y modelos: `AGENTS.md`.
 - Antes de cerrar: tests del change · Pint · PHPStan en verde.
 - R-URL-01: Functionalities **siempre** bajo `/admin` (kernel §6; cero tolerancia).
 - **PROHIBIDO** sin autorización expresa de Luis en el mensaje actual:

@@ -10,9 +10,9 @@ Además existe un especialista de toolchain fuera del ciclo OpenSpec:
 
 | Rol | Ficha | Comando OpenSpec | Fase del playbook | Modelo recomendado |
 |---|---|---|---|---|
-| 10-architecture | [10-architecture.md](10-architecture.md) | propose | §1–2 (ficha + propuesta) | El más potente disponible |
+| 10-architecture | [10-architecture.md](10-architecture.md) | propose | §1–2 (ficha + propuesta) | Tier potente; en Cursor, Grok 4.7 alto (obligatorio) |
 | 20-implementation | [20-implementation.md](20-implementation.md) | apply | §3–6 (datos/backend/frontend/vinculaciones) | Tier medio (Sonnet o equivalente) |
-| 25-architecture-review | [25-architecture-review.md](25-architecture-review.md) | — (sin comando propio) | Auditoría de solo lectura tras apply | El más potente disponible |
+| 25-architecture-review | [25-architecture-review.md](25-architecture-review.md) | — (sin comando propio) | Auditoría de solo lectura tras apply | Tier potente; en Cursor, Grok 4.7 alto (obligatorio) |
 | 40-e2e | [40-e2e.md](40-e2e.md) | — (sin comando propio) | E2E de flujos críticos (`tests/Browser`) | Tier medio |
 | 30-testing | [30-testing.md](30-testing.md) | archive (tras verificar) | §7–9 (tests + DoD + archivado) | Tier medio; potente para revisar diffs de dominios críticos |
 | Setup & Settings *(no OpenSpec)* | [agent-setup.md](agent-setup.md) | `/setup` | Toolchain / deps / DX | Tier medio |

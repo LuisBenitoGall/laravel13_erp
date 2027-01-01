@@ -42,6 +42,22 @@ nunca trabajando a la vez. Orden completo: `docs/agents/README.md`
 - 25 es de solo lectura: la sesión principal guarda su informe **literal** en
   `docs/audits/<Change>-25.md`.
 
+## Modelos en Cursor (norma obligatoria)
+
+| Agente | Modelo |
+|---|---|
+| `10-architecture`, `25-architecture-review` | **Grok 4.7, esfuerzo alto** |
+| Sesión principal, 20, 30, 40, `agent-setup` | Auto (los agentes heredan el de la sesión) |
+
+- El modelo de 10 y 25 está fijado en su fichero de `.cursor/agents/`. Al lanzarlos
+  **no se indica modelo**: indicarlo anula el fijado.
+- Única excepción: que Luis pida otro modelo en el mensaje de lanzamiento. Vale solo
+  para esa ejecución.
+- Si 10 o 25 corre con otro modelo sin que Luis lo haya pedido, se avisa a Luis y su
+  resultado no se da por válido hasta que él decida.
+- Los Gates de OpenCode usan un modelo que no sea Grok, para que la revisión sea
+  independiente.
+
 ## Rama por change (git)
 
 Cada change se trabaja **siempre** en su propia rama, nunca en `main`.

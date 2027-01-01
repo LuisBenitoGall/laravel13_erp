@@ -1,5 +1,5 @@
 ---
-name: '40-playwright'
+name: 40-playwright
 description: >-
   Rol 40-e2e del ERP v2 — E2E con Pest 4 browser (Playwright por debajo) en
   tests/Browser/. Usar cuando 25-architecture-review aprobó un change con tasks

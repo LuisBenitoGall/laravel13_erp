@@ -1,5 +1,5 @@
 ---
-name: '20-implementation'
+name: 20-implementation
 description: >-
   Rol 20-implementation del ERP v2 — ejecución estricta de las tasks de un change
   OpenSpec (/opsx-apply). Usar para implementar código de producción a partir de un
@@ -154,7 +154,7 @@ de ambigüedad.
    `/opsx-archive` (30-testing). Tú cierras en apply listo para la revisión 25, o
    bloqueado por ambigüedad anotada.
 
-## Gate de salida (hacia 25-architecture-review)
+## Gate de salida (hacia Gate B y 25-architecture-review)
 
 Antes de terminar, verifica casilla a casilla y repórtalo en la respuesta final:
 
@@ -171,5 +171,6 @@ Antes de terminar, verifica casilla a casilla y repórtalo en la respuesta final
 - Archivos afectados (resumen).
 - Gate de salida casilla a casilla.
 - Ambigüedades anotadas / dudas escaladas a 10-architecture.
-- Hand-off explícito: listo para 25-architecture-review, o bloqueado por X.
+- Hand-off explícito: listo para Gate B (`/test-hardening` en OpenCode) y después
+  25-architecture-review, o bloqueado por X.
 

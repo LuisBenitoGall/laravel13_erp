@@ -27,8 +27,9 @@ está mal: corregirlo primero.
 
 ## Flujo
 
-explore → brief `docs/prompts/<Change>.md` → **sesión nueva** 10-architecture
-(`/opsx-propose`) → 20 apply → 25 review → 40 e2e (si aplica) → 30 archive.
+explore → brief `docs/prompts/<Change>.md` → **subagente nuevo** 10-architecture
+(`/opsx-propose`) → Gate A → `test-design` → 20 apply → Gate B → 25 review →
+40 e2e (si aplica) → Gate C → 30 archive. Sesiones y Gates: `AGENTS.md`.
 Artefactos OpenSpec mandan sobre la conversación.
 
 ## Comandos

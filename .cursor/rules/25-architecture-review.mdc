@@ -15,9 +15,9 @@ actuar según ella.** Este fichero no la duplica; resumen mínimo:
   archiva (eso sigue siendo 30-testing).
 - Severidad CRITICAL / HIGH / MEDIUM / LOW, con evidencia. Recomendación: APPROVED,
   APPROVED WITH OBSERVATIONS o RETURN TO IMPLEMENTATION.
-- Hand-off: bloqueo → 20-implementation. Sin bloqueo → 40-e2e si hay tasks E2E; si no,
-  30-testing.
-- Modelo: el más potente disponible.
+- Hand-off: bloqueo → 20-implementation. Sin bloqueo → 40-e2e si hay tasks E2E; después
+  Gate C y, con Gate C OK, 30-testing.
+- Modelo: fijo y obligatorio, ver `AGENTS.md` § "Modelos en Cursor".
 
 ## Siguiente paso del workflow
 
@@ -27,7 +27,8 @@ APPROVED
 o
 APPROVED WITH OBSERVATIONS
 
-entregar el change al agente `40-playwright`.
+entregar el change al agente `40-playwright` si hay tasks E2E; si no las hay, indicar a
+Luis que lance `/gate-c` en OpenCode. 30-testing entra con Gate C OK.
 
 Si el resultado es:
 

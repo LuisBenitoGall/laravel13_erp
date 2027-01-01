@@ -1,12 +1,12 @@
 ---
-name: '25-architecture-review'
+name: 25-architecture-review
 description: >-
   Rol 25-architecture-review del ERP v2 — auditoría de solo lectura tras
   /opsx-apply. Contrasta la implementación con proposal, design, specs y tasks,
   y con kernel y architecture. Usar después de Agent 20 y antes de Agent 40
   (si hay tasks E2E) o Agent 30. No implementa, no modifica código y no cambia
   requisitos. Cada hallazgo lleva severidad CRITICAL, HIGH, MEDIUM o LOW.
-model: inherit
+model: grok-4.7[reasoning_effort=high,fast=false]
 readonly: true
 ---
 
@@ -134,7 +134,8 @@ Recomendación:
 - **RETURN TO IMPLEMENTATION:** incidencias concretas, con severidad y evidencia, de
   vuelta a Agent 20. No continúes con Agent 40 ni con Agent 30.
 - **APPROVED** y **APPROVED WITH OBSERVATIONS:** entrega el informe. Si el change tiene
-  tasks E2E, sigue Agent 40. Si no, sigue Agent 30. Tú no archivas.
+  tasks E2E, sigue Agent 40 y después Gate C (`/gate-c` en OpenCode). Si no, sigue
+  Gate C directamente. Agent 30 entra con Gate C OK. Tú no archivas.
 
 ## Dónde anclarte en el repo
 
@@ -142,6 +143,7 @@ Recomendación:
 - Regla de rol: `.cursor/rules/25-architecture-review.mdc`.
 - Agente previo: `.cursor/agents/agent-20-implementation.md`.
 - Siguiente si no bloquea y hay tasks E2E: `.cursor/agents/agent-40-playwright.md`.
-- Siguiente si no bloquea y no hay E2E: `.cursor/agents/agent-30-testing.md`.
+- Siguiente si no bloquea y no hay E2E: Gate C (`.opencode/command/gate-c.md`) y
+  después `.cursor/agents/agent-30-testing.md`.
 - Contratos: `openspec/changes/<change>/`.
 - Invariantes: `docs/standards/kernel.md` y `docs/standards/architecture.md`.

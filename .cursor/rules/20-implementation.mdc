@@ -38,8 +38,7 @@ Cuando Implementation finalice:
 
 1. Confirmar que todas las tareas acordadas están implementadas.
 2. Actualizar tasks.md marcando únicamente tareas realmente completadas.
-3. Entregar el change al agente `25-architecture-review`.
+3. Indicar a Luis que lance en OpenCode `/test-hardening` (Gate B).
+4. Con Gate B OK, el change pasa al agente `25-architecture-review`.
 
 NO ejecutar verify ni archive.
-
-La siguiente revisión corresponde exclusivamente al Agent 25.

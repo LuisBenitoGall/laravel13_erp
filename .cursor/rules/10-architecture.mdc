@@ -16,15 +16,15 @@ según ella.** Este fichero no la duplica; resumen mínimo:
   de `e2e.md` §4, deja tasks E2E para el rol 40.
 - No implementa código. No cambia standards dentro de un change.
 - Gate de salida: el "Definition of Ready" de la ficha canónica, casilla a casilla.
-- Modelo: usar el tier más potente disponible para este rol.
+- Modelo: fijo y obligatorio, ver `AGENTS.md` § "Modelos en Cursor".
 
 ## Siguiente paso del workflow
 
 Cuando Architecture finalice:
 
 1. Confirmar que proposal.md, spec.md, design.md y tasks.md están completos.
-2. Entregar el change al agente `20-implementation`.
-3. El Agent 20 debe ejecutar:
+2. Indicar a Luis que lance en OpenCode `/gate-a` y, con dictamen OK, `/test-design`.
+3. Solo entonces entra el agente `20-implementation`, que ejecuta:
 
 /opsx-apply <change>
 

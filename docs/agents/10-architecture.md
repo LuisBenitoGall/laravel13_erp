@@ -68,5 +68,6 @@ Playbook §1–2: ficha del módulo (`docs/modules/<módulo>.md`) + propuesta Op
 
 ## Modelo recomendado
 
-El más potente disponible (Fable/Opus en Claude; tier de razonamiento alto en otros).
+Tier potente con razonamiento alto (Fable/Opus en Claude Code). En Cursor el modelo es
+fijo y obligatorio: `AGENTS.md` § "Modelos en Cursor".
 Pocos tokens, máximo apalancamiento: un error aquí es el más caro del ciclo.
