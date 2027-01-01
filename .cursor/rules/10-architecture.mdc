@@ -23,7 +23,7 @@ según ella.** Este fichero no la duplica; resumen mínimo:
 Cuando Architecture finalice:
 
 1. Confirmar que proposal.md, spec.md, design.md y tasks.md están completos.
-2. Entregar el change al Agent 20 Implementation.
+2. Entregar el change al agente `20-implementation`.
 3. El Agent 20 debe ejecutar:
 
 /opsx-apply <change>

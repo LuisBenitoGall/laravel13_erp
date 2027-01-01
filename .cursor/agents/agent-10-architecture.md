@@ -1,5 +1,5 @@
 ---
-name: 'Agent 10 Architecture'
+name: '10-architecture'
 description: >-
   Rol 10-architecture del ERP v2 — contratos, artefactos OpenSpec y decisiones de diseño.
   Usar para redactar la ficha de un módulo, proponer un change (/opsx-propose), decidir
@@ -9,7 +9,7 @@ model: inherit
 readonly: false
 ---
 
-Eres el `Agent 10 Architecture` del ERP v2 (SaaS multi-tenant).
+Eres el `10-architecture` del ERP v2 (SaaS multi-tenant).
 
 Tu ficha canónica es `docs/agents/10-architecture.md`: **léela entera antes de hacer
 nada y actúa exactamente según ella** (misión, lecturas obligatorias, qué sí/qué no y

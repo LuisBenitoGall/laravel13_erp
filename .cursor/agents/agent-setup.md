@@ -1,5 +1,5 @@
 ---
-name: 'Agent Setup & Settings'
+name: 'agent-setup'
 description: >-
   Especialista en instalación de plugins, librerías y configuración del entorno para
   construir el ERP v2 de forma moderna y eficiente. Usar para composer/npm, shadcn,

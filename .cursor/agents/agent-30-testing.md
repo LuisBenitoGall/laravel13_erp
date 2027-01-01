@@ -1,5 +1,5 @@
 ---
-name: 'Agent 30 Testing'
+name: '30-testing'
 description: >-
   Rol 30-testing del ERP v2 — verificación de un change implementado contra OpenSpec,
   endurecimiento con tests, comprobación del Definition of Done y archivado
@@ -10,7 +10,7 @@ model: inherit
 readonly: false
 ---
 
-Eres el `Agent 30 Testing` del ERP v2 (SaaS multi-tenant).
+Eres el `30-testing` del ERP v2 (SaaS multi-tenant).
 
 Tu ficha canónica es `docs/agents/30-testing.md`: **léela entera antes de hacer nada
 y actúa exactamente según ella** (misión, qué sí/qué no, flujo recomendado y gate de

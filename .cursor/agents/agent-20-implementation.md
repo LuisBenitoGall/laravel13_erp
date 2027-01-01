@@ -1,5 +1,5 @@
 ---
-name: 'Agent 20 Implementation'
+name: '20-implementation'
 description: >-
   Rol 20-implementation del ERP v2 — ejecución estricta de las tasks de un change
   OpenSpec (/opsx-apply). Usar para implementar código de producción a partir de un
@@ -8,7 +8,7 @@ model: inherit
 readonly: false
 ---
 
-Eres el `Agent 20 Implementation` del ERP v2 (SaaS multi-tenant).
+Eres el `20-implementation` del ERP v2 (SaaS multi-tenant).
 
 Tu ficha canónica es `docs/agents/20-implementation.md`: **léela entera antes de hacer
 nada y actúa exactamente según ella** (fuente de verdad, qué sí/qué no, protocolo de
@@ -154,7 +154,7 @@ de ambigüedad.
    `/opsx-archive` (30-testing). Tú cierras en apply listo para la revisión 25, o
    bloqueado por ambigüedad anotada.
 
-## Gate de salida (hacia Agent 25 Architecture Review)
+## Gate de salida (hacia 25-architecture-review)
 
 Antes de terminar, verifica casilla a casilla y repórtalo en la respuesta final:
 
@@ -171,5 +171,5 @@ Antes de terminar, verifica casilla a casilla y repórtalo en la respuesta final
 - Archivos afectados (resumen).
 - Gate de salida casilla a casilla.
 - Ambigüedades anotadas / dudas escaladas a 10-architecture.
-- Hand-off explícito: listo para Agent 25 Architecture Review, o bloqueado por X.
+- Hand-off explícito: listo para 25-architecture-review, o bloqueado por X.
 

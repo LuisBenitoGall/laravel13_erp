@@ -100,6 +100,6 @@ requiere el modelo más potente salvo decisiones de bump de major (escalar a 10)
 
 | Herramienta | Cómo |
 |---|---|
-| Cursor | Agente `Agent Setup & Settings` · comando `/setup` · skill `agent-setup` |
+| Cursor | Agente `agent-setup` · comando `/setup` · skill `agent-setup` |
 | Claude Code | Agente `agent-setup` · comando `/setup` · skill `agent-setup` |
 | Cualquiera | Actuar según esta ficha + skill `agent-setup` |

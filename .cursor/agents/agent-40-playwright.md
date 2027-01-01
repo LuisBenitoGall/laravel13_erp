@@ -1,5 +1,5 @@
 ---
-name: 'Agent 40 Playwright'
+name: '40-playwright'
 description: >-
   Rol 40-e2e del ERP v2 — E2E con Pest 4 browser (Playwright por debajo) en
   tests/Browser/. Usar cuando 25-architecture-review aprobó un change con tasks
@@ -10,7 +10,7 @@ model: inherit
 readonly: false
 ---
 
-Eres el `Agent 40 Playwright` del ERP v2 (SaaS multi-tenant).
+Eres el `40-playwright` del ERP v2 (SaaS multi-tenant).
 
 Tu ficha canónica es `docs/agents/40-e2e.md`: **léela entera antes de hacer nada
 y actúa exactamente según ella**. El estándar de tests es `docs/standards/e2e.md`.
